@@ -21,7 +21,9 @@ Development and simulation-based validation of a prevalence-adaptive screening s
 ├── CHANGELOG.md                     # プロトコル改訂履歴
 ├── docs/
 │   ├── statistical_appendix.md      # サンプルサイズ・検出力の導出（再現コードつき）
-│   └── data_submission_guide.md     # 協力者向けデータ提出ガイド
+│   ├── data_submission_guide.md     # 協力者向けデータ提出ガイド
+│   └── cdsr_label_reconstruction_sop.md  # CDSRラベル再構成SOP（v0.1、パイロット後に固定）
+├── drafts/                          # TBD確定作業の決定案・外部レビュー記録（監査証跡）
 └── scripts/
     └── sample_size_power.py         # サンプルサイズ・検出力計算スクリプト
 ```
@@ -34,9 +36,9 @@ Development and simulation-based validation of a prevalence-adaptive screening s
 
 ## 現在のステータス（2026-07-18時点）
 
-- プロトコル v0.2 ドラフト（主要成功基準を π > 0.90 に改訂、サンプルサイズ根拠を追加）
+- プロトコル v0.3 ドラフト（データセット適格基準（TBD-05）・倫理／データ管理（TBD-33）を確定。v1.0登録可能版に向けてTBDをバッチ確定中）
 - データセット確保状況：DTAレビュー13件（自前）、CDSRレビュー69件（CC-BY、独立性確認済み）、協力者提供分 約50件（収集中）。追加収集も継続中
-- 次のマイルストーン：データセット適格基準の最終確定 → 協力者への依頼発出（[docs/data_submission_guide.md](docs/data_submission_guide.md)）
+- 次のマイルストーン：データ提供合意文書の作成 → 協力者への依頼発出（[docs/data_submission_guide.md](docs/data_submission_guide.md)）
 
 ## ライセンス
 
