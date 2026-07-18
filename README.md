@@ -34,9 +34,9 @@ Development and simulation-based validation of a prevalence-adaptive screening s
 
 確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md) に記録している。
 
-## 現在のステータス（2026-07-18時点）
+## 現在のステータス（2026-07-19時点）
 
-- プロトコル v0.3 ドラフト（データセット適格基準（TBD-05）・倫理／データ管理（TBD-33）を確定。v1.0登録可能版に向けてTBDをバッチ確定中）
+- プロトコル v0.4 ドラフト（データセット適格基準・倫理／データ管理に続き、LLM実行系（使用LLMプール・入出力設計・欠損対応）を確定。v1.0登録可能版に向けてTBDをバッチ確定中）
 - データセット確保状況：DTAレビュー13件（自前）、CDSRレビュー69件（CC-BY、独立性確認済み）、協力者提供分 約50件（収集中）。追加収集も継続中
 - 次のマイルストーン：データ提供合意文書の作成 → 協力者への依頼発出（[docs/data_submission_guide.md](docs/data_submission_guide.md)）
 
