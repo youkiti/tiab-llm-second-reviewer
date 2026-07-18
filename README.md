@@ -36,7 +36,7 @@ Development and simulation-based validation of a prevalence-adaptive screening s
 
 ## 現在のステータス（2026-07-19時点）
 
-- プロトコル v0.5 ドラフト（データセット適格基準・倫理・LLM実行系に続き、研究の核心（有病率推定法・不確実性区間・適応型戦略の設計・比較戦略・全文段階）を確定。v1.0登録可能版に向けてTBDをバッチ確定中）
+- プロトコル v0.6 ドラフト（解析・シミュレーション詳細まで確定。主要解析＝primary runのClopper–Pearson片側下限、estimandは固定LLM出力への条件付けとして明確化。残るTBDは管理事項・データ依存項目のみ）
 - データセット確保状況：DTAレビュー13件（自前）、CDSRレビュー69件（CC-BY、独立性確認済み）、協力者提供分 約50件（収集中）。追加収集も継続中
 - 次のマイルストーン：データ提供合意文書の作成 → 協力者への依頼発出（[docs/data_submission_guide.md](docs/data_submission_guide.md)）
 
