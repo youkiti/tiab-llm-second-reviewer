@@ -1,0 +1,3 @@
+[submodule "citation-checker"]
+	path = citation-checker
+	url = https://github.com/SRWS-PSG/citation-checker
