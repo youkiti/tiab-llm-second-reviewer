@@ -36,14 +36,17 @@ Development and simulation-based validation of a prevalence-adaptive screening s
 
 ## 現在のステータス（2026-07-19時点）
 
-- プロトコル v0.6 ドラフト（解析・シミュレーション詳細まで確定。主要解析＝primary runのClopper–Pearson片側下限、estimandは固定LLM出力への条件付けとして明確化。残るTBDは管理事項・データ依存項目のみ）
+- プロトコル v0.7 ドラフト（**全37 TBDが解決**。データ依存項目は確定手順を事前規定済み。残置はTBD-01（研究者情報＝OSF登録直前に記入）のみ。v1.0登録可能版への最終整合チェック中）
 - データセット確保状況：DTAレビュー13件（自前）、CDSRレビュー69件（CC-BY、独立性確認済み）、協力者提供分 約50件（収集中）。追加収集も継続中
 - 次のマイルストーン：データ提供合意文書の作成 → 協力者への依頼発出（[docs/data_submission_guide.md](docs/data_submission_guide.md)）
 
 ## ライセンス
 
-ドキュメント・コードのライセンス：[TBD-36]（候補：ドキュメント CC-BY 4.0、コード MIT／Apache-2.0）
+* ドキュメント（PROTOCOL.md、docs/ 等）：**CC-BY 4.0**
+* コード（scripts/ 等）：**MIT**
+
+ただし、第三者資料（CDSR由来データ・引用文献）、協力者提供データ、およびLLMモデル出力には上記ライセンスを適用しない。これらはそれぞれの提供条件・利用規約に従う（除外範囲はデータごとに別記する）。（確定済み：[DECISIONS.md](DECISIONS.md) D-19）
 
 ## 引用
 
-本プロトコルを引用する場合：[TBD-37]（OSF等への登録後にDOIを記載）
+本プロトコルの引用には、OSF Registries登録により付与されるDOIを用いる（登録後にここへ記載）。コードの引用はGitHubリリースのバージョンを用い、プロトコルDOIとは区別する。（D-19）
