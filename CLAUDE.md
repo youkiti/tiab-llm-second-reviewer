@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの性質
 
-システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**v1.1（登録版）に到達済み**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外）。中身はほぼ全てMarkdownドキュメント。解析・シミュレーションコードは未実装で、実行可能なコードは `scripts/sample_size_power.py` のみ。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
+システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**v1.1（登録版）に到達済み**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外）。中身はほぼ全てMarkdownドキュメント。解析・シミュレーションコードは未実装。実行可能なコードは `scripts/sample_size_power.py`（サンプルサイズ・検出力）と `scripts/generate_study_flowchart.py`（PROTOCOL.md冒頭の研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成）の2本のみ。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
 
 ドキュメントは日本語で書かれている。編集も日本語で行うこと（数式・統計用語は原文の表記に従う）。
 
@@ -13,9 +13,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 pip install scipy
 python scripts/sample_size_power.py   # サンプルサイズ・検出力の表を再現
+
+pip install matplotlib
+python scripts/generate_study_flowchart.py   # PROTOCOL.md冒頭の図1（研究の流れ）を再生成
 ```
 
-このスクリプトの出力は `docs/statistical_appendix.md` の表、および `PROTOCOL.md` 16章の数値の唯一の根拠。**どれか一つを変更したら三者すべての整合を取ること。**
+`sample_size_power.py` の出力は `docs/statistical_appendix.md` の表、および `PROTOCOL.md` 16章の数値の唯一の根拠。**どれか一つを変更したら三者すべての整合を取ること。**
 
 ## ドキュメント体系と編集ルール
 

@@ -22,10 +22,13 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 ├── docs/
 │   ├── statistical_appendix.md      # サンプルサイズ・検出力の導出（再現コードつき）
 │   ├── data_submission_guide.md     # 協力者向けデータ提出ガイド
-│   └── cdsr_label_reconstruction_sop.md  # CDSRラベル再構成SOP（v0.1、パイロット後に固定）
+│   ├── cdsr_label_reconstruction_sop.md  # CDSRラベル再構成SOP（v0.1、パイロット後に固定）
+│   └── figures/
+│       └── study_flowchart.png/.svg # PROTOCOL.md冒頭の図1（研究の流れ、再現コードつき）
 ├── drafts/                          # TBD確定作業の決定案・外部レビュー記録（監査証跡）
 └── scripts/
-    └── sample_size_power.py         # サンプルサイズ・検出力計算スクリプト
+    ├── sample_size_power.py         # サンプルサイズ・検出力計算スクリプト
+    └── generate_study_flowchart.py  # 図1（研究の流れ）生成スクリプト
 ```
 
 ## TBDの処理記録
