@@ -1,5 +1,17 @@
 # 改訂履歴
 
+## v1.6（2026-07-22）登録版
+
+機械学習・LLM関連の専門用語に平易な言い換えを本文中に追記。設計判断の変更を伴わない、可読性向上のための改訂。
+
+**背景**：本プロトコルの主読者には疫学者が含まれるが、active learning、埋め込み、nested クロスバリデーション（fold）、winner's curse、query strategy、temperature、open weight、AUC等のML用語が無定義のまま使われており、特にD-20の根拠（5章：埋め込みが全文段階に適用できない理由）など、判断の理解に直結する箇所で読解の妨げになっていた。
+
+### 主要な変更
+
+* 1章・5章・8.1・8.2・9.2・10.2〜10.4・14.2の該当箇所に、用語の初出時点で平易な言い換えを括弧書きで追記（active learning、特徴量抽出・埋め込み、open weight、推論エンジン・量子化設定、temperature、custom_id、構造化出力、分類器・特徴量・query strategy、winner's curse、nested クロスバリデーション／fold、ablation確認、fallback、ガウスコピュラ、AUC・early-recall形状）
+* 本文の記述内容・数値・決定事項には変更を加えていない
+* 新規のD-##は発生しない（提示形式のみの変更のため）
+
 ## v1.5（2026-07-22）登録版
 
 Chen由来開発データ（約8,630 family）のnested CVへの取り込み方法を、単純プールから2段階手順（Stage 1：領域層別サブサンプル300 familyによる探索的選択／Stage 2：非Chen 33 familyでのablation確認）に変更（D-23）。
