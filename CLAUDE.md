@@ -25,6 +25,8 @@ cd simulation
 PYTHONUTF8=1 python -m pytest tests -q -p no:cacheprovider                         # シミュレータのテスト
 PYTHONUTF8=1 python -m tiab_sim.runner --grid smoke --reps 20 --out results/runs.csv  # 動作確認
 PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown              # 集計
+pip install optuna                                                                  # 探索にだけ必要
+PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna  # 仮置きパラメータの多目的探索
 ```
 
 このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。
@@ -36,6 +38,7 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown           
 - 戦略コードは参照ラベルを `LabelView.reveal()` 経由でしか読めない（PROTOCOL.md 14.1 の event-log 型設計）。`strategies.py`・`arms.py` に `labels`・`Oracle`・`evaluate(` を書かない（テストで検査している）
 - 乱数は master seed 20260719（19章）から `SeedSequence` で導出する。ライブラリ関数は `rng` を引数で受け取り、内部で seed を切らない
 - `simulation/results/` は git 管理外。数値を報告するときは、使ったグリッド・反復数・master seed・コミットを数値と一緒に示す
+- パラメータ探索（`optimize.py`）の探索空間は PROTOCOL.md 10.1 の事前登録グリッドと v0 の仮置きに限る。グリッド外の境界値を候補に加えない。探索の結果を実データの選択に使うなら、探索法を外部検証前に固定して記録する（17章）
 - `simulation/toy/` は 2026-10-01 の試算の記録として固定する（パッケージのテストが参照する）
 
 ## ドキュメント体系と編集ルール

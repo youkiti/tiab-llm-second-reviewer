@@ -31,7 +31,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 │   └── generate_study_flowchart.py  # 図1（研究の流れ）生成スクリプト
 └── simulation/                      # 合成データによる v0 シミュレータ（設計は simulation/README.md）
     ├── toy/                         # 2026-10-01 の試算（無作為標本の情報量・停止検定の標本比率）
-    ├── tiab_sim/                    # パッケージ（合成データ・event-log オラクル・推定・停止検定・戦略・ランナー・集計）
+    ├── tiab_sim/                    # パッケージ（合成データ・event-log オラクル・推定・停止検定・戦略・ランナー・集計・Optuna 探索）
     └── tests/                       # pytest
 ```
 

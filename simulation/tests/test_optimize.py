@@ -1,0 +1,148 @@
+"""Frozen reviews, constrained search, and SQLite resume (PROTOCOL.md 10.3, 19)."""
+
+import csv
+import json
+
+import pytest
+
+optuna = pytest.importorskip("optuna")
+
+from tiab_sim import optimize, summarize
+from tiab_sim.runner import BASE
+
+SMALL = {**optimize.DEV_PRIOR, "n": (300, 600)}
+PARAMS = {"n_pos": 100, "n_neg": 50, "c1": 0.005, "c2": 0.05,
+          "checkpoint_step": 0.05, "plateau_steps": 2, "safety_order": "mid_first"}
+
+
+def read(path):
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+@pytest.fixture
+def dev_small():
+    return optimize.build_dev_set(6, prior=SMALL, draws=2000)
+
+
+def test_build_and_write_dev_set(dev_small, tmp_path):
+    assert [s.scenario_id for s in dev_small] == [f"dev_{i:04d}" for i in range(6)]
+    for scenario in dev_small:
+        for name, (lo, hi) in SMALL.items():
+            assert lo <= getattr(scenario, name) <= hi
+        assert scenario.draws == 2000
+    assert dev_small == optimize.build_dev_set(6, prior=SMALL, draws=2000)
+    assert dev_small != optimize.build_dev_set(6, master_seed=42, prior=SMALL, draws=2000)
+    path = tmp_path / "dev.csv"
+    optimize.write_dev_set(dev_small, path)
+    rows = read(path)
+    assert len(rows) == 6
+    assert all(row["safety_order"] == "3|0|1|2" for row in rows)
+    assert [int(row["n"]) for row in rows] == [s.n for s in dev_small]
+
+
+def test_suggest_and_apply():
+    params = optimize.suggest_params(optuna.trial.FixedTrial(PARAMS))
+    assert params == PARAMS
+    scenario = optimize.apply_params(BASE, params)
+    assert scenario.safety_order == (3, 1, 0, 2)
+    assert scenario.n_pos == 100
+
+
+def test_evaluate(dev_small):
+    ev = optimize.evaluate(dev_small, PARAMS, rep=0)
+    assert set(ev) == {"n_reviews", "mean_workload", "pi_hat", "premature_rate",
+                       "lcl95", "mean_sensitivity"}
+    assert ev["n_reviews"] == 6
+    assert 0 <= ev["mean_workload"] <= 1
+    assert ev["premature_rate"] == 1 - ev["pi_hat"]
+    assert ev["lcl95"] == summarize.lower_limit(round(ev["pi_hat"] * 6), 6)
+    assert ev == optimize.evaluate(dev_small, PARAMS, rep=0)
+    assert ev != optimize.evaluate(dev_small, PARAMS, rep=1)
+
+
+def test_select():
+    records = [dict(zip(("number", "state", "mean_workload", "premature_rate", "lcl95"), r))
+               for r in [(0, "COMPLETE", 0.30, 0.05, 0.95),
+                         (1, "COMPLETE", 0.20, 0.20, 0.70),
+                         (2, "COMPLETE", 0.25, 0.04, 0.92),
+                         (3, "PRUNED", "", "", "")]]
+    result = optimize.select(records)
+    assert result["feasible"] and result["n_feasible"] == 2
+    assert result["record"]["number"] == 2
+    fallback = optimize.select(records, guarantee=0.96)
+    assert not fallback["feasible"] and fallback["n_feasible"] == 0
+    assert fallback["record"]["number"] == 2
+    assert optimize.select([])["record"] is None
+    assert not optimize.select([records[0]], guarantee=0.95)["feasible"]
+    ties = [{**records[2], "number": i} for i in (5, 4)]
+    assert optimize.select(ties)["record"]["number"] == 4
+    assert optimize.select(ties, guarantee=0.96)["record"]["number"] == 4
+
+
+def test_trial_record():
+    complete = optuna.trial.create_trial(values=[0.3, 0.1], user_attrs={"pi_hat": 0.9})
+    record = optimize.trial_record(complete)
+    assert record["state"] == "COMPLETE"
+    assert record["mean_workload"] == 0.3 and record["premature_rate"] == 0.1
+    assert record["pi_hat"] == 0.9
+    pruned = optuna.trial.create_trial(state=optuna.trial.TrialState.PRUNED)
+    record = optimize.trial_record(pruned)
+    assert record["mean_workload"] == record["premature_rate"] == ""
+
+
+def test_run_study_resume(dev_small, tmp_path):
+    path = tmp_path / "opt"
+    result = optimize.run_study(dev_small, n_trials=3, holdout=0.5, out_dir=path)
+    for filename in ("dev_set.csv", "study.db", "trials.csv", "pareto.csv", "selected.json"):
+        assert (path / filename).exists()
+    rows = read(path / "trials.csv")
+    assert len(rows) == 3
+    assert {r["is_pareto"] for r in rows} <= {"0", "1"}
+    assert any(r["is_pareto"] == "1" for r in rows)
+    saved = json.loads((path / "selected.json").read_text(encoding="utf-8"))
+    assert set(saved) == {"guarantee", "n_train", "min_train_for_guarantee", "n_holdout",
+                          "n_trials_total", "selection", "holdout", "train_recheck",
+                          "master_seed", "study_name"}
+    assert saved["min_train_for_guarantee"] == 29
+    assert saved == {key: value for key, value in result.items() if key != "pareto"}
+    assert saved["n_train"] == saved["n_holdout"] == 3
+    assert saved["holdout"] is not None and saved["train_recheck"] is not None
+    assert len(read(path / "pareto.csv")) == len(result["pareto"])
+    resumed = optimize.run_study(dev_small, n_trials=2, holdout=0.5, out_dir=path)
+    after = read(path / "trials.csv")
+    assert len(after) == resumed["n_trials_total"] == 5
+    for before, later in zip(rows, after[:3]):
+        assert {k: v for k, v in before.items() if k != "is_pareto"} == {
+            k: v for k, v in later.items() if k != "is_pareto"}
+
+
+def test_empty_study_and_no_holdout(dev_small, tmp_path):
+    result = optimize.run_study(dev_small, 0, 0, tmp_path / "empty")
+    assert result["selection"]["record"] is None
+    assert result["holdout"] is result["train_recheck"] is None
+    assert result["pareto"] == []
+    result = optimize.run_study(dev_small, 1, 0, tmp_path / "no_holdout")
+    assert result["selection"]["record"] is not None
+    assert result["holdout"] is result["train_recheck"] is None
+
+
+@pytest.mark.parametrize("holdout", [-0.1, 1, 0.01, 0.99])
+def test_invalid_split(dev_small, tmp_path, holdout):
+    with pytest.raises(ValueError):
+        optimize.run_study(dev_small, 0, holdout, tmp_path / "invalid")
+
+
+def test_main(tmp_path, capsys):
+    path = tmp_path / "cli"
+    optimize.main(["--k", "6", "--trials", "2", "--holdout", "0.5", "--out", str(path),
+                   "--n-min", "300", "--n-max", "600", "--draws", "2000"])
+    output = capsys.readouterr().out
+    assert optimize.MIN_REVIEWS_FOR_GUARANTEE == 29
+    assert "warning: 3 training reviews cannot satisfy" in output
+    assert "selected adaptive configuration" in output
+    assert "trial 0:" in output and "trial 1:" in output
+    assert "train_recheck:" in output and "holdout:" in output
+    assert str(path) in output
+    for filename in ("dev_set.csv", "study.db", "trials.csv", "pareto.csv", "selected.json"):
+        assert (path / filename).exists()

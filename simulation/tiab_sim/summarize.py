@@ -55,7 +55,7 @@ def main(argv=None) -> None:
     args = parser.parse_args(argv)
     path = Path(args.runs_csv)
     out = Path(args.out) if args.out else path.with_name("summary.csv")
-    text_fields = {"scenario_id", "arm", "sel_spanned"}
+    text_fields = {"scenario_id", "arm", "sel_spanned", "safety_order"}
     int_fields = {"n", "n_pos", "n_neg", "draws", "plateau_steps", "master_seed", "rep",
                   "r", "true_cat", "sel_cat", "sel_single", "audit_n", "tp", "fn", "y",
                   "unique_human", "n_tests", "stopped_by_test", "exhausted"}

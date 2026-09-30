@@ -10,7 +10,7 @@ from time import perf_counter
 import numpy as np
 
 from .arms import ARMS, EstimateParams, run_arm
-from .estimate import category_of
+from .estimate import ALL_HUMAN, HIGH, LOW, MID, category_of
 from .oracle import Oracle
 from .strategies import Context, StrategyParams
 from .synth import make_dataset
@@ -33,13 +33,14 @@ class Scenario:
     draws: int = 10000
     checkpoint_step: float = 0.05
     plateau_steps: int = 1
+    safety_order: tuple[int, ...] = (ALL_HUMAN, LOW, MID, HIGH)
 
 
 BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05)
 
 COLUMNS = (
     "scenario_id", "n", "p", "se", "sp", "auc", "n_pos", "n_neg", "c1", "c2",
-    "draws", "checkpoint_step", "plateau_steps", "master_seed", "rep", "arm", "r",
+    "draws", "checkpoint_step", "plateau_steps", "safety_order", "master_seed", "rep", "arm", "r",
     "true_cat", "est_lo", "est_med", "est_hi", "sel_cat", "sel_single",
     "sel_spanned", "audit_n", "tp", "fn", "sensitivity", "y", "unique_human",
     "workload_fraction", "n_tests", "stopped_by_test", "exhausted", "elapsed_ms",
@@ -112,7 +113,7 @@ def _iter_run(scenario: Scenario, rep: int,
     ctx = Context(ds.n, ds.llm_positive, ds.score)
     true_cat = category_of(ds.r / ds.n, scenario.c1, scenario.c2)
     est = EstimateParams(scenario.n_pos, scenario.n_neg, scenario.c1,
-                         scenario.c2, scenario.draws)
+                         scenario.c2, scenario.draws, safety_order=scenario.safety_order)
     strat = StrategyParams(checkpoint_step=scenario.checkpoint_step,
                            plateau_steps=scenario.plateau_steps)
     for arm in arms:
@@ -131,6 +132,7 @@ def _iter_run(scenario: Scenario, rep: int,
                       n_tests=result.strategy.n_tests,
                       stopped_by_test=result.strategy.stopped_by_test,
                       exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
+        values["safety_order"] = "|".join(map(str, scenario.safety_order))
         yield {key: ("" if values[key] is None else
                      int(values[key]) if isinstance(values[key], bool) else values[key])
                for key in COLUMNS}
@@ -144,6 +146,7 @@ def run_grid(scenarios, reps: int, out_path, master_seed=MASTER_SEED, arms=ARMS,
     and --scenario filtering do not change any run (PROTOCOL.md 15.5, 19).
     Existing triples are authoritative: callers must keep the scenario
     definitions behind each id and master seed unchanged when resuming (19).
+    CSVs predating the safety_order column are rejected by the resume header check.
     """
     if reps < 0 or len(set(arms)) != len(arms) or any(arm not in ARMS for arm in arms):
         raise ValueError("reps must be nonnegative and arms must be a unique subset")
