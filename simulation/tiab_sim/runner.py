@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import zlib
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from time import perf_counter
@@ -85,22 +86,25 @@ def build_grid(kind: str) -> list[Scenario]:
     return scenarios
 
 
-def run_one(scenario: Scenario, rep: int, scenario_idx: int,
+def run_one(scenario: Scenario, rep: int,
             master_seed: int = MASTER_SEED, arms: tuple[str, ...] = ARMS) -> list[dict]:
     """Share one dataset across arms (15.5), with fixed arm streams (19).
 
     This orchestration entry point constructs explicit local generators;
     all stochastic procedures receive their generator as rng.
+    Seeds depend only on master_seed, scenario_id, and rep, so scenario
+    ordering and --scenario filtering do not change any run (19).
     """
-    return list(_iter_run(scenario, rep, scenario_idx, master_seed, arms))
+    return list(_iter_run(scenario, rep, master_seed, arms))
 
 
-def _iter_run(scenario: Scenario, rep: int, scenario_idx: int,
+def _iter_run(scenario: Scenario, rep: int,
               master_seed: int, arms: tuple[str, ...]):
     """Yield completed arms while holding one shared dataset (15.5, 19)."""
     if any(arm not in ARMS for arm in arms):
         raise ValueError("unknown arm")
-    ss = np.random.SeedSequence(master_seed, spawn_key=(scenario_idx, rep))
+    scenario_seed = zlib.crc32(scenario.scenario_id.encode("utf-8"))
+    ss = np.random.SeedSequence(master_seed, spawn_key=(scenario_seed, rep))
     children = ss.spawn(1 + len(ARMS))
     ds = make_dataset(scenario.n, scenario.p, scenario.se, scenario.sp,
                       scenario.auc, np.random.default_rng(children[0]))
@@ -136,8 +140,10 @@ def run_grid(scenarios, reps: int, out_path, master_seed=MASTER_SEED, arms=ARMS,
              progress=None) -> int:
     """Append and flush each row; resume by scenario/rep/arm triple.
 
-    Existing triples are authoritative: callers must keep scenario contents,
-    ordering, and master seed unchanged when resuming (PROTOCOL.md 19).
+    Seeds depend only on master_seed, scenario_id, and rep: scenario order
+    and --scenario filtering do not change any run (PROTOCOL.md 15.5, 19).
+    Existing triples are authoritative: callers must keep the scenario
+    definitions behind each id and master seed unchanged when resuming (19).
     """
     if reps < 0 or len(set(arms)) != len(arms) or any(arm not in ARMS for arm in arms):
         raise ValueError("reps must be nonnegative and arms must be a unique subset")
@@ -157,12 +163,12 @@ def run_grid(scenarios, reps: int, out_path, master_seed=MASTER_SEED, arms=ARMS,
         if not has_header:
             writer.writeheader()
             handle.flush()
-        for scenario_idx, scenario in enumerate(scenarios):
+        for scenario in scenarios:
             for rep in range(reps):
                 missing = tuple(arm for arm in arms
                                 if (scenario.scenario_id, rep, arm) not in seen)
                 if missing:
-                    for row in _iter_run(scenario, rep, scenario_idx, master_seed, missing):
+                    for row in _iter_run(scenario, rep, master_seed, missing):
                         writer.writerow(row)
                         handle.flush()
                         seen.add((scenario.scenario_id, rep, row["arm"]))

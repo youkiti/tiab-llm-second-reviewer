@@ -55,7 +55,9 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
 
     priority_fixed omits initial-learning cost (14.1): fixed ranking is a
     v0 placeholder (10 item 4). adaptive_srs is a v0 placeholder comparison
-    design for the estimation step, not a PROTOCOL.md item. The supplied
+    design for the estimation step, not a PROTOCOL.md item. It takes the
+    same total as the stratified audit after its census caps (9.2 step 4),
+    using only public LLM judgement counts to set the budget. The supplied
     true category is represented as a single selection without an estimate
     for adaptive_oracle (11 secondary comparison).
     """
@@ -78,7 +80,10 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
         if arm == "adaptive_stratified":
             audit = stratified_audit(view, ctx.llm_positive, est.n_pos, est.n_neg, rng)
         else:
-            audit = whole_set_audit(view, est.n_pos + est.n_neg, rng)
+            n_llm_positive = int(ctx.llm_positive.sum())
+            n_llm_negative = ctx.n - n_llm_positive
+            budget = min(est.n_pos, n_llm_positive) + min(est.n_neg, n_llm_negative)
+            audit = whole_set_audit(view, budget, rng)
         audit_n = len(audit.audited_ids)
         lo, med, hi = beta_binomial_interval(audit, ctx.n, rng, est.draws)
         selection = select_category(lo, hi, est.c1, est.c2, est.safety_order)

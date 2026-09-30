@@ -36,9 +36,9 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 ```
 
 - 依存は numpy・scipy（テストは pytest）。
-- `results/` は git 管理外。CSV は 1 run（＝1 シナリオ×1 反復×1 アーム）1 行で逐次追記し、同じ出力先で再実行すると未実行分だけを足す（中断前提の設計）。再開時はシナリオ定義・順序・master seed を変えないこと（seed がシナリオ番号から導出されるため）。
-- 乱数は master seed 20260719（19章）から `SeedSequence(master, spawn_key=(シナリオ番号, 反復番号))` で導出し、子 stream をデータ生成と各アームに割り当てる。同じ反復の全アームは同じデータを共有する（対応のある比較、15.5）。
-- `--arms` でアームの部分集合、`--scenario` でシナリオ ID の部分一致絞り込みができる。部分集合で走らせても各アームの乱数列は全アーム実行時と同じ。
+- `results/` は git 管理外。CSV は 1 run（＝1 シナリオ×1 反復×1 アーム）1 行で逐次追記し、同じ出力先で再実行すると未実行分だけを足す（中断前提の設計）。再開時は、シナリオ ID の裏にある定義と master seed を変えないこと。
+- 乱数は master seed 20260719（19章）から `SeedSequence(master, spawn_key=(crc32(scenario_id), 反復番号))` で導出し、子 stream をデータ生成と各アームに割り当てる。seed はシナリオ ID・反復番号・master seed だけで決まり、グリッド内の順序や絞り込みには依存しない。同じ反復の全アームは同じデータを共有する（対応のある比較、15.5）。
+- `--arms` でアームの部分集合、`--scenario` でシナリオ ID の部分一致絞り込みができる。部分集合・絞り込みで走らせても、各 run の乱数列は全体実行時と同じ。
 
 ## 1 run の流れ
 
@@ -56,7 +56,7 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 | `low_fixed` | LLM-positive 全件＋negative 層に安全層（非適応） | 副次「LLM-positive全件確認＋統計学的停止基準」 |
 | `priority_fixed` | ランキング順に確認＋安全層（非適応） | 主要比較2（ASReview＋統計学的停止基準の v0 代替） |
 | `adaptive_stratified` | 層別監査→区間→カテゴリー→戦略（提案手法） | 主要比較4 |
-| `adaptive_srs` | 監査を全体からの単純無作為抽出（同じ合計件数）に替えたもの | v0 独自（推定段階の比較用） |
+| `adaptive_srs` | 監査を全体からの単純無作為抽出に替えたもの。件数は層別監査が悉皆の切り詰め後に実際に抜く合計と同じ | v0 独自（推定段階の比較用） |
 | `adaptive_oracle` | 真の有病割合カテゴリーを与えた適応型 | 副次「oracle 適応型戦略」 |
 
 ## v0 の仮置き（プロトコルが開発段階で確定するとしている事項）

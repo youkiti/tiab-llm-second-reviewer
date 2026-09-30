@@ -70,6 +70,37 @@ def test_csv_resume_and_streams(tmp_path):
     assert sorted(without_time(read(subset)), key=key) == sorted(without_time(rows), key=key)
 
 
+def test_scenario_filter_preserves_streams(tmp_path):
+    grid = build_grid("smoke")
+    full = tmp_path / "full.csv"
+    part = tmp_path / "part.csv"
+    run_grid(grid, 2, full)
+    run_grid(grid[1:2], 2, part)
+    assert without_time(read(part)) == without_time(
+        [r for r in read(full) if r["scenario_id"] == grid[1].scenario_id])
+
+
+def test_scenario_order_preserves_streams(tmp_path):
+    grid = build_grid("smoke")
+    full = tmp_path / "full.csv"
+    rev = tmp_path / "rev.csv"
+    run_grid(grid, 2, full)
+    run_grid(list(reversed(grid)), 2, rev)
+    key = lambda r: (r["scenario_id"], r["rep"], r["arm"])
+    assert sorted(without_time(read(rev)), key=key) == sorted(
+        without_time(read(full)), key=key)
+
+
+def test_cli_scenario_filter_preserves_streams(tmp_path):
+    full = tmp_path / "full.csv"
+    part = tmp_path / "part.csv"
+    main(["--grid", "smoke", "--reps", "1", "--out", str(full)])
+    main(["--grid", "smoke", "--reps", "1", "--out", str(part),
+          "--scenario", "p0.10"])
+    assert without_time(read(part)) == without_time(
+        [r for r in read(full) if r["scenario_id"] == "smoke_p0.10"])
+
+
 def test_cli(tmp_path, capsys):
     path = tmp_path / "r.csv"
     args = ["--grid", "smoke", "--reps", "1", "--out", str(path)]

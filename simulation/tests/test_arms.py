@@ -31,7 +31,25 @@ def test_arm(arm):
         assert result.sel_category is None
         assert result.est_lo is result.est_med is result.est_hi is None
     if arm == "adaptive_srs":
+        n_llm_positive = int(ds.llm_positive.sum())
+        assert n_llm_positive > est.n_pos
+        assert ds.n - n_llm_positive > est.n_neg
         assert result.audit_n == est.n_pos + est.n_neg
+
+
+def test_adaptive_audit_totals_match_with_census_cap():
+    ds = make_dataset(500, 0.01, 0.95, 0.90, 0.90, np.random.default_rng(3))
+    n_llm_positive = int(ds.llm_positive.sum())
+    n_llm_negative = ds.n - n_llm_positive
+    assert n_llm_positive < 200
+    est = EstimateParams(n_pos=200, n_neg=200, draws=2000)
+    ctx = Context(ds.n, ds.llm_positive, ds.score)
+    oracle = Oracle(ds.labels)
+    expected = min(200, n_llm_positive) + min(200, n_llm_negative)
+    for arm in ("adaptive_stratified", "adaptive_srs"):
+        result = run_arm(arm, ctx, oracle.view(), est, StrategyParams(),
+                         np.random.default_rng(8))
+        assert result.audit_n == expected
 
 
 @pytest.mark.parametrize("arm", ["adaptive_oracle", "unknown"])
