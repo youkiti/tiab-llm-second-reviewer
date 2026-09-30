@@ -1,0 +1,103 @@
+# simulation/ — 合成データによる v0 シミュレータ
+
+PROTOCOL.md 14.2（ストレステスト）の枠組みを、実テキスト・実LLM・ASReview を使わない**合成データ**で先行実装したもの。目的は、有病割合の推定（9.2）→カテゴリー選択（10.1）→残りの処理（10.2 の戦略と安全層）という流れを、総文献数 $N$・真の有病割合 $p$・LLM感度／特異度・監査標本数・ランキング性能を振って動かし、感度95%の達成率と人手作業量の関係を掴むこと。実データシミュレーション（14.1）の実装ではない。
+
+本ディレクトリの追加はプロトコル本文の変更を伴わない（PROTOCOL.md・DECISIONS.md・CHANGELOG.md は変更していない）。プロトコルが開発段階で確定するとしている規則は、すべて**パラメータ化した v0 の仮置き**として実装し、コードの docstring に「v0 placeholder」と該当節を明記している。
+
+## 構成
+
+```
+simulation/
+├── README.md                 # 本ファイル
+├── .gitignore                # results/ と Python のキャッシュを除外
+├── toy/
+│   ├── srs_prevalence_toy.py            # 2026-10-01 の試算（閉形式。下記「試算」）
+│   └── srs_prevalence_toy_output.txt    # その出力（固定）
+├── tiab_sim/
+│   ├── synth.py       # 合成データ：ラベル・LLM判定（感度・特異度）・二正規ランキングスコア（AUC指定）
+│   ├── oracle.py      # event-log 型のラベル開示（14.1）。戦略側は reveal() 経由でしかラベルを見られない
+│   ├── estimate.py    # 層別監査（9.2）・Beta-Binomial モンテカルロ区間（9.2 手順3）・区間によるカテゴリー選択（9.2・10.1）
+│   ├── stopping.py    # 超幾何停止検定（10.2 安全層）：K0・最小標本数 m_min・検定の実行
+│   ├── strategies.py  # 全件人手／LLM-positive 全件＋安全層（低）／ランキング＋安全層（中・高）
+│   ├── arms.py        # 1 run で比較する 6 アーム（11章の主要・副次比較の v0 版）
+│   ├── runner.py      # シナリオグリッド（14.2）・seed（19章）・CSV 逐次追記・再開
+│   └── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
+└── tests/             # pytest
+```
+
+## 実行方法
+
+```bash
+cd simulation
+PYTHONUTF8=1 python -m pytest tests -q -p no:cacheprovider     # テスト
+PYTHONUTF8=1 python -m tiab_sim.runner --grid smoke --reps 20 --out results/runs.csv   # 動作確認（3シナリオ）
+PYTHONUTF8=1 python -m tiab_sim.runner --grid one_factor --reps 2500 --out results/runs.csv  # base case＋一因子変動（14.2）
+PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計（results/summary.csv と Markdown 表）
+```
+
+- 依存は numpy・scipy（テストは pytest）。
+- `results/` は git 管理外。CSV は 1 run（＝1 シナリオ×1 反復×1 アーム）1 行で逐次追記し、同じ出力先で再実行すると未実行分だけを足す（中断前提の設計）。再開時はシナリオ定義・順序・master seed を変えないこと（seed がシナリオ番号から導出されるため）。
+- 乱数は master seed 20260719（19章）から `SeedSequence(master, spawn_key=(シナリオ番号, 反復番号))` で導出し、子 stream をデータ生成と各アームに割り当てる。同じ反復の全アームは同じデータを共有する（対応のある比較、15.5）。
+- `--arms` でアームの部分集合、`--scenario` でシナリオ ID の部分一致絞り込みができる。部分集合で走らせても各アームの乱数列は全アーム実行時と同じ。
+
+## 1 run の流れ
+
+1. `synth.make_dataset`：$R=\max(1,\ \mathrm{round}(pN))$ 件を適格にし、LLM 判定を感度 $Se$・特異度 $Sp$ の独立ベルヌーイで生成、ランキングスコアを二正規モデル（適格 $\sim N(d,1)$、非適格 $\sim N(0,1)$、$d=\sqrt{2}\,\Phi^{-1}(\mathrm{AUC})$）で生成する。
+2. アームごとに `Oracle.view()` で開示状態を新しくし、戦略は `LabelView.reveal(ids)` でだけラベルを得る（ラベル配列は view の属性に持たせない。テストで確認）。
+3. 適応型アームは、監査（LLM-positive 層・LLM-negative 層からそれぞれ非復元単純無作為抽出。層が小さければ悉皆）→ Beta-Binomial モンテカルロ区間（10,000 draws）→ 区間全体でカテゴリー選択（単一カテゴリーならそれ、跨ぐなら安全順序上の最安全側）→ カテゴリーの戦略、の順に進む。
+4. 戦略の最後は必ず安全層：未確認集合 $U$ から $m_{\min}$ 件を無作為に抜き、適格が 0 件なら停止（$H_0$：recall < 0.95 ⇔ 未確認集合に $K_0=\lfloor r/19\rfloor+1$ 件以上残る、を有意水準 5% で棄却）。適格が出れば確認を続ける。
+5. `Oracle.evaluate`：感度・$Y=I(Se\ge0.95)$・ユニーク人手確認数・作業量割合を出す。
+
+## アーム（11章との対応）
+
+| アーム | 内容 | 11章 |
+|---|---|---|
+| `all_human` | 全件人手確認 | 主要比較1（基準） |
+| `low_fixed` | LLM-positive 全件＋negative 層に安全層（非適応） | 副次「LLM-positive全件確認＋統計学的停止基準」 |
+| `priority_fixed` | ランキング順に確認＋安全層（非適応） | 主要比較2（ASReview＋統計学的停止基準の v0 代替） |
+| `adaptive_stratified` | 層別監査→区間→カテゴリー→戦略（提案手法） | 主要比較4 |
+| `adaptive_srs` | 監査を全体からの単純無作為抽出（同じ合計件数）に替えたもの | v0 独自（推定段階の比較用） |
+| `adaptive_oracle` | 真の有病割合カテゴリーを与えた適応型 | 副次「oracle 適応型戦略」 |
+
+## v0 の仮置き（プロトコルが開発段階で確定するとしている事項）
+
+| 事項 | v0 の置き方 | 確定する節 |
+|---|---|---|
+| LLM 構成 | 単一 LLM（感度・特異度）。union／多数決・FN 相関・反復は未実装 | 8.3・14.2 |
+| 優先順位付け | 学習しない固定スコア（二正規、AUC 指定）。early-recall 形状・LLM 誤りとの依存は未実装 | 10・14.2 |
+| 監査標本規則 | 層あたり既定 200 件、小規模層は悉皆、逐次追加なし | 9.2 手順4 |
+| カテゴリー境界 | 既定 $c_1=0.5\%$・$c_2=5\%$（10.1 グリッドの中央）。グリッド 3×3 を one_factor に含む | 10.1 |
+| グローバル安全順序 | 全件人手 > 低 > 中 > 高 | 10.2 の3 |
+| 中・高の戦略 | 同一手順（候補集合の違いは未実装） | 10.2 |
+| 停止検定のチェックポイント | 確認済みが $N$ の 5% 増えるごと。直前区間で新規適格 0 件のとき検定 | 10.2 の1 |
+| 停止検定の標本数・再抽出 | 最小標本数 $m_{\min}$。適格が出たら続行し、次の機会に残りから再抽出 | 10.2 の1 |
+| base case | $N=10{,}000$、$p=1\%$、$Se=0.95$、$Sp=0.90$、AUC 0.90、監査 200/200 | 14.2（開発データの中央値） |
+| $R$ の丸め | 半分切り上げ（`round_half_up`）。プロトコルは丸め規則未定義 | 14.2 |
+| 欠損・強制人手層 | 未実装（`r_forced=0`） | 18章 |
+
+## 留意点
+
+- **停止検定の再抽出で第一種過誤が累積する。** v0 の再抽出規則（適格が出たら続行し、次の機会に残りから $m_{\min}$ 件を再抽出）では、検定を繰り返すたびに水準 5% の誤った停止の機会が増える。動作確認（smoke、$p=30\%$）でも、2 回目の検定で停止して感度が 0.948 に留まる run が観察された。10.2 の「追加抽出規則」のグリッド検討では、再抽出時の水準調整か累積標本での検定を候補に入れる必要がある。
+- **適格数が少ないと安全層は残りをほぼ全件要求する。** $r<19$ では $m_{\min}/U=95\%$（試算の表2）。この領域では優先順位付けや LLM で作業量は減らず、v0 の結果もそれを反映する。
+
+## 出力列（`results/runs.csv`）
+
+`scenario_id, n, p, se, sp, auc, n_pos, n_neg, c1, c2, draws, checkpoint_step, plateau_steps, master_seed, rep, arm, r, true_cat, est_lo, est_med, est_hi, sel_cat, sel_single, sel_spanned, audit_n, tp, fn, sensitivity, y, unique_human, workload_fraction, n_tests, stopped_by_test, exhausted, elapsed_ms`
+
+- `true_cat`／`sel_cat`：0＝低、1＝中、2＝高、3＝全件人手（fallback）。非適応アームは空。`sel_spanned` は区間が跨いだカテゴリー（`0|1` のように `|` 区切り）。
+- `y`：感度 ≥ 0.95 なら 1（12.1）。`workload_fraction`：ユニーク人手確認数／$N$（監査・停止検定標本を含む。12.3）。
+
+`summarize.py` はシナリオ×アームごとに `pi_hat`（$Y$ の平均）、`lcl95`（片側95% Clopper–Pearson 下限。`scripts/sample_size_power.py` と同じ式）、`premature_rate`、感度と作業量の平均・中央値、`stop_rate`・`exhausted_rate`、適応型アームでは `cat_agree_rate`・`danger_rate`（真より効率側のカテゴリーを選んだ割合）・`fallback_rate`・`single_rate`（9.3 の戦略選択3指標に対応）を出す。
+
+## 試算（toy/）
+
+`srs_prevalence_toy.py` は、パッケージを作る前に閉形式で確かめた 2 つの表を再現する（2026-10-01。`PYTHONUTF8=1 python srs_prevalence_toy.py`、約40秒）。
+
+- 表1：全体からの単純無作為標本 $n_0$ 件で 9.2 の区間が真のカテゴリーに収まる確率（$N$×$p$×$n_0$）。$p\le1\%$ では $n_0$ が $N$ の 10〜30% 必要で、LLM 層別監査が要る理由になる。
+- 表2：停止検定に必要な標本の割合 $m_{\min}/U$（発見済み適格数 $r$ の関数。$U$ にほぼ依存しない）。$r<19$ で 95%、$r=100$ で 39%、$r=1{,}000$ で 5.5%。
+
+パッケージの `stopping.k0`・`m_min` と `estimate.beta_binomial_interval` は、テストでこの試算の関数と一致することを確認している。
+
+## 今後（v0 の範囲外）
+
+複数 LLM 構成と FN 相関（ガウスコピュラ）、ランキングの early-recall 形状と LLM 誤りとの依存、監査規則・チェックポイント規則・再抽出規則のグリッド探索、欠損・強制人手層、実データ（14.1）への接続。
