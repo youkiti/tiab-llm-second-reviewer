@@ -26,9 +26,13 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 │   └── figures/
 │       └── study_flowchart.png/.svg # PROTOCOL.md冒頭の図1（研究の流れ、再現コードつき）
 ├── drafts/                          # TBD確定作業の決定案・外部レビュー記録（監査証跡）
-└── scripts/
-    ├── sample_size_power.py         # サンプルサイズ・検出力計算スクリプト
-    └── generate_study_flowchart.py  # 図1（研究の流れ）生成スクリプト
+├── scripts/
+│   ├── sample_size_power.py         # サンプルサイズ・検出力計算スクリプト
+│   └── generate_study_flowchart.py  # 図1（研究の流れ）生成スクリプト
+└── simulation/                      # 合成データによる v0 シミュレータ（設計は simulation/README.md）
+    ├── toy/                         # 2026-10-01 の試算（無作為標本の情報量・停止検定の標本比率）
+    ├── tiab_sim/                    # パッケージ（合成データ・event-log オラクル・推定・停止検定・戦略・ランナー・集計）
+    └── tests/                       # pytest
 ```
 
 ## TBDの処理記録
@@ -42,6 +46,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 - **プロトコル v1.2（登録版）**：全37 TBDの処理方針が確定（うちTBD-01＝研究者情報のみOSF登録直前の記入待ち）。v1.1で対象をタイトル・抄録スクリーニングのみに限定（D-20）。v1.2でChen et al. 2025データセットを開発データの追加供給源として採用（D-21、外部検証には不使用）。決定過程は drafts/（決定案・codexレビュー・選択結果）に監査証跡として保存
 - データセット確保状況：DTAレビュー13件（自前）、CDSRレビュー69件（CC-BY、独立性確認済み）、協力者提供分 約50件（収集中）、Chen et al. 2025データセット8,630件（開発データ限定、Cochrane-bench経由）。追加収集も継続中
 - 次のマイルストーン：①研究者情報の記入→OSF Registries初回登録（PROTOCOL.md 21章）、②データ提供合意文書・DMP・適格性/重複判定SOPの作成（TBD.mdの作成待ち文書）→ 協力者への依頼発出（[docs/data_submission_guide.md](docs/data_submission_guide.md)）
+- シミュレーションコード（2026-10-01追記）：PROTOCOL.md 14.2 のストレステストを合成データで先行実装した v0 を [simulation/](simulation/README.md) に置いた。実データ・実LLM・ASReview は未接続で、プロトコルが開発段階で確定する規則はパラメータ化した仮置き。プロトコル本文の変更は伴わない
 
 ## ライセンス
 

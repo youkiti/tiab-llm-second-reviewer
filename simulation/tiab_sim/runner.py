@@ -1,0 +1,217 @@
+"""Paired synthetic runs, reproducible streams, and CSV (PROTOCOL.md 14.2, 19)."""
+
+import argparse
+import csv
+import zlib
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+
+from .arms import ARMS, EstimateParams, run_arm
+from .estimate import category_of
+from .oracle import Oracle
+from .strategies import Context, StrategyParams
+from .synth import make_dataset
+
+MASTER_SEED = 20260719  # PROTOCOL.md 19
+
+
+@dataclass(frozen=True)
+class Scenario:
+    scenario_id: str
+    n: int
+    p: float
+    se: float
+    sp: float
+    auc: float
+    n_pos: int
+    n_neg: int
+    c1: float
+    c2: float
+    draws: int = 10000
+    checkpoint_step: float = 0.05
+    plateau_steps: int = 1
+
+
+BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05)
+
+COLUMNS = (
+    "scenario_id", "n", "p", "se", "sp", "auc", "n_pos", "n_neg", "c1", "c2",
+    "draws", "checkpoint_step", "plateau_steps", "master_seed", "rep", "arm", "r",
+    "true_cat", "est_lo", "est_med", "est_hi", "sel_cat", "sel_single",
+    "sel_spanned", "audit_n", "tp", "fn", "sensitivity", "y", "unique_human",
+    "workload_fraction", "n_tests", "stopped_by_test", "exhausted", "elapsed_ms",
+)
+
+
+def build_grid(kind: str) -> list[Scenario]:
+    """Build PROTOCOL.md 14.2 one-factor scenarios.
+
+    BASE is a v0 placeholder for the median development-data scenario
+    (14.2). Equal stratum audit sizes are a v0 placeholder audit-rule grid
+    (9.2 step 4). The smaller smoke grid is a computational check only.
+    """
+    if kind == "smoke":
+        return [replace(BASE, scenario_id=f"smoke_p{p:.2f}", n=2000, p=p,
+                        n_pos=100, n_neg=100, draws=2000) for p in (0.01, 0.10, 0.30)]
+    if kind == "base":
+        return [BASE]
+    if kind != "one_factor":
+        raise ValueError(f"unknown grid: {kind}")
+    scenarios = [BASE]
+    factors = {
+        "n": (500, 2000, 10000, 50000),
+        "p": (0.001, 0.005, 0.01, 0.02, 0.05, 0.10, 0.30),
+        "se": (0.80, 0.85, 0.90, 0.95, 0.99),
+        "sp": (0.80, 0.90, 0.95, 0.99),
+        "auc": (0.75, 0.90, 0.95),
+    }
+    for field, values in factors.items():
+        for value in values:
+            if value != getattr(BASE, field):
+                label = f"{value:.2f}" if field in ("se", "sp", "auc") else str(value)
+                scenarios.append(replace(BASE, scenario_id=f"{field}={label}",
+                                         **{field: value}))
+    for size in (100, 200, 300, 500):
+        if size != BASE.n_pos:
+            scenarios.append(replace(BASE, scenario_id=f"audit={size}",
+                                     n_pos=size, n_neg=size))
+    for c1 in (0.002, 0.005, 0.01):
+        for c2 in (0.02, 0.05, 0.10):
+            if (c1, c2) != (BASE.c1, BASE.c2):
+                scenarios.append(replace(BASE, scenario_id=f"c={c1!r}-{c2!r}",
+                                         c1=c1, c2=c2))
+    return scenarios
+
+
+def run_one(scenario: Scenario, rep: int,
+            master_seed: int = MASTER_SEED, arms: tuple[str, ...] = ARMS) -> list[dict]:
+    """Share one dataset across arms (15.5), with fixed arm streams (19).
+
+    This orchestration entry point constructs explicit local generators;
+    all stochastic procedures receive their generator as rng.
+    Seeds depend only on master_seed, scenario_id, and rep, so scenario
+    ordering and --scenario filtering do not change any run (19).
+    """
+    return list(_iter_run(scenario, rep, master_seed, arms))
+
+
+def _iter_run(scenario: Scenario, rep: int,
+              master_seed: int, arms: tuple[str, ...]):
+    """Yield completed arms while holding one shared dataset (15.5, 19)."""
+    if any(arm not in ARMS for arm in arms):
+        raise ValueError("unknown arm")
+    scenario_seed = zlib.crc32(scenario.scenario_id.encode("utf-8"))
+    ss = np.random.SeedSequence(master_seed, spawn_key=(scenario_seed, rep))
+    children = ss.spawn(1 + len(ARMS))
+    ds = make_dataset(scenario.n, scenario.p, scenario.se, scenario.sp,
+                      scenario.auc, np.random.default_rng(children[0]))
+    oracle = Oracle(ds.labels)
+    ctx = Context(ds.n, ds.llm_positive, ds.score)
+    true_cat = category_of(ds.r / ds.n, scenario.c1, scenario.c2)
+    est = EstimateParams(scenario.n_pos, scenario.n_neg, scenario.c1,
+                         scenario.c2, scenario.draws)
+    strat = StrategyParams(checkpoint_step=scenario.checkpoint_step,
+                           plateau_steps=scenario.plateau_steps)
+    for arm in arms:
+        rng = np.random.default_rng(children[1 + ARMS.index(arm)])
+        view = oracle.view()
+        start = perf_counter()
+        result = run_arm(arm, ctx, view, est, strat, rng, true_cat)
+        elapsed_ms = round((perf_counter() - start) * 1000, 1)
+        ev = oracle.evaluate(view)
+        values = dict(asdict(scenario), master_seed=master_seed, rep=rep, arm=arm,
+                      **ev, true_cat=true_cat, est_lo=result.est_lo,
+                      est_med=result.est_med, est_hi=result.est_hi,
+                      sel_cat=result.sel_category, sel_single=result.sel_single,
+                      sel_spanned="|".join(map(str, result.sel_spanned or ())),
+                      audit_n=result.audit_n, y=int(ev["sensitivity"] >= 0.95),
+                      n_tests=result.strategy.n_tests,
+                      stopped_by_test=result.strategy.stopped_by_test,
+                      exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
+        yield {key: ("" if values[key] is None else
+                     int(values[key]) if isinstance(values[key], bool) else values[key])
+               for key in COLUMNS}
+
+
+def run_grid(scenarios, reps: int, out_path, master_seed=MASTER_SEED, arms=ARMS,
+             progress=None) -> int:
+    """Append and flush each row; resume by scenario/rep/arm triple.
+
+    Seeds depend only on master_seed, scenario_id, and rep: scenario order
+    and --scenario filtering do not change any run (PROTOCOL.md 15.5, 19).
+    Existing triples are authoritative: callers must keep the scenario
+    definitions behind each id and master seed unchanged when resuming (19).
+    """
+    if reps < 0 or len(set(arms)) != len(arms) or any(arm not in ARMS for arm in arms):
+        raise ValueError("reps must be nonnegative and arms must be a unique subset")
+    path = Path(out_path)
+    seen = set()
+    has_header = path.exists() and path.stat().st_size > 0
+    if has_header:
+        with path.open(newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            if reader.fieldnames != list(COLUMNS):
+                raise ValueError("existing CSV header does not match run columns")
+            seen = {(row["scenario_id"], int(row["rep"]), row["arm"]) for row in reader}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    written = 0
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        if not has_header:
+            writer.writeheader()
+            handle.flush()
+        for scenario in scenarios:
+            for rep in range(reps):
+                missing = tuple(arm for arm in arms
+                                if (scenario.scenario_id, rep, arm) not in seen)
+                if missing:
+                    for row in _iter_run(scenario, rep, master_seed, missing):
+                        writer.writerow(row)
+                        handle.flush()
+                        seen.add((scenario.scenario_id, rep, row["arm"]))
+                        written += 1
+                if progress is not None:
+                    progress(scenario.scenario_id, rep)
+    return written
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--grid", choices=("smoke", "base", "one_factor"), default="smoke")
+    parser.add_argument("--reps", type=int, default=20)
+    parser.add_argument("--out", default="results/runs.csv")
+    parser.add_argument("--master-seed", type=int, default=MASTER_SEED)
+    parser.add_argument("--arms", default=",".join(ARMS))
+    parser.add_argument("--scenario")
+    args = parser.parse_args(argv)
+    arms = tuple(arm.strip() for arm in args.arms.split(","))
+    if args.reps < 1 or len(set(arms)) != len(arms) or any(arm not in ARMS for arm in arms):
+        parser.error("reps must be >= 1 and arms must be a unique comma-separated subset")
+    scenarios = build_grid(args.grid)
+    if args.scenario:
+        scenarios = [s for s in scenarios if args.scenario in s.scenario_id]
+    start = perf_counter()
+
+    def progress(scenario_id, rep):
+        if rep == args.reps - 1:
+            # Count appended rows for reporting without changing the callback API.
+            with Path(args.out).open(newline="", encoding="utf-8") as handle:
+                total = sum(1 for _ in csv.DictReader(handle))
+            print(f"{scenario_id}: {rep + 1} reps done, {total - initial} rows written so far, "
+                  f"{perf_counter() - start:.2f}s elapsed", flush=True)
+
+    initial = 0
+    if Path(args.out).exists():
+        with Path(args.out).open(newline="", encoding="utf-8") as handle:
+            initial = sum(1 for _ in csv.DictReader(handle))
+    written = run_grid(scenarios, args.reps, args.out, args.master_seed, arms, progress)
+    if written == 0:
+        print("Zero rows written: all requested runs already present or no scenarios matched.")
+    print(f"Wrote {written} rows to {args.out} in {perf_counter() - start:.2f}s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

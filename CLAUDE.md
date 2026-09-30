@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの性質
 
-システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**v1.1（登録版）に到達済み**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外）。中身はほぼ全てMarkdownドキュメント。解析・シミュレーションコードは未実装。実行可能なコードは `scripts/sample_size_power.py`（サンプルサイズ・検出力）と `scripts/generate_study_flowchart.py`（PROTOCOL.md冒頭の研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成）の2本のみ。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
+システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**v1.1（登録版）に到達済み**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外）。中身はほぼ全てMarkdownドキュメント。実行可能なコードは、`scripts/` の2本（`sample_size_power.py`＝サンプルサイズ・検出力、`generate_study_flowchart.py`＝PROTOCOL.md冒頭の研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成）と、`simulation/` の合成データ v0 シミュレータ（2026-10-01着手。実データ・実LLM・ASReviewは未接続。設計と仮置きの一覧は `simulation/README.md`）。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
 
 ドキュメントは日本語で書かれている。編集も日本語で行うこと（数式・統計用語は原文の表記に従う）。
 
@@ -19,6 +19,24 @@ python scripts/generate_study_flowchart.py   # PROTOCOL.md冒頭の図1（研究
 ```
 
 `sample_size_power.py` の出力は `docs/statistical_appendix.md` の表、および `PROTOCOL.md` 16章の数値の唯一の根拠。**どれか一つを変更したら三者すべての整合を取ること。**
+
+```bash
+cd simulation
+PYTHONUTF8=1 python -m pytest tests -q -p no:cacheprovider                         # シミュレータのテスト
+PYTHONUTF8=1 python -m tiab_sim.runner --grid smoke --reps 20 --out results/runs.csv  # 動作確認
+PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown              # 集計
+```
+
+このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。
+
+## simulation/ の編集ルール
+
+- `simulation/` はプロトコルの実装であってプロトコルの改訂ではない。ここを変えても PROTOCOL.md・DECISIONS.md・CHANGELOG.md は変更しない。逆に、プロトコルの規則を実装するときは docstring に該当節（例：`PROTOCOL.md 9.2 step 3`）を書く
+- プロトコルが「開発データで確定する」としている規則（監査標本数・カテゴリー境界・安全順序・チェックポイント・再抽出規則など）は、決め打ちせずパラメータにし、docstring に「v0 placeholder」と該当節を明記する。一覧は `simulation/README.md` の表で管理する
+- 戦略コードは参照ラベルを `LabelView.reveal()` 経由でしか読めない（PROTOCOL.md 14.1 の event-log 型設計）。`strategies.py`・`arms.py` に `labels`・`Oracle`・`evaluate(` を書かない（テストで検査している）
+- 乱数は master seed 20260719（19章）から `SeedSequence` で導出する。ライブラリ関数は `rng` を引数で受け取り、内部で seed を切らない
+- `simulation/results/` は git 管理外。数値を報告するときは、使ったグリッド・反復数・master seed・コミットを数値と一緒に示す
+- `simulation/toy/` は 2026-10-01 の試算の記録として固定する（パッケージのテストが参照する）
 
 ## ドキュメント体系と編集ルール
 

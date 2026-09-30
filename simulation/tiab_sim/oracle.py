@@ -1,0 +1,85 @@
+"""Event-log reference-label access under PROTOCOL.md 14.1."""
+
+from collections.abc import Callable
+
+import numpy as np
+
+
+def _record_ids(ids, n: int) -> np.ndarray:
+    """Copy and validate a one-dimensional sequence of record indices."""
+    values = np.asarray(ids)
+    if values.ndim != 1 or (values.size and values.dtype.kind not in "iu"):
+        raise ValueError("ids must be a one-dimensional integer sequence")
+    if np.any(values < 0) or np.any(values >= n):
+        raise ValueError("record id out of range")
+    return values.astype(np.intp, copy=True)
+
+
+class LabelView:
+    """Strategy-facing access through reveal only (PROTOCOL.md 14.1).
+
+    The lookup closure holds reference labels; no label array or Oracle is
+    stored as a view attribute. This is an API boundary, not a Python sandbox.
+    """
+
+    def __init__(self, n: int, lookup: Callable[[np.ndarray], np.ndarray]) -> None:
+        self.n = n
+        self._lookup = lookup
+        self._revealed: set[int] = set()
+        self._positives: set[int] = set()
+        self._events: list[tuple[str, np.ndarray]] = []
+
+    def reveal(self, ids, tag: str = "check") -> np.ndarray:
+        """Return labels in input order and log even repeated checks."""
+        ids = _record_ids(ids, self.n)
+        labels = self._lookup(ids)
+        self._revealed.update(ids.tolist())
+        self._positives.update(ids[labels].tolist())
+        self._events.append((tag, ids.copy()))
+        return labels.copy()
+
+    @property
+    def revealed_mask(self) -> np.ndarray:
+        mask = np.zeros(self.n, dtype=bool)
+        mask[list(self._revealed)] = True
+        return mask
+
+    @property
+    def n_revealed(self) -> int:
+        return len(self._revealed)
+
+    @property
+    def positives_found(self) -> int:
+        return len(self._positives)
+
+    @property
+    def events(self) -> list[tuple[str, np.ndarray]]:
+        return [(tag, ids.copy()) for tag, ids in self._events]
+
+
+class Oracle:
+    """Runner-held labels and evaluation under PROTOCOL.md 14.1."""
+
+    def __init__(self, labels: np.ndarray) -> None:
+        self.__labels = np.array(labels, dtype=bool, copy=True)
+        if self.__labels.ndim != 1 or not self.__labels.size:
+            raise ValueError("labels must be a nonempty one-dimensional array")
+
+    def view(self) -> LabelView:
+        """Create independent revealed state with a label lookup closure."""
+        labels = self.__labels
+
+        def lookup(ids: np.ndarray) -> np.ndarray:
+            return labels[ids].copy()
+
+        return LabelView(len(labels), lookup)
+
+    def evaluate(self, view: LabelView) -> dict:
+        r = int(self.__labels.sum())
+        tp = int(self.__labels[view.revealed_mask].sum())
+        return {
+            "r": r, "tp": tp, "fn": r - tp,
+            "sensitivity": tp / r if r else float("nan"),
+            "unique_human": view.n_revealed,
+            "workload_fraction": view.n_revealed / len(self.__labels),
+        }
