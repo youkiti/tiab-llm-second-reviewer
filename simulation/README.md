@@ -198,6 +198,22 @@ PYTHONUTF8=1 python -m tiab_sim.compare pairs results/compare_m1 --reference all
 合成データでは 1 レビュー 1 反復なので、再抽出の単位はレビューである（15.2 の本番解析は review-family 単位）。
 出力：`set.csv`（凍結した集合）、`manifest.json`（k・倍率・seed・事前分布の範囲・構成・アーム・集計ファイルの sha256、実行ごとの git revision と版。`prior` を持たない古い出力先への追記は拒否する）、`runs.csv`（1 行＝構成×レビュー×アーム。逐次追記し、同じ出力先で再実行すると欠けている分だけ足す。集合や構成が違う再実行は拒否する）、`summary.csv`、`pairs.csv`。
 
+## 実データの再生（`tiab_sim/replay.py`、`compare replay`）
+
+合成データの代わりに、**実レビューのレコード・最終組み入れラベル・実モデルの出力**を再生してアームを走らせる。モデルが返した組み入れ確率を、LLM 判定（しきい値以上を positive）と優先順位付けの順位の両方に使う。同点は乱数で崩す（確率が 2 桁で、ファイルの並び順に元の検索の情報が残りうるため）。
+
+```bash
+cd simulation
+PYTHONUTF8=1 python -m tiab_sim.compare replay --scores <スコアファイル.jsonl.gz> --threshold 0.3 --out results/replay_jev   # 全構成×全アーム
+PYTHONUTF8=1 python -m tiab_sim.compare summarize results/replay_jev --markdown
+PYTHONUTF8=1 python -m tiab_sim.compare pairs results/replay_jev --reference all_human --markdown
+```
+
+- **入力**：gzip の JSON Lines。1 行 1 レコードで `id`・`review`・`label`（最終組み入れなら 1）・`p`（組み入れ確率 0〜1）・`has_abstract`。ファイルは同梱せず、パスで渡す。`manifest.json` にファイル名・sha256・しきい値・レビュー数・レコード数を残す。
+- **最初の入力**：`titan-sr-jev-replication` の `scores/jev-1.13.0_v1.jsonl.gz`（TypeSafe `jev-1.13.0`。Chan et al. 2025 の再検索 22 レビュー、142,504 レコード、最終組み入れ 768 件）。この 22 レビューは Chen 由来なので開発データである（D-21）。
+- **ラベル**：この入力にはタイトル・抄録段階の判定が無い。人手確認が返す判定と参照基準は、どちらも最終組み入れになる（プロトコル v1.9 の 2 種類のラベルの区別は、このデータでは付けられない）。
+- **未対応**：抄録の無いレコードもそのまま判定対象にしている（18 章の強制人手層は未実装）。1 レビュー 1 反復で、アルゴリズム側の乱数（監査・停止検定の標本）による変動は平均していない。22 レビューでは、全レビュー成功でも π の片側 95% 下限は 0.873 にとどまる（$0.05^{1/22}$）。
+
 ## 今後（v0 の範囲外）
 
 複数 LLM 構成と FN 相関（ガウスコピュラ）、ランキングの early-recall 形状と LLM 誤りとの依存、再抽出規則の代替案、欠損・強制人手層、nested CV の外側 fold による探索手続きの評価、実データ（14.1）への接続。

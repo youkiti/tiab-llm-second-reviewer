@@ -130,9 +130,17 @@ def dataset_for(scenario: Scenario, rep: int, master_seed: int = MASTER_SEED,
                         scenario.auc, np.random.default_rng(children[0]), scenario.rank_shape)
 
 
+def replay_dataset_rng(scenario_id, rep, master_seed):
+    """Use the dataset stream for replay ranking ties (PROTOCOL.md 19)."""
+    scenario_seed = zlib.crc32(scenario_id.encode("utf-8"))
+    ss = np.random.SeedSequence(master_seed, spawn_key=(scenario_seed, rep))
+    children = ss.spawn(1 + len(ARMS))
+    return np.random.default_rng(children[0])
+
+
 def run_one(scenario: Scenario, rep: int,
             master_seed: int = MASTER_SEED, arms: tuple[str, ...] = ARMS,
-            *, data_rep: int | None = None) -> list[dict]:
+            *, data_rep: int | None = None, dataset: Dataset | None = None) -> list[dict]:
     """Share one dataset across arms (15.5), with fixed arm streams (19).
 
     This orchestration entry point constructs explicit local generators;
@@ -140,18 +148,21 @@ def run_one(scenario: Scenario, rep: int,
     Seeds depend only on master_seed, scenario_id, and rep, so scenario
     ordering and --scenario filtering do not change any run (19).
     """
-    return list(_iter_run(scenario, rep, master_seed, arms, data_rep=data_rep))
+    return list(_iter_run(scenario, rep, master_seed, arms, data_rep=data_rep, dataset=dataset))
 
 
 def _iter_run(scenario: Scenario, rep: int,
-              master_seed: int, arms: tuple[str, ...], *, data_rep: int | None = None):
+              master_seed: int, arms: tuple[str, ...], *, data_rep: int | None = None,
+              dataset: Dataset | None = None):
     """Yield completed arms while holding one shared dataset (15.5, 19)."""
     if any(arm not in ARMS for arm in arms):
         raise ValueError("unknown arm")
+    if dataset is not None and data_rep is not None:
+        raise ValueError("dataset and data_rep cannot be used together")
     scenario_seed = zlib.crc32(scenario.scenario_id.encode("utf-8"))
     ss = np.random.SeedSequence(master_seed, spawn_key=(scenario_seed, rep))
     children = ss.spawn(1 + len(ARMS))
-    ds = dataset_for(scenario, rep, master_seed, data_rep)
+    ds = dataset_for(scenario, rep, master_seed, data_rep) if dataset is None else dataset
     oracle = Oracle(ds.labels)
     ctx = Context(ds.n, ds.llm_positive, ds.score)
     true_cat = category_of(ds.r / ds.n, scenario.c1, scenario.c2)
@@ -185,6 +196,7 @@ def _iter_run(scenario: Scenario, rep: int,
                       stopped_by_test=result.strategy.stopped_by_test,
                       exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
         values["safety_order"] = "|".join(map(str, scenario.safety_order))
+        values["n"] = ds.n
         yield {key: ("" if values[key] is None else
                      int(values[key]) if isinstance(values[key], bool) else values[key])
                for key in COLUMNS}

@@ -20,8 +20,10 @@ import numpy as np
 import scipy
 
 from . import runner, summarize
+from .replay import dataset_from_scores, load_scores, observed
 from .runner import ARMS, BASE, MASTER_SEED, Scenario
 from .stopping import k0, m_min
+from .synth import Dataset
 
 
 DATA_FILES = (Path(__file__).parent / "data" / "chen_r_counts.csv",
@@ -111,6 +113,23 @@ def build_realistic_set(k, master_seed=MASTER_SEED, r_multiplier=1,
     return reviews
 
 
+def build_replay_set(scores_by_review, threshold, master_seed=MASTER_SEED, rep=0,
+                     draws=10000) -> tuple[list[Scenario], dict[str, Dataset]]:
+    """Pair real reviews with fixed replay streams (PROTOCOL.md 14.1, 19)."""
+    reviews, datasets = [], {}
+    for review, scores in scores_by_review.items():
+        sid = f"replay_{review}"
+        dataset = dataset_from_scores(scores, threshold,
+                                      runner.replay_dataset_rng(sid, rep, master_seed))
+        metrics = observed(scores, threshold)
+        if np.isnan(metrics["auc"]):
+            metrics["auc"] = 0.5
+        reviews.append(replace(BASE, scenario_id=sid, n=dataset.n,
+                               p=dataset.r / dataset.n, draws=draws, **metrics))
+        datasets[sid] = dataset
+    return reviews, datasets
+
+
 def _validate_names(configs, arms):
     for name, values, choices in (("configs", configs, CONFIGS), ("arms", arms, ARMS)):
         if not values or len(set(values)) != len(values) or any(v not in choices for v in values):
@@ -118,7 +137,7 @@ def _validate_names(configs, arms):
 
 
 def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
-                progress=None) -> int:
+                progress=None, datasets=None) -> int:
     """Append missing paired arms and flush each unit (PROTOCOL.md 15.5, 19).
 
     Callers keep review definitions and streams fixed; the CLI verifies the
@@ -147,17 +166,18 @@ def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
                 missing = tuple(arm for arm in arms
                                 if (config, review.scenario_id, rep, arm) not in seen)
                 if missing:
+                    kwargs = {} if datasets is None else {"dataset": datasets[review.scenario_id]}
                     if config.startswith("hybrid_cut_"):
                         rows = []
                         for hybrid in (False, True):
                             subset = tuple(arm for arm in missing if (arm == "hybrid_fixed") == hybrid)
                             if subset:
                                 scenario = replace(review, **CONFIGS[config]) if hybrid else review
-                                rows.extend(runner.run_one(scenario, rep, master_seed, subset))
+                                rows.extend(runner.run_one(scenario, rep, master_seed, subset, **kwargs))
                         rows.sort(key=lambda row: missing.index(row["arm"]))
                     else:
                         rows = runner.run_one(replace(review, **CONFIGS[config]),
-                                              rep, master_seed, missing)
+                                              rep, master_seed, missing, **kwargs)
                     for row in rows:
                         writer.writerow(dict(config=config, **row))
                         seen.add((config, review.scenario_id, rep, row["arm"]))
@@ -175,6 +195,31 @@ def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, r
 
     Older manifests without prior are intentionally refused on resume.
     """
+    manifest = dict(k=len(reviews), r_multiplier=r_multiplier, master_seed=master_seed,
+                    rep=rep, draws=draws, configs={name: dict(overrides=CONFIGS[name],
+                    description=CONFIG_DESCRIPTIONS[name]) for name in configs},
+                    prior={key: list(value) for key, value in prior.items()},
+                    arms=list(arms), data_sha256={path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                                                for path in DATA_FILES})
+    _freeze_set(reviews, out_dir, manifest)
+
+
+def _freeze_replay(reviews, out_dir, scores_path, threshold, master_seed, draws,
+                   configs, arms, rep=0):
+    """Freeze replay source and invocation provenance (PROTOCOL.md 19)."""
+    scores_path = Path(scores_path)
+    with scores_path.open("rb") as handle:
+        digest = hashlib.file_digest(handle, "sha256").hexdigest()
+    manifest = dict(source="replay", scores_file=scores_path.name, scores_sha256=digest,
+                    threshold=threshold, reviews=len(reviews), records=sum(r.n for r in reviews),
+                    master_seed=master_seed, rep=rep, draws=draws,
+                    configs={name: dict(overrides=CONFIGS[name],
+                    description=CONFIG_DESCRIPTIONS[name]) for name in configs}, arms=list(arms))
+    _freeze_set(reviews, out_dir, manifest)
+
+
+def _freeze_set(reviews, out_dir, manifest):
+    """Refuse changed scenario rows or manifest fields (PROTOCOL.md 19)."""
     stream = io.StringIO(newline="")
     writer = csv.DictWriter(stream, fieldnames=[field.name for field in fields(Scenario)])
     writer.writeheader()
@@ -183,12 +228,6 @@ def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, r
         record["safety_order"] = "|".join(map(str, review.safety_order))
         writer.writerow(record)
     frozen = stream.getvalue().encode("utf-8")
-    manifest = dict(k=len(reviews), r_multiplier=r_multiplier, master_seed=master_seed,
-                    rep=rep, draws=draws, configs={name: dict(overrides=CONFIGS[name],
-                    description=CONFIG_DESCRIPTIONS[name]) for name in configs},
-                    prior={key: list(value) for key, value in prior.items()},
-                    arms=list(arms), data_sha256={path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                                                for path in DATA_FILES})
     out_dir = Path(out_dir)
     set_path, manifest_path = out_dir / "set.csv", out_dir / "manifest.json"
     if set_path.exists() and set_path.read_bytes() != frozen:
@@ -422,6 +461,14 @@ def main(argv=None):
     run.add_argument("--master-seed", type=int, default=MASTER_SEED)
     run.add_argument("--draws", type=int, default=10000)
     run.add_argument("--se-range", type=_se_range)
+    replay = commands.add_parser("replay")
+    replay.add_argument("--scores", required=True)
+    replay.add_argument("--threshold", type=float, default=0.3)
+    replay.add_argument("--out", required=True)
+    replay.add_argument("--configs", default=",".join(CONFIGS))
+    replay.add_argument("--arms", default=",".join(ARMS))
+    replay.add_argument("--master-seed", type=int, default=MASTER_SEED)
+    replay.add_argument("--draws", type=int, default=10000)
     summary = commands.add_parser("summarize")
     summary.add_argument("out_dir")
     summary.add_argument("--markdown", action="store_true")
@@ -430,23 +477,31 @@ def main(argv=None):
     pairs.add_argument("--reference", default="all_human")
     pairs.add_argument("--markdown", action="store_true")
     args = parser.parse_args(argv)
-    if args.command == "run":
+    if args.command in ("run", "replay"):
         configs = tuple(name.strip() for name in args.configs.split(","))
         arms = tuple(name.strip() for name in args.arms.split(","))
         _validate_names(configs, arms)
-        prior = dict(runner.DEV_PRIOR)
-        if args.se_range is not None:
-            prior["se"] = args.se_range
-        reviews = build_realistic_set(args.k, args.master_seed, args.r_multiplier,
-                                      prior=prior, draws=args.draws)
-        _freeze(reviews, args.out, args.r_multiplier, args.master_seed, args.draws, configs, arms,
-                prior=prior)
+        datasets = None
+        if args.command == "replay":
+            reviews, datasets = build_replay_set(load_scores(args.scores), args.threshold,
+                                                 args.master_seed, draws=args.draws)
+            _freeze_replay(reviews, args.out, args.scores, args.threshold, args.master_seed,
+                           args.draws, configs, arms)
+        else:
+            prior = dict(runner.DEV_PRIOR)
+            if args.se_range is not None:
+                prior["se"] = args.se_range
+            reviews = build_realistic_set(args.k, args.master_seed, args.r_multiplier,
+                                          prior=prior, draws=args.draws)
+            _freeze(reviews, args.out, args.r_multiplier, args.master_seed, args.draws, configs, arms,
+                    prior=prior)
 
         def progress(config, completed, total):
-            if completed % 50 == 0 or completed == total:
+            if completed % 10 == 0 or completed == total:
                 print(f"{config}: {completed}/{total} reviews complete", flush=True)
 
-        run_compare(reviews, args.out, configs, arms, master_seed=args.master_seed, progress=progress)
+        run_compare(reviews, args.out, configs, arms, master_seed=args.master_seed,
+                    progress=progress, datasets=datasets)
     else:
         out = Path(args.out_dir)
         source = _read_csv(out / "runs.csv")
