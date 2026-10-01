@@ -11,7 +11,8 @@ import pytest
 
 from tiab_sim import compare, runner
 from tiab_sim.calibrated_arms import CALIB_ARMS, calibrate, run_calibrated_arm
-from tiab_sim.synth import Dataset
+from tiab_sim.replay import ReviewScores, dataset_from_scores
+from tiab_sim.synth import Dataset, HumanParams, make_dataset
 
 
 class Ordered:
@@ -215,3 +216,61 @@ def test_reps_cli(tmp_path, capsys, command, monkeypatch):
     for extra in (["--reps", "0"], ["--calib-batch", "0"]):
         with pytest.raises(SystemExit):
             compare.main(args + extra)
+
+
+@pytest.mark.parametrize("arm", CALIB_ARMS)
+def test_replay_filter_is_inclusive_on_unjittered_probability(arm):
+    label = np.arange(20) < 10
+    scores = ReviewScores("a", label, np.where(label, .3, .1), np.ones(20, dtype=bool))
+    ds = dataset_from_scores(scores, .5, np.random.default_rng(0),
+                             human=HumanParams(1.0, 1.0, 1.0, 0.0, 0.0))
+    assert (ds.human1 == label).all() and (ds.human2 == label).all()
+    assert ds.filter_score is not None and (ds.score != ds.filter_score).any()
+    order = [0, 10, 11, 12, *[i for i in range(20) if i not in (0, 10, 11, 12)]]
+    ev = run_calibrated_arm(arm, ds, Ordered(order), 4)
+    assert ev["calib_n"] == 4 and ev["calib_pos"] == 1
+    assert ev["calib_threshold"] == .3
+    assert ev["filter_sensitivity_final"] == 1
+    assert ev["filtered_share"] == 7 / 20
+
+
+@pytest.mark.parametrize("arm", CALIB_ARMS)
+def test_synthetic_filter_uses_score(arm):
+    ds = make_dataset(200, .1, .9, .9, .8, np.random.default_rng(1))
+    assert ds.filter_score is None
+    same = replace(ds, filter_score=ds.score.copy())
+    order = np.random.default_rng(2).permutation(200)
+    assert (run_calibrated_arm(arm, ds, Ordered(order), 20) ==
+            run_calibrated_arm(arm, same, Ordered(order), 20))
+
+
+def test_same_scenarios_is_nan_aware():
+    a = [replace(runner.BASE, scenario_id="x", p=float("nan"))]
+    b = [replace(runner.BASE, scenario_id="x", p=float("nan"))]
+    assert a != b and compare._same_scenarios(a, b)
+    assert not compare._same_scenarios(a, [replace(b[0], scenario_id="y")])
+    assert not compare._same_scenarios(a, a + b)
+    assert not compare._same_scenarios(a, [replace(b[0], p=.2)])
+    assert not compare._same_scenarios([replace(a[0], p=.2)], b)
+
+
+def test_replay_reps_with_all_positive_review(tmp_path, capsys):
+    scores = tmp_path / "scores.gz"
+    rows = [dict(id=f"a{i}", review="allpos", label=1, p=.1 * (i % 9) + .05,
+                 has_abstract=True) for i in range(12)]
+    rows += [dict(id=f"b{i}", review="mixed", label=int(i < 4), p=i / 20,
+                  has_abstract=True) for i in range(20)]
+    scores.write_bytes(gzip.compress("".join(json.dumps(r) + "\n" for r in rows).encode("utf-8")))
+    out = tmp_path / "out"
+    args = ["replay", "--scores", str(scores), "--out", str(out), "--reps", "2",
+            "--configs", "protocol_v0", "--draws", "10",
+            "--arms", "single_human,calib_dual_exact_adj"]
+    compare.main(args)
+    with (out / "runs.csv").open(encoding="utf-8") as handle:
+        got = list(csv.DictReader(handle))
+    assert len(got) == 2 * 2 * 2
+    for rep in ("0", "1"):
+        assert len({r["scenario_id"] for r in got if r["rep"] == rep}) == 2
+    capsys.readouterr()
+    compare.main(args)
+    assert capsys.readouterr().out.count("Wrote 0 rows") == 2

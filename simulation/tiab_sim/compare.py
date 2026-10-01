@@ -290,6 +290,16 @@ def _freeze_replay(reviews, out_dir, scores_path, threshold, master_seed, draws,
     _freeze_set(reviews, out_dir, manifest)
 
 
+def _same_scenarios(a, b):
+    """Equality of scenario lists in which NaN fields match NaN fields."""
+    def same(x, y):
+        return x == y or (isinstance(x, float) and isinstance(y, float) and
+                          x != x and y != y)
+    return len(a) == len(b) and all(
+        (d := asdict(u)).keys() == (e := asdict(v)).keys() and
+        all(same(d[k], e[k]) for k in d) for u, v in zip(a, b))
+
+
 def _freeze_set(reviews, out_dir, manifest):
     """Refuse changed scenario rows or manifest fields (PROTOCOL.md 19)."""
     stream = io.StringIO(newline="")
@@ -614,7 +624,7 @@ def main(argv=None):
                     scores, args.threshold, args.master_seed, rep=rep,
                     draws=args.draws, human=human)
                 current = [replace(review, calib_batch=args.calib_batch) for review in current]
-                if current != reviews:
+                if not _same_scenarios(current, reviews):
                     raise ValueError("replay scenario list differs across reps")
             run_compare(reviews, args.out, configs, arms, rep=rep,
                         master_seed=args.master_seed, progress=progress, datasets=datasets)

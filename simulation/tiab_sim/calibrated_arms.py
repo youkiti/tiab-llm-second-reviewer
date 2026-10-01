@@ -4,6 +4,8 @@ The sample size, extension rule, minimum-score threshold, and use of the
 reviewer-error model are v0 placeholders with no protocol counterpart.
 In synthetic data ds.score and ds.llm_positive are generated independently
 given the label; in replay both come from the same model output.
+The filter cuts on ds.filter_score when present (replay: the unjittered
+model probability, inclusive), otherwise on ds.score.
 """
 
 import numpy as np
@@ -45,10 +47,11 @@ def run_calibrated_arm(arm, ds, rng, batch=500) -> dict:
     disputed = ds.llm_positive & ~h1
     s = h1 | h2 if method == "dual" else h1 | (disputed & h2)
     order = rng.permutation(ds.n)
-    calib_n, threshold = calibrate(order, s, ds.score, batch)
+    cut = ds.score if ds.filter_score is None else ds.filter_score
+    calib_n, threshold = calibrate(order, s, cut, batch)
     sampled = np.zeros(ds.n, dtype=bool)
     sampled[order[:calib_n]] = True
-    passing = ~sampled & (ds.score >= threshold) if threshold is not None else ~sampled
+    passing = ~sampled & (cut >= threshold) if threshold is not None else ~sampled
     judgments = 2 * calib_n if method == "dual" else calib_n + int((sampled & disputed).sum())
     judgments += int(passing.sum())
     if downstream == "adj":
