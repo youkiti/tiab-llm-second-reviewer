@@ -38,7 +38,10 @@ def calibrate(order, s, score, batch):
 
 
 def run_calibrated_arm(arm, ds, rng, batch=500) -> dict:
-    """Count person-judgments; reference rule outside PROTOCOL.md 10.2."""
+    """Count person-judgments; reference rule outside PROTOCOL.md 10.2.
+
+    Forced checks bypass filtering and threshold fitting (PROTOCOL.md 18).
+    """
     _validate_batch(batch)
     if arm not in CALIB_ARMS:
         raise ValueError(f"unknown calibrated arm: {arm}")
@@ -48,10 +51,13 @@ def run_calibrated_arm(arm, ds, rng, batch=500) -> dict:
     s = h1 | h2 if method == "dual" else h1 | (disputed & h2)
     order = rng.permutation(ds.n)
     cut = ds.score if ds.filter_score is None else ds.filter_score
-    calib_n, threshold = calibrate(order, s, cut, batch)
+    usable = s if ds.forced is None else s & ~ds.forced
+    calib_n, threshold = calibrate(order, usable, cut, batch)
     sampled = np.zeros(ds.n, dtype=bool)
     sampled[order[:calib_n]] = True
     passing = ~sampled & (cut >= threshold) if threshold is not None else ~sampled
+    if ds.forced is not None:
+        passing |= ~sampled & ds.forced
     judgments = 2 * calib_n if method == "dual" else calib_n + int((sampled & disputed).sum())
     judgments += int(passing.sum())
     if downstream == "adj":

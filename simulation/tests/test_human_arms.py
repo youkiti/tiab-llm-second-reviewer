@@ -117,22 +117,22 @@ def test_all_streams_and_resume(tmp_path, monkeypatch):
     scenario = replace(runner.BASE, n=100, draws=20)
     all_rows = runner.run_one(scenario, 0, arms=runner.ALL_ARMS)
     original = runner.run_one(scenario, 0)
-    assert len(all_rows) == 22
+    assert len(all_rows) == 24
     assert all(tuple(row) == runner.COLUMNS for row in all_rows)
     strip = lambda rows: [{k: v for k, v in row.items() if k != "elapsed_ms"} for row in rows]
-    assert strip(all_rows[:10]) == strip(original)
+    assert strip(all_rows[:12]) == strip(original)
     humans = runner.run_one(scenario, 0, arms=HUMAN_ARMS)
-    assert all_rows[10:14] == humans
+    assert all_rows[12:16] == humans
     ds = runner.dataset_for(scenario, 0)
-    for row in all_rows[10:14]:
+    for row in all_rows[12:16]:
         expected = run_human_arm(row["arm"], ds)
         assert {key: row[key] for key in expected} == expected
-    for row in all_rows[10:]:
+    for row in all_rows[12:]:
         assert row["audit_n"] == row["audit_census"] == row["n_tests"] == row["stopped_by_test"] == 0
         assert row["exhausted"] == 1 and row["est_lo"] == row["sel_cat"] == ""
     path = tmp_path / "runs.csv"
     assert runner.run_grid([scenario], 1, path, arms=HUMAN_ARMS) == 4
-    assert runner.run_grid([scenario], 1, path, arms=runner.ALL_ARMS) == 18
+    assert runner.run_grid([scenario], 1, path, arms=runner.ALL_ARMS) == 20
     assert runner.run_grid([scenario], 1, path, arms=runner.ALL_ARMS) == 0
 
 
@@ -205,7 +205,7 @@ def test_human_cli_freeze(tmp_path, command):
         assert set(HUMAN_ARMS) <= {row["arm"] for row in rows}
         assert all("advanced_share" in row for row in rows)
     manifest = json.loads((out / "manifest.json").read_text())
-    assert len(manifest["data"]) == (8 if command == "run" else 6)
+    assert len(manifest["data"]) == (8 if command == "run" else 7)
     compare.main(args)
     with pytest.raises(ValueError, match="set.csv differs"):
         compare.main([*args, "--h-se", "0.8"])
