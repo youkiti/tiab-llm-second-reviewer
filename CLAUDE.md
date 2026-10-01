@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの性質
 
-システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**登録版（現行 v1.10、2026-10-01）**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外。v1.9で感度の参照基準を最終組み入れに変更＝D-25）。中身はほぼ全てMarkdownドキュメント。実行可能なコードは、`scripts/` の2本（`sample_size_power.py`＝サンプルサイズ・検出力、`generate_study_flowchart.py`＝PROTOCOL.md冒頭の研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成）と、`simulation/` の合成データ v0 シミュレータ（2026-10-01着手。実データ・実LLM・ASReviewは未接続。設計と仮置きの一覧は `simulation/README.md`）。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
+システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**登録版（現行 v1.11、2026-10-01）**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外。v1.9で感度の参照基準を最終組み入れに変更＝D-25）。中身はほぼ全てMarkdownドキュメント。実行可能なコードは、`scripts/` の2本（`sample_size_power.py`＝サンプルサイズ・検出力、`generate_study_flowchart.py`＝PROTOCOL.md冒頭の研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成）と、`simulation/` の合成データ v0 シミュレータ（2026-10-01着手。実データ・実LLM・ASReviewは未接続。設計と仮置きの一覧は `simulation/README.md`）。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
 
 ドキュメントは日本語で書かれている。編集も日本語で行うこと（数式・統計用語は原文の表記に従う）。
 
@@ -56,6 +56,7 @@ PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown 
 - **CHANGELOG.md** — プロトコルのバージョン単位の改訂履歴。
 - **docs/statistical_appendix.md** — サンプルサイズ・検出力の導出。`scripts/sample_size_power.py` で再現可能であること。
 - **docs/data_submission_guide.md** — 協力者向けデータ提出ガイド（all-comers原則が核）。
+- **docs/pre_registration_exploration.md** — 初回登録前に実施した探索（閲覧したレビュー・試用したモデル・試算）の記録（PROTOCOL.md 21章が参照）。登録までに探索を追加したら追記する。
 
 ### プロトコルを変更するときの手順（v1.0以降）
 

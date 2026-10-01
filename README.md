@@ -15,13 +15,14 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 ```
 .
 ├── README.md                        # 本ファイル
-├── PROTOCOL.md                      # 研究プロトコル（本体。現行版は v1.10。改訂履歴は CHANGELOG.md）
+├── PROTOCOL.md                      # 研究プロトコル（本体。現行版は v1.11。改訂履歴は CHANGELOG.md）
 ├── DECISIONS.md                     # 設計上の決定事項ログ（根拠つき）
 ├── TBD.md                           # 未確定事項の一覧（ID・優先度つき）
 ├── CHANGELOG.md                     # プロトコル改訂履歴
 ├── docs/
 │   ├── statistical_appendix.md      # サンプルサイズ・検出力の導出（再現コードつき）
 │   ├── data_submission_guide.md     # 協力者向けデータ提出ガイド
+│   ├── pre_registration_exploration.md  # 初回登録前に実施した探索の記録（21章が参照。登録文書に添付）
 │   ├── cdsr_label_reconstruction_sop.md  # CDSRラベル再構成SOP（v0.1、パイロット後に固定）
 │   └── figures/
 │       └── study_flowchart.png/.svg # PROTOCOL.md冒頭の図1（研究の流れ、再現コードつき）
@@ -39,7 +40,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 
 策定過程の未確定事項（TBD-01〜37）は全て処理済みで、[TBD.md](TBD.md) が処理記録（どのD-##で・どう解決したか）を保持している。本文に未解決の `[TBD-##]` マーカーは残っていない。データ収集に依存する項目（最終データセット数・分割の実行等）は、確定のための手順・基準が本文に事前規定されている。
 
-確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md)（D-01〜D-26）に記録している。決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱う。
+確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md)（D-01〜D-28）に記録している。決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱う。
 
 ## 現在のステータス（2026-07-22時点）
 
