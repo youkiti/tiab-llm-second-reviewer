@@ -22,6 +22,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 ├── docs/
 │   ├── statistical_appendix.md      # サンプルサイズ・検出力の導出（再現コードつき）
 │   ├── data_submission_guide.md     # 協力者向けデータ提出ガイド
+│   ├── pre_registration_exploration.md  # 初回登録前に実施した探索の記録（21章が参照。登録文書に添付）
 │   ├── cdsr_label_reconstruction_sop.md  # CDSRラベル再構成SOP（v0.1、パイロット後に固定）
 │   └── figures/
 │       └── study_flowchart.png/.svg # PROTOCOL.md冒頭の図1（研究の流れ、再現コードつき）

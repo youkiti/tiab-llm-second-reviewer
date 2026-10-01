@@ -56,6 +56,7 @@ PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown 
 - **CHANGELOG.md** — プロトコルのバージョン単位の改訂履歴。
 - **docs/statistical_appendix.md** — サンプルサイズ・検出力の導出。`scripts/sample_size_power.py` で再現可能であること。
 - **docs/data_submission_guide.md** — 協力者向けデータ提出ガイド（all-comers原則が核）。
+- **docs/pre_registration_exploration.md** — 初回登録前に実施した探索（閲覧したレビュー・試用したモデル・試算）の記録（PROTOCOL.md 21章が参照）。登録までに探索を追加したら追記する。
 
 ### プロトコルを変更するときの手順（v1.0以降）
 
