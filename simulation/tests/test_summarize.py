@@ -5,6 +5,7 @@ import csv
 import pytest
 
 import sample_size_power
+from tiab_sim import summarize
 from tiab_sim.arms import ARMS
 from tiab_sim.runner import build_grid, run_grid
 from tiab_sim.summarize import lower_limit, main, summarize_rows
@@ -48,3 +49,16 @@ def test_end_to_end(tmp_path, capsys):
     with summary.open(newline="", encoding="utf-8") as handle:
         assert len(list(csv.DictReader(handle))) == 3 * len(ARMS)
     assert "adaptive_stratified" in capsys.readouterr().out
+
+
+def test_runner_column_types(tmp_path, monkeypatch):
+    runs = tmp_path / "runs.csv"
+    run_grid(build_grid("smoke")[:1], 1, runs, arms=("priority_fixed",))
+    captured = []
+    monkeypatch.setattr(summarize, "summarize_rows", lambda rows: captured.extend(rows) or [])
+    main([str(runs)])
+    for field in ("stop_rule", "trigger", "retest", "low_procedure", "rank_shape",
+                  "target_recall", "alpha"):
+        assert isinstance(captured[0][field], str)
+    for field in ("spot_n", "audit_census", "y90"):
+        assert type(captured[0][field]) is int

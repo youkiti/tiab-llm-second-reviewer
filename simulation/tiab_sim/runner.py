@@ -4,6 +4,7 @@ import argparse
 import csv
 import zlib
 from dataclasses import asdict, dataclass, replace
+from fractions import Fraction
 from pathlib import Path
 from time import perf_counter
 
@@ -34,15 +35,25 @@ class Scenario:
     checkpoint_step: float = 0.05
     plateau_steps: int = 1
     safety_order: tuple[int, ...] = (ALL_HUMAN, LOW, MID, HIGH)
+    stop_rule: str = "random"
+    target_recall: str = "0.95"
+    alpha: str = "0.05"
+    trigger: str = "plateau"
+    retest: str = "redraw"
+    low_procedure: str = "llm_positive"
+    spot_n: int = 100
+    rank_shape: str = "binormal"
 
 
 BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05)
 
 COLUMNS = (
     "scenario_id", "n", "p", "se", "sp", "auc", "n_pos", "n_neg", "c1", "c2",
-    "draws", "checkpoint_step", "plateau_steps", "safety_order", "master_seed", "rep", "data_rep", "arm", "r",
+    "draws", "checkpoint_step", "plateau_steps", "safety_order",
+    "stop_rule", "target_recall", "alpha", "trigger", "retest", "low_procedure",
+    "spot_n", "rank_shape", "master_seed", "rep", "data_rep", "arm", "r",
     "true_cat", "est_lo", "est_med", "est_hi", "sel_cat", "sel_single",
-    "sel_spanned", "audit_n", "tp", "fn", "sensitivity", "y", "unique_human",
+    "sel_spanned", "audit_n", "audit_census", "tp", "fn", "sensitivity", "y", "y90", "unique_human",
     "workload_fraction", "n_tests", "stopped_by_test", "exhausted", "elapsed_ms",
 )
 
@@ -100,7 +111,7 @@ def dataset_for(scenario: Scenario, rep: int, master_seed: int = MASTER_SEED,
         scenario_seed, rep if data_rep is None else data_rep))
     children = ss.spawn(1 + len(ARMS))
     return make_dataset(scenario.n, scenario.p, scenario.se, scenario.sp,
-                        scenario.auc, np.random.default_rng(children[0]))
+                        scenario.auc, np.random.default_rng(children[0]), scenario.rank_shape)
 
 
 def run_one(scenario: Scenario, rep: int,
@@ -131,7 +142,12 @@ def _iter_run(scenario: Scenario, rep: int,
     est = EstimateParams(scenario.n_pos, scenario.n_neg, scenario.c1,
                          scenario.c2, scenario.draws, safety_order=scenario.safety_order)
     strat = StrategyParams(checkpoint_step=scenario.checkpoint_step,
-                           plateau_steps=scenario.plateau_steps)
+                           plateau_steps=scenario.plateau_steps,
+                           alpha=Fraction(scenario.alpha),
+                           target_recall=Fraction(scenario.target_recall),
+                           stop_rule=scenario.stop_rule, trigger=scenario.trigger,
+                           retest=scenario.retest, low_procedure=scenario.low_procedure,
+                           spot_n=scenario.spot_n)
     for arm in arms:
         rng = np.random.default_rng(children[1 + ARMS.index(arm)])
         view = oracle.view()
@@ -139,6 +155,8 @@ def _iter_run(scenario: Scenario, rep: int,
         result = run_arm(arm, ctx, view, est, strat, rng, true_cat)
         elapsed_ms = round((perf_counter() - start) * 1000, 1)
         ev = oracle.evaluate(view)
+        # Evaluation cutoffs (y: PROTOCOL.md 12.1; y90: reference comparison)
+        # are fixed independently of the stopping rule's target_recall.
         values = dict(asdict(scenario), master_seed=master_seed, rep=rep, arm=arm,
                       data_rep=rep if data_rep is None else data_rep,
                       **ev, true_cat=true_cat, est_lo=result.est_lo,
@@ -146,6 +164,7 @@ def _iter_run(scenario: Scenario, rep: int,
                       sel_cat=result.sel_category, sel_single=result.sel_single,
                       sel_spanned="|".join(map(str, result.sel_spanned or ())),
                       audit_n=result.audit_n, y=int(ev["sensitivity"] >= 0.95),
+                      audit_census=result.audit_census, y90=int(ev["sensitivity"] >= 0.90),
                       n_tests=result.strategy.n_tests,
                       stopped_by_test=result.strategy.stopped_by_test,
                       exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
