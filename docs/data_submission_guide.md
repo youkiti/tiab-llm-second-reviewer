@@ -33,12 +33,13 @@ CSV形式の場合、1行1レコードで以下の列を含めてください。
 | journal | 雑誌名 | 任意 |
 | doi_or_pmid | DOIまたはPMID | 推奨 |
 | label_ta | タイトル・抄録段階の判定（include / exclude） | 必須 |
-| label_ft | 全文段階の判定（include / exclude / not_assessed） | 任意（本研究の解析には使用しません） |
+| label_ft | 全文段階の判定（include / exclude / not_assessed）。include は最終的にレビューへ組み入れた文献 | 必須（感度の正解として使用します。提供が難しい場合はご相談ください） |
 | exclusion_reason_ft | 全文除外の理由 | 任意 |
 
 注意事項：
 
 * label_ta の「include」は「全文確認に進めた」を意味します（最終組み入れではありません）。
+* label_ft の「include」は「全文評価の結果、レビューに最終的に組み入れた」を意味します。本研究は、戦略の動作には label_ta を、感度の評価には label_ft を使います（全文スクリーニングそのものは評価しません）。label_ta が exclude のレコードは not_assessed としてください。
 * 重複除去後のレコード一式をお送りください（重複除去前しかない場合はその旨お知らせください）。
 * 二名の独立スクリーニングの場合、**合議後の最終判定**をラベルとしてください。
 
