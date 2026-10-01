@@ -30,6 +30,10 @@ PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --ou
 PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna_tpe --sampler tpe  # 同、多目的 TPE
 PYTHONUTF8=1 python -m tiab_sim.compare run --k 200 --r-multiplier 1 --out results/compare_m1   # 停止規則の構成を現実寄りの集合で対応比較
 PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown                 # R の層別・3 基準で集計
+PYTHONUTF8=1 python -m tiab_sim.questions stoprule run --scores results/scores/model.jsonl.gz --out results/questions --reps 1000 --missing forced  # 停止規則の反復
+PYTHONUTF8=1 python -m tiab_sim.questions stoprule summarize results/questions --markdown  # 誤停止率と機械的推奨
+PYTHONUTF8=1 python -m tiab_sim.questions prevalence results/replay --markdown  # 有病割合の推定指標
+PYTHONUTF8=1 python -m tiab_sim.questions labels --runs results/replay --scores results/scores/model.jsonl.gz --markdown  # 2 ラベルのずれ
 ```
 
 ```bash

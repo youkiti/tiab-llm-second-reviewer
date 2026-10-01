@@ -25,32 +25,36 @@ class LabelView:
     def __init__(self, n: int, lookup: Callable[[np.ndarray], np.ndarray]) -> None:
         self.n = n
         self._lookup = lookup
-        self._revealed: set[int] = set()
-        self._positives: set[int] = set()
+        self._revealed = np.zeros(n, dtype=bool)
+        self._positives = np.zeros(n, dtype=bool)
+        self._n_revealed = 0
+        self._positives_found = 0
         self._events: list[tuple[str, np.ndarray]] = []
 
     def reveal(self, ids, tag: str = "check") -> np.ndarray:
         """Return labels in input order and log even repeated checks."""
         ids = _record_ids(ids, self.n)
         labels = self._lookup(ids)
-        self._revealed.update(ids.tolist())
-        self._positives.update(ids[labels].tolist())
+        unique = np.unique(ids)
+        self._n_revealed += int((~self._revealed[unique]).sum())
+        positive = np.unique(ids[labels])
+        self._positives_found += int((~self._positives[positive]).sum())
+        self._revealed[ids] = True
+        self._positives[ids[labels]] = True
         self._events.append((tag, ids.copy()))
         return labels.copy()
 
     @property
     def revealed_mask(self) -> np.ndarray:
-        mask = np.zeros(self.n, dtype=bool)
-        mask[list(self._revealed)] = True
-        return mask
+        return self._revealed.copy()
 
     @property
     def n_revealed(self) -> int:
-        return len(self._revealed)
+        return self._n_revealed
 
     @property
     def positives_found(self) -> int:
-        return len(self._positives)
+        return self._positives_found
 
     @property
     def events(self) -> list[tuple[str, np.ndarray]]:

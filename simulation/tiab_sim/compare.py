@@ -425,6 +425,21 @@ def _stratum(r):
     return STRATA[1 + sum(r >= boundary for boundary in (19, 50, 100, 200))]
 
 
+def _strata_names(strata):
+    return {"final": STRATA, "final20": ("all", "<20", ">=20"),
+            "ta": ("all", "1-18", "19-49", "50-99", ">=100")}[strata]
+
+
+def _strata_keys(population, stratum, strata):
+    """Select positive-count strata (PROTOCOL.md 15.6, 15.7 item 8)."""
+    def member(counts):
+        r = counts[1 if strata == "ta" else 2]
+        name = ("<20" if r < 20 else ">=20") if strata == "final20" else (
+            ">=100" if strata == "ta" and r >= 100 else _stratum(r))
+        return stratum == "all" or (r >= 1 and name == stratum)
+    return sorted(key for key, counts in population.items() if member(counts))
+
+
 def _paired_groups(rows):
     """Deduplicate and validate paired review inputs (PROTOCOL.md 15.5).
 
@@ -456,7 +471,7 @@ def _paired_groups(rows):
     return groups, population, seeds.pop()
 
 
-def summarize_rows(rows):
+def summarize_rows(rows, strata="final"):
     """Summarize paired review outcomes (PROTOCOL.md 12.1, 15.5).
 
     Criteria (b) and (c) are reference criteria, not the protocol's criterion:
@@ -464,18 +479,17 @@ def summarize_rows(rows):
     sensitivity. The bootstrap resamples whole reviews, not individual records.
     guaranteed_rate is the share with procedure hybrid_cut_test (11 arm b).
     """
-    return _summarize_groups(*_paired_groups(rows))
+    return _summarize_groups(*_paired_groups(rows), strata=strata)
 
 
-def _summarize_groups(groups, population, master_seed):
+def _summarize_groups(groups, population, master_seed, strata="final"):
     if not groups:
         return []
     rng = np.random.default_rng(np.random.SeedSequence(
         master_seed, spawn_key=(zlib.crc32(b"compare_bootstrap"),)))
     summaries = []
-    for stratum in STRATA:
-        keys = sorted(key for key, (_, _, r) in population.items()
-                      if stratum == "all" or (r >= 1 and _stratum(r) == stratum))
+    for stratum in _strata_names(strata):
+        keys = _strata_keys(population, stratum, strata)
         count = len(keys)
         indices = rng.integers(count, size=(2000, count)) if count else None
         for (config, arm), group in groups.items():
@@ -522,7 +536,7 @@ def _summarize_groups(groups, population, master_seed):
     return summaries
 
 
-def pair_rows(rows, reference="all_human") -> list[dict]:
+def pair_rows(rows, reference="all_human", strata="final") -> list[dict]:
     """Paired, estimation-only comparison (PROTOCOL.md 15.5).
 
     There is no superiority test or p-value. The 95% intervals are two-sided
@@ -536,13 +550,12 @@ def pair_rows(rows, reference="all_human") -> list[dict]:
         if (config, reference) not in groups:
             raise ValueError(f"reference arm {reference!r} missing from config {config!r}")
     summaries = {(row["config"], row["arm"], row["stratum"]): row
-                 for row in _summarize_groups(groups, population, master_seed)}
+                 for row in _summarize_groups(groups, population, master_seed, strata)}
     rng = np.random.default_rng(np.random.SeedSequence(
         master_seed, spawn_key=(zlib.crc32(b"compare_pairs"),)))
     results = []
-    for stratum in STRATA:
-        keys = sorted(key for key, (_, _, r) in population.items()
-                      if stratum == "all" or (r >= 1 and _stratum(r) == stratum))
+    for stratum in _strata_names(strata):
+        keys = _strata_keys(population, stratum, strata)
         count = len(keys)
         indices = rng.integers(count, size=(2000, count)) if count else None
         for (config, arm), group in groups.items():
@@ -611,7 +624,8 @@ def _pairs_markdown(rows, summaries, reference):
             print("| " + " | ".join(record) + " |")
 
 
-def _markdown(rows):
+def _markdown(rows, strata="final"):
+    names = _strata_names(strata)
     def table(columns, records):
         print("| " + " | ".join(columns) + " |")
         print("| " + " | ".join("---" for _ in columns) + " |")
@@ -624,16 +638,16 @@ def _markdown(rows):
     table(columns, [[row[key] for key in columns] for row in rows if row["stratum"] == "all"])
     lookup = {(r["config"], r["arm"], r["stratum"]): r for r in rows}
     pairs = list(dict.fromkeys((r["config"], r["arm"]) for r in rows))
-    counts = [lookup[(*pairs[0], s)]["reviews"] if pairs else 0 for s in STRATA[1:]]
+    counts = [lookup[(*pairs[0], s)]["reviews"] if pairs else 0 for s in names[1:]]
     records, seen = [], set()
     for config, arm in pairs:
         if config not in seen:
             records.append([config, "mean_floor", *[lookup[(config, arm, s)]["mean_floor"]
-                                                     for s in STRATA[1:]]])
+                                                     for s in names[1:]]])
             seen.add(config)
-        records.append([config, arm, *[lookup[(config, arm, s)]["mean_workload"] for s in STRATA[1:]]])
+        records.append([config, arm, *[lookup[(config, arm, s)]["mean_workload"] for s in names[1:]]])
     print()
-    table(("config", "arm", *[f"{s} (n={n})" for s, n in zip(STRATA[1:], counts)]), records)
+    table(("config", "arm", *[f"{s} (n={n})" for s, n in zip(names[1:], counts)]), records)
 
 
 def _se_range(value):
@@ -685,6 +699,8 @@ def main(argv=None):
     pairs.add_argument("out_dir")
     pairs.add_argument("--reference", default="all_human")
     pairs.add_argument("--markdown", action="store_true")
+    for command in (summary, pairs):
+        command.add_argument("--strata", choices=("final", "final20", "ta"), default="final")
     reps = commands.add_parser("reps")
     reps.add_argument("out_dir")
     reps.add_argument("--markdown", action="store_true")
@@ -770,8 +786,9 @@ def main(argv=None):
                         for key in columns) + " |")
             return
         paired = args.command == "pairs"
-        rows = pair_rows(source, args.reference) if paired else summarize_rows(source)
-        path = out / ("pairs.csv" if paired else "summary.csv")
+        rows = pair_rows(source, args.reference, args.strata) if paired else summarize_rows(source, args.strata)
+        suffix = "" if args.strata == "final" else "_" + args.strata
+        path = out / (("pairs" if paired else "summary") + suffix + ".csv")
         with path.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=PAIR_COLUMNS if paired else SUMMARY_COLUMNS)
             writer.writeheader()
@@ -779,9 +796,9 @@ def main(argv=None):
         print(f"Wrote {len(rows)} {'paired' if paired else 'summary'} rows to {path}", flush=True)
         if args.markdown:
             if paired:
-                _pairs_markdown(rows, summarize_rows(source), args.reference)
+                _pairs_markdown(rows, summarize_rows(source, args.strata), args.reference)
             else:
-                _markdown(rows)
+                _markdown(rows, args.strata)
 
 
 if __name__ == "__main__":
