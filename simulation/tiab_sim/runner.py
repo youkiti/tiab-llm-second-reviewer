@@ -239,6 +239,11 @@ def _iter_run(scenario: Scenario, rep: int,
             values.setdefault(key, "")
         values["y_final"] = int(ev["sensitivity_final"] >= 0.95)
         values["y90_final"] = int(ev["sensitivity_final"] >= 0.90)
+        if ds.r == 0:
+            values.update(sensitivity="", y="", y90="")
+        if ds.r_final == 0:
+            values.update(sensitivity_final="", y_final="", y90_final="",
+                          filter_sensitivity_final="")
         values["safety_order"] = "|".join(map(str, scenario.safety_order))
         values["n"] = ds.n
         yield {key: ("" if values[key] is None else

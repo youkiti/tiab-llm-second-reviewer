@@ -1,9 +1,8 @@
 """Replay real model output and final inclusion labels (PROTOCOL.md 14.1 in spirit).
 
-Records, reference labels and model output are real; human checks return the
-reference label. Title/abstract-stage decisions are unavailable, so the human
-check label and reference label both mean final inclusion. Records without an
-abstract are human-check targets treated as Include (PROTOCOL.md 18).
+Human checks return screening decisions when supplied; final inclusion is
+reserved for scoring (PROTOCOL.md 7, 12.1). Missing model outputs and,
+by default, missing abstracts force human checks (PROTOCOL.md 18).
 """
 
 import gzip
@@ -22,11 +21,13 @@ class ReviewScores:
     label: np.ndarray
     p: np.ndarray
     has_abstract: np.ndarray
+    label_ta: np.ndarray | None = None
 
 
 def load_scores(path) -> dict[str, ReviewScores]:
     """Read reference data in first-appearance order (PROTOCOL.md 14.1)."""
     groups, ids = {}, set()
+    has_ta = None
     required = {"id", "review", "label", "p", "has_abstract"}
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         for line_no, line in enumerate(handle, 1):
@@ -38,8 +39,16 @@ def load_scores(path) -> dict[str, ReviewScores]:
                     raise ValueError("id and review must be strings")
                 if record["label"] not in (0, 1):
                     raise ValueError("label must be 0 or 1")
-                if (not isinstance(record["p"], (int, float)) or
-                        not 0 <= record["p"] <= 1):
+                present = "label_ta" in record
+                if has_ta is not None and present != has_ta:
+                    raise ValueError("mixed label_ta presence")
+                has_ta = present
+                if present and record["label_ta"] not in (0, 1):
+                    raise ValueError("label_ta must be 0 or 1")
+                if record["label"] and not record.get("label_ta", record["label"]):
+                    raise ValueError("label must be a subset of label_ta")
+                if record["p"] is not None and (not isinstance(record["p"], (int, float)) or
+                        isinstance(record["p"], bool) or not 0 <= record["p"] <= 1):
                     raise ValueError("p must lie in [0, 1]")
                 if not isinstance(record["has_abstract"], bool):
                     raise ValueError("has_abstract must be boolean")
@@ -54,7 +63,8 @@ def load_scores(path) -> dict[str, ReviewScores]:
     return {review: ReviewScores(
         review, np.array([r["label"] for r in records], dtype=bool),
         np.array([r["p"] for r in records], dtype=float),
-        np.array([r["has_abstract"] for r in records], dtype=bool))
+        np.array([r["has_abstract"] for r in records], dtype=bool),
+        np.array([r["label_ta"] for r in records], dtype=bool) if has_ta else None)
         for review, records in groups.items()}
 
 
@@ -71,32 +81,35 @@ def dataset_from_scores(scores: ReviewScores, threshold: float, rng,
         raise ValueError("threshold must lie in [0, 1]")
     if missing not in ("forced", "as_is"):
         raise ValueError("missing must be forced or as_is")
-    labels = scores.label
+    labels = scores.label if scores.label_ta is None else scores.label_ta
     n, r = len(labels), int(labels.sum())
-    if not r:
-        raise ValueError(f"review {scores.review}: at least one positive label required")
-    score = scores.p + rng.random(n) * 1e-9
+    output = np.where(np.isnan(scores.p), 1.0, scores.p)
+    score = output + rng.random(n) * 1e-9
     u_llm = np.empty(n)
-    for mask in (labels, ~labels):
+    for mask in (scores.label, labels & ~scores.label, ~labels):
         size = int(mask.sum())
         if size:
             u_llm[mask] = 1 - (rankdata(score[mask], method="ordinal") - rng.random(size)) / size
-    human1, human2 = draw_humans(labels, labels, u_llm, human, rng)
-    forced = ~scores.has_abstract if missing == "forced" else None
+    human1, human2 = draw_humans(labels, scores.label, u_llm, human, rng)
+    forced = (np.isnan(scores.p) | ~scores.has_abstract if missing == "forced" else
+              np.isnan(scores.p) if np.isnan(scores.p).any() else None)
     positive = scores.p >= threshold
     if forced is not None:
         positive = positive | forced
-    return Dataset(n, labels, positive, score, r, labels, r, human1, human2,
-                   filter_score=scores.p, forced=forced)
+    return Dataset(n, labels, positive, score, r, scores.label, int(scores.label.sum()), human1, human2,
+                   filter_score=output, forced=forced)
 
 
 def observed(scores: ReviewScores, threshold: float) -> dict:
     """Describe threshold performance and tied-rank AUC (PROTOCOL.md 14.1)."""
-    positive = scores.p >= threshold
-    r = int(scores.label.sum())
-    negatives = len(scores.label) - r
-    auc = ((rankdata(scores.p)[scores.label].sum() - r * (r + 1) / 2) /
+    valid = ~np.isnan(scores.p)
+    output, final = scores.p[valid], scores.label[valid]
+    screening = (scores.label if scores.label_ta is None else scores.label_ta)[valid]
+    positive = output >= threshold
+    r, negatives = int(final.sum()), int((~final).sum())
+    auc = ((rankdata(output)[final].sum() - r * (r + 1) / 2) /
            (r * negatives)) if r and negatives else float("nan")
-    return dict(se=float(positive[scores.label].mean()) if r else float("nan"),
-                sp=float((~positive[~scores.label]).mean()) if negatives else float("nan"),
+    return dict(se=float(positive[screening].mean()) if screening.any() else float("nan"),
+                sp=float((~positive[~screening]).mean()) if (~screening).any() else float("nan"),
+                se_final=float(positive[final].mean()) if r else float("nan"),
                 auc=float(auc))

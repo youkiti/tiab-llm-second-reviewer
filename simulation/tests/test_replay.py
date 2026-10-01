@@ -64,7 +64,7 @@ def test_missing_keys(tmp_path, key):
 
 @pytest.mark.parametrize("updates", [dict(label=-1), dict(label=2), dict(label="1"),
     dict(label=None), dict(p=-0.01), dict(p=1.01), dict(p=float("nan")),
-    dict(p=float("inf")), dict(p="0.3"), dict(p=None), dict(id=[]),
+    dict(p=float("inf")), dict(p="0.3"), dict(id=[]),
     dict(review=None), dict(has_abstract="false")])
 def test_invalid_fields(tmp_path, updates):
     with pytest.raises(ValueError, match="line 2"):
@@ -133,9 +133,9 @@ def test_invalid_threshold(threshold):
 
 
 def test_no_positive_and_observed():
-    with pytest.raises(ValueError, match="positive label"):
-        dataset_from_scores(scores((0, 0), (0.1, 0.9)), 0.3, np.random.default_rng(1))
-    assert observed(scores(), 0.3) == dict(se=0.5, sp=0.5, auc=0.625)
+    assert dataset_from_scores(scores((0, 0), (0.1, 0.9)), 0.3,
+                               np.random.default_rng(1)).r == 0
+    assert observed(scores(), 0.3) == dict(se=0.5, sp=0.5, se_final=0.5, auc=0.625)
     for label in ((0, 0), (1, 1)):
         metrics = observed(scores(label, (0.1, 0.9)), 0.3)
         assert np.isnan(metrics["auc"])
