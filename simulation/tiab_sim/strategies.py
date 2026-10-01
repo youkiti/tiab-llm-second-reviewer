@@ -28,6 +28,9 @@ class Context:
 class StrategyParams:
     """v0 placeholder checkpoint and plateau rules (PROTOCOL.md 10.2 item 1).
 
+    single and spend are v0 placeholder re-test candidates (10.2 item 1).
+    single exhausts after failure; spend uses alpha / 2**j at test j >= 1.
+    With ranked_window both behave as redraw, without level spending.
     Relaxed target/alpha pairs such as 0.90/0.10 are a reference rule
     outside PROTOCOL.md 10.2.
     """
@@ -93,7 +96,7 @@ def run_low(ctx: Context, view: LabelView, params: StrategyParams,
 def _validate_test_params(params: StrategyParams) -> None:
     if params.stop_rule not in ("random", "ranked_window"):
         raise ValueError(f"unknown stop_rule: {params.stop_rule}")
-    if params.retest not in ("redraw", "cumulative"):
+    if params.retest not in ("redraw", "cumulative", "single", "spend"):
         raise ValueError(f"unknown retest: {params.retest}")
 
 
@@ -110,11 +113,15 @@ def _run_random_tests(ctx: Context, view: LabelView, params: StrategyParams,
         cand = unrevealed_ids(view)
         if not cand.size:
             break
+        level = params.alpha / 2**(n_tests + 1) if params.retest == "spend" else params.alpha
         result = stopping_test(view, cand, view.positives_found, rng,
-                               params.alpha, params.target_recall)
+                               level, params.target_recall)
         n_tests += 1
         if result.passed:
             passed = True
+            break
+        if params.retest == "single":
+            view.reveal(unrevealed_ids(view), tag="single_full_check")
             break
     return StrategyResult("low", n_tests, passed, view.n_revealed == ctx.n)
 
@@ -289,11 +296,15 @@ def run_prioritized(ctx: Context, view: LabelView, params: StrategyParams,
                                                 params.alpha, params.target_recall)
                 n_tests += looks
                 break
+            level = params.alpha / 2**(n_tests + 1) if params.retest == "spend" else params.alpha
             result = stopping_test(view, cand, view.positives_found, rng,
-                                   params.alpha, params.target_recall)
+                                   level, params.target_recall)
             n_tests += 1
             if result.passed:
                 passed = True
+                break
+            if params.retest == "single":
+                view.reveal(order[~view.revealed_mask[order]], tag="priority")
                 break
             since_new = 0
     return StrategyResult("prioritized", n_tests, passed, view.n_revealed == ctx.n)

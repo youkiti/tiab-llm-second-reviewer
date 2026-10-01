@@ -40,6 +40,8 @@ CONFIGS = {
                           target_recall="0.90", alpha="0.10"),
     "ranked_window": dict(checkpoint_step=0.02, stop_rule="ranked_window", trigger="every"),
     **{f"hybrid_cut_{cut}": dict(hybrid_cut=cut) for cut in (19, 50, 100, 200)},
+    "protocol_single": dict(retest="single"),
+    "protocol_spend": dict(retest="spend"),
 }
 CONFIG_DESCRIPTIONS = {
     "protocol_v0": "Inside PROTOCOL.md 10.2: v0 plateau timing and redraw tests.",
@@ -52,6 +54,8 @@ CONFIG_DESCRIPTIONS = {
     **{f"hybrid_cut_{cut}": f"Hybrid cut {cut}: guaranteed mode inside PROTOCOL.md 10.2 "
        f"at or above {cut} eligible records found, LLM mode (a reference rule outside "
        "PROTOCOL.md 10.2) below." for cut in (19, 50, 100, 200)},
+    "protocol_single": "Inside PROTOCOL.md 10.2: v0 plateau timing, one test then full check.",
+    "protocol_spend": "Inside PROTOCOL.md 10.2: v0 plateau timing, re-tests at halving levels.",
 }
 COLUMNS = ("config", *runner.COLUMNS)
 STRATA = ("all", "1-18", "19-49", "50-99", "100-199", ">=200")
