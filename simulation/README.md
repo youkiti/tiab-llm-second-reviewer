@@ -348,3 +348,150 @@ PYTHONUTF8=1 python -m tiab_sim.stoperror summarize results/stoperr --markdown
 ## 今後（v0 の範囲外）
 
 複数 LLM 構成と FN 相関（ガウスコピュラ）、ランキングの early-recall 形状と LLM 誤りとの依存、再抽出規則の代替案、欠損・強制人手層、nested CV の外側 fold による探索手続きの評価、実データ（14.1）への接続。
+
+## 実出力の再生に対する問いの集計
+
+`questions` は推定のみを行う（PROTOCOL.md 15.5）。検定・p 値は追加しない。
+入力のスコアは `compare replay` と同じ gzip JSONL（`id`, `review`, `label`,
+`p`, `has_abstract`、任意の `label_ta`）。`p=null` は出力なしを表す。
+`label` は最終組み入れ、`label_ta` はスクリーニング判定で、省略時は `label` を兼用する。
+
+```bash
+PYTHONUTF8=1 python -m tiab_sim.questions stoprule run --scores results/scores/model.jsonl.gz --out results/questions --reps 1000 --missing forced --chunk 50 --workers 2
+PYTHONUTF8=1 python -m tiab_sim.questions stoprule summarize results/questions --markdown
+PYTHONUTF8=1 python -m tiab_sim.questions prevalence results/replay --markdown
+PYTHONUTF8=1 python -m tiab_sim.questions labels --runs results/replay --scores results/scores/model.jsonl.gz --threshold 0.3 --markdown
+PYTHONUTF8=1 python -m tiab_sim.compare summarize results/replay --strata final20 --markdown
+PYTHONUTF8=1 python -m tiab_sim.compare pairs results/replay --strata ta --markdown
+```
+
+### 停止規則（問い 2）
+
+`stoprule run` の必須引数は `--scores`, `--out`, `--reps`, `--missing {as_is,forced}`。
+任意引数は `--threshold`（0.3）、`--reviews-file`（レビュー ID を 1 行ずつ記載）、
+`--chunk`（50）、`--workers`（1）、`--master-seed`（20260719）、`--draws`（10000）。
+`forced` は抄録欠損も人手確認対象とし、`as_is` はその強制を行わない。出力なしは両方で人手確認する。
+`redraw`, `cumulative`, `single`, `spend` はそれぞれ `protocol_v0`,
+`protocol_cumulative`, `protocol_single`, `protocol_spend` を使う。
+再検定規則は PROTOCOL.md 10.2 item 1 の開発用 v0 仮置き候補。
+対象アームは `low_fixed`, `priority_fixed`, `adaptive_stratified`。
+各レビュー・反復のデータと乱数列は `compare replay` と同じで、チャンクやワーカー数によらない。
+
+レビュー×連続反復のチャンクを 1 作業単位とし、完了順に親プロセスだけが `cells.csv` へ
+12 行を追記して flush する。12 行が揃う単位は再開時に飛ばす。同じキーは最終行を採用し、
+改行のない末尾の途切れた行は通知して破棄する。進捗は完了作業単位数で表示する。
+チャンクが異なれば行の区切りも異なるため、比較は経過時間を除くレビュー×規則×アームの合計で行う。
+
+`cells.csv` の全列：
+
+| 列 | 意味 |
+|---|---|
+| `review`, `rule`, `arm` | レビュー ID、規則、アーム |
+| `chunk_start`, `chunk_reps` | 0 起算の開始反復番号、チャンクの反復数 |
+| `n`, `r`, `r_final` | 文献数、スクリーニング陽性数、最終組み入れ数 |
+| `reps` | 集計した全反復数 |
+| `stopped` | 検定で停止した反復数 |
+| `premature` | 検定停止かつスクリーニング感度 0.95 未満の反復数（`r=0` は空欄） |
+| `premature_final` | 最終組み入れ感度での同じ件数（参考、`r_final=0` は空欄） |
+| `exhausted` | 全件確認で終了した反復数 |
+| `sum_workload` | 人手確認割合の合計 |
+| `sum_unique_human` | 重複を除いた人手確認件数の合計 |
+| `sum_n_tests` | 停止検定回数の合計 |
+| `elapsed_s` | 作業単位全体の秒数（12 行に同じ値、合計しない） |
+
+`manifest.json` は `scores_file`, `scores_sha256`、`threshold`, `missing`, `reps`,
+`chunk`, `master_seed`, `draws`, `rules`（規則→構成名）, `configs`（構成の上書き値）, `arms`,
+`reviews_file`, `reviews_file_sha256`（指定なしは null）, `reviews`（レビュー数）, `records`
+（文献数）, `review_ids` を固定する。変更した条件での再開は拒否する。
+`invocations` は呼出しごとの `git_revision`, `versions`（Python/numpy/scipy）, `workers`,
+UTC の `start_time`, `end_time` を記録する。
+
+`stoprule summarize DIR` は全レビューの K 反復を要求する。`--allow-partial` では揃った反復だけを
+使えるが、レビュー内の 4 規則×3 アームで反復集合が同一でなければエラー。
+全出力の `status` に `complete` または `partial: only present replications used` を記す。
+`--markdown` は CSV と同じ表をコンソールにも出す。
+
+`cells_summary.csv` は `r>=1` のレビュー×アーム×規則について、全列が
+`rule`, `review`, `arm`, `n`, `r`, `r_final`, `reps`, `stopped`, `premature`,
+`premature_rate`（`premature/reps`、分母は停止数ではなく全反復数）、`upper`
+（片側 98.75% Clopper–Pearson 上限）、`over`（上限が 0.05 を超えると 1）、
+`mean_workload`（人手確認割合の平均）、`mean_n_tests`（検定回数の平均）、`status`。
+
+`rules.csv` は規則ごとに以下を出す。
+
+| 列 | 意味 |
+|---|---|
+| `rule`, `cells`, `cells_over`, `qualifies` | 規則、セル数、上限が 0.05 超のセル数、超過セルが 0 なら 1 |
+| `maximum`, `mean`, `median`, `p90` | セルの `premature_rate` の最大・平均・中央値・90 パーセンタイル |
+| `{arm}_maximum`, `{arm}_mean`, `{arm}_median`, `{arm}_p90` | 3 アームそれぞれについて同じ分布統計 |
+| `workload_adaptive` | `adaptive_stratified` のレビュー別平均作業割合の全レビュー等重み平均（`r=0` も含む） |
+| `workload_low_fixed`, `workload_priority_fixed` | 他 2 アームの同じ平均 |
+| `theory` | single は水準 α の 1 回、spend は水準 α/2^j の和が α 未満、他 2 規則は手順全体が α を保つ証明なし |
+| `status` | 完全／部分集計の表示 |
+
+`recommendation.json` は結果を見る前に固定した実験計画 7.1 の機械的選択を実装する。
+`recommended` は全セルを満たす規則のうち `workload_adaptive` 最小（同点なら全セルの
+`premature_rate` 平均が小さいもの）。両方同点なら列挙順を保つ。
+条件を満たす規則がない場合は null、`reason` は
+`no rule keeps every cell's upper limit at or below 0.05`、選べた場合は null。
+`reps` は完全集計なら K、部分集計ならレビュー ID→実反復数、`cells` は規則あたりのセル数、
+`confidence` は 0.9875、`rules` は規則ごとの `rule`, `cells_over`, `qualifies`,
+`workload_adaptive`, `mean`、`status` は完全／部分集計の表示。
+陽性レビューが 0 件ならセル条件は空集合で成立し、平均誤停止率は未定義のまま、作業量で選ぶ。
+これは機械的規則による結果であり、誤停止率の証拠を意味しない。
+
+### 有病割合（問い 3）
+
+入力は再生ディレクトリの `runs.csv`。`prevalence.csv` の `config`, `arm`, `stratum` は
+構成・推定アーム（`adaptive_stratified`, `adaptive_srs`）・層（`all`, `0`, `1`, `2`）。
+推定値を持つ run を対象に、真値 `r/n` で PROTOCOL.md 9.3 の以下だけを計算する。
+
+| 列 | 意味 |
+|---|---|
+| `runs` | 対象 run 数 |
+| `bias`, `mae`, `rmse` | 推定中央値−真値の平均、絶対値平均、二乗平均平方根 |
+| `coverage` | 推定区間が真値を含む割合（両端を含む） |
+| `mean_width`, `median_width` | 区間幅の平均・中央値 |
+| `category_accuracy` | run の c1/c2 で推定中央値を分類したカテゴリーの正分類率 |
+| `agreement` | 選択カテゴリーと真のカテゴリーの一致率 |
+| `danger_rate` | 選択が 0/1/2 で真のカテゴリーより大きい割合 |
+| `safe_side_rate` | 選択が 3 または真のカテゴリーより小さい割合 |
+| `fallback_rate` | 選択が 3 の割合 |
+| `mean_workload` | 人手確認割合の平均 |
+| `extra_workload` | 同じ構成・レビュー・反復の adaptive_oracle との差の平均（oracle が入力にない場合は空欄） |
+
+oracle が一部だけ存在して対応相手が欠ける場合はエラーにする。
+
+### 2 種類のラベル（問い 4）
+
+`labels --runs DIR --scores FILE [--threshold 0.3]` は PROTOCOL.md 7、15.7 item 8 の集計。
+レビューごとに反復が 1 つでなければエラー。manifest に `reviews_file` の記録があるとき、
+モデルの集計対象も `runs.csv` の scenario ID に含まれるレビューに限定する。
+
+- `labels_arms.csv`: `config`, `arm`, `reviews`（`r_final>=1` のレビュー数）、
+  `mean`, `median`, `minimum`, `maximum`, `p10`, `p25`, `p75`, `p90` は
+  スクリーニング感度−最終組み入れ感度の分布。
+  `recall_ok_final_miss` は前者 95% 以上・後者未満のレビュー数、
+  `final_ok_recall_miss` は逆のレビュー数。
+- `labels_model.csv`: `review` はレビュー ID、`pooled`（合算）、`review_mean`（レビュー平均）。
+  `final_n`, `final_positive`, `final_share` は有効な出力のある最終組み入れ文献数、
+  そのうち p がしきい値以上の数、割合。`excluded_n`, `excluded_positive`, `excluded_share` は
+  スクリーニング陽性かつ最終除外の文献について同じ量。null の p は分母にも含めない。
+  `review_mean` の件数列もレビュー平均、割合列は定義できるレビューの割合の等重み平均。
+- `labels_ratio.csv`: `r>=1` のレビューについて `r_final/r` を 1 回ずつ数える。
+  `count`, `minimum`, `p10`, `p25`, `p50`, `p75`, `p90`, `maximum` は件数と分布。
+  `share_le_0.2`, `share_le_0.33`, `share_le_0.5` は各境界以下のレビュー割合、
+  `share_eq_1` は 1 と等しい割合（PROTOCOL.md 14.2 のグリッド）。
+
+未定義の比率・平均・分位点はすべて CSV/Markdown の空欄とし、0 に置き換えない。
+空の層は件数 0、指標は空欄。反復の重複キーは最後の行を採る。
+
+### 問い 1 の層
+
+`compare summarize` と `compare pairs` に `--strata {final,final20,ta}` を指定できる。
+既定の `final` は既存の最終組み入れ数による層・出力を保つ。
+`final20` は `all`, `<20`, `>=20`（最終組み入れ数、PROTOCOL.md 15.6）、
+`ta` は `all`, `1-18`, `19-49`, `50-99`, `>=100`（スクリーニング陽性数）。
+層に使う陽性数が 0 のレビューは `all` だけに入る。
+列の定義は既存の summary/pairs と同じで、出力名だけを `summary_final20.csv`,
+`pairs_ta.csv` などに変え、既定ファイルを上書きしない。bootstrap の添字抽出は列挙順に層ごとに 1 回。
