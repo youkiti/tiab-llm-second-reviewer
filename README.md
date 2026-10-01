@@ -15,7 +15,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 ```
 .
 ├── README.md                        # 本ファイル
-├── PROTOCOL.md                      # 研究プロトコル v1.1（本体）
+├── PROTOCOL.md                      # 研究プロトコル（本体。現行版は v1.9。改訂履歴は CHANGELOG.md）
 ├── DECISIONS.md                     # 設計上の決定事項ログ（根拠つき）
 ├── TBD.md                           # 未確定事項の一覧（ID・優先度つき）
 ├── CHANGELOG.md                     # プロトコル改訂履歴
@@ -39,7 +39,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 
 策定過程の未確定事項（TBD-01〜37）は全て処理済みで、[TBD.md](TBD.md) が処理記録（どのD-##で・どう解決したか）を保持している。本文に未解決の `[TBD-##]` マーカーは残っていない。データ収集に依存する項目（最終データセット数・分割の実行等）は、確定のための手順・基準が本文に事前規定されている。
 
-確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md)（D-01〜D-21）に記録している。決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱う。
+確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md)（D-01〜D-25）に記録している。決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱う。
 
 ## 現在のステータス（2026-07-22時点）
 
@@ -47,6 +47,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 - データセット確保状況：DTAレビュー13件（自前）、CDSRレビュー69件（CC-BY、独立性確認済み）、協力者提供分 約50件（収集中）、Chen et al. 2025データセット8,630件（開発データ限定、Cochrane-bench経由）。追加収集も継続中
 - 次のマイルストーン：①研究者情報の記入→OSF Registries初回登録（PROTOCOL.md 21章）、②データ提供合意文書・DMP・適格性/重複判定SOPの作成（TBD.mdの作成待ち文書）→ 協力者への依頼発出（[docs/data_submission_guide.md](docs/data_submission_guide.md)）
 - シミュレーションコード（2026-10-01追記）：PROTOCOL.md 14.2 のストレステストを合成データで先行実装した v0 を [simulation/](simulation/README.md) に置いた。実データ・実LLM・ASReview は未接続で、プロトコルが開発段階で確定する規則はパラメータ化した仮置き。プロトコル本文の変更は伴わない
+- プロトコル v1.9（2026-10-01追記）：感度評価の参照基準を、タイトル・抄録段階の「全文確認に進める」から最終組み入れに変更した（D-25）。v1.3〜v1.8の変更は [CHANGELOG.md](CHANGELOG.md) を参照。**現行のシミュレータはラベルを1種類で扱っており、採点はv1.9に未対応**（スクリーニング判定ラベルと最終組み入れの区別は未実装）
 
 ## ライセンス
 
