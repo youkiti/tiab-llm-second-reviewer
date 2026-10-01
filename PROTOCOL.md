@@ -10,7 +10,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 
 | 項目 | 内容 |
 |---|---|
-| プロトコルバージョン | v1.9（登録版。研究者情報の記入をもってOSF登録） |
+| プロトコルバージョン | v1.10（登録版。研究者情報の記入をもってOSF登録） |
 | 最終更新日 | 2026-10-01 |
 | 研究責任者 | ［OSF登録直前に記入］ |
 | 共同研究者 | ［OSF登録直前に記入］ |
@@ -216,22 +216,27 @@ $R_i$ の単位はレコードである。評価対象の文献集合（検索�
 
 ### 8.1 使用するLLM
 
-使用するLLMの候補プールは以下の6モデルに固定する。最終的な組み合わせは開発データで検討し（8.3）、外部検証開始前に固定する。
+使用するLLMの候補プールは以下の7モデル（全件判定5モデル、不一致裁定・感度分析限定2モデル）に固定する。最終的な組み合わせは開発データで検討し（8.3）、外部検証開始前に固定する。
+
+モデル名・提供形態は2026年10月1日に公式資料で確認した。全件判定用のLuna・Haiku・Qwen Plus・Flash-Lite、裁定用のSonnet・Flashという各系列内での現行モデルを採用し、Kimiは公開済みのK3を候補とする。
 
 | 役割 | モデル | 提供事業者 | 提供形態 |
 |---|---|---|---|
-| 全件判定 | GPT-5.6 Luna | OpenAI | API（Batch API） |
-| 全件判定 | Claude Haiku 4.5 | Anthropic | API（Batch API） |
-| 全件判定 | Qwen3.7 Plus（qwen/qwen3.7-plus） | Alibaba（open weight） | ホスト型API（OpenRouter経由） |
-| 全件判定 | Kimi系列の開発開始時点の最新安定版open-weightチェックポイント1つ | Moonshot AI（open weight） | ホスト型APIまたはセルフホスト推論 |
-| 不一致裁定・感度分析限定 | Claude Sonnet 4.6 | Anthropic | API（全件処理には用いない） |
-| 不一致裁定・感度分析限定 | Gemini 3.5 Flash-Lite | Google | API（全件処理には用いない） |
+| 全件判定 | [GPT-5.6 Luna](https://developers.openai.com/api/docs/models/gpt-5.6-luna)（`gpt-5.6-luna`） | OpenAI | API（Batch API） |
+| 全件判定 | [Claude Haiku 4.5](https://platform.claude.com/docs/en/models/overview)（`claude-haiku-4-5-20251001`） | Anthropic | API（[Message Batches API](https://platform.claude.com/docs/en/build-with-claude/batch-processing)） |
+| 全件判定 | [Qwen3.7 Plus](https://www.alibabacloud.com/help/en/model-studio/models)（OpenRouter ID：`qwen/qwen3.7-plus`） | Alibaba | [ホスト型API（OpenRouter経由）](https://openrouter.ai/qwen/qwen3.7-plus) |
+| 全件判定 | [Kimi K3](https://huggingface.co/moonshotai/Kimi-K3)（API ID：`kimi-k3`、重み：`moonshotai/Kimi-K3`） | Moonshot AI（open weight） | Kimi API、ホスト型APIまたはセルフホスト推論 |
+| 全件判定 | [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite)（`gemini-3.5-flash-lite`） | Google | API（Batch API） |
+| 不一致裁定・感度分析限定 | [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)（`claude-sonnet-5-5`） | Anthropic | API（全件処理には用いない） |
+| 不一致裁定・感度分析限定 | [Gemini 3.8 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash)（`gemini-3.8-flash`） | Google | API（全件処理には用いない） |
+
+Qwen3.7 Plusは、確認した公式資料では公開重みの配布先を確認できないため、open-weightモデルには分類しない。Alibaba Cloudの[モデル一覧](https://www.alibabacloud.com/help/en/model-studio/models)にはQwen3.8 Max・Flashも掲載されているが、本候補はPlus系列とする。Alibaba Cloudの[固定版ID](https://www.alibabacloud.com/help/en/model-studio/model-pricing)は`qwen3.7-plus-2026-05-26`であり、OpenRouterのモデルIDと区別する。OpenRouter経由での実行時には、利用する提供者と固定版への対応を開発開始前に確認・記録する。
 
 表中の「open weight」は、モデルの重みパラメータが公開されており、提供事業者のAPIを介さず自前のサーバでも実行できるモデルを指す（対義語は、API経由でのみ利用可能で重みが非公開のプロプライエタリモデル）。
 
 実行設定（全モデル共通）：
 
-1. **バージョン固定**：プロプライエタリモデルは開発開始時点のdated snapshot IDを固定して記録する。open-weightモデルはチェックポイント（重みの識別子・ハッシュ）を固定し、推論エンジン（モデルを動かすソフトウェア基盤）・量子化設定（計算量・メモリ使用量を減らすためモデルの数値精度を落とす設定。判定結果に影響しうるため固定・記録する）・提供者を記録する。
+1. **バージョン固定**：プロプライエタリモデルは開発開始時点の固定版ID（dated snapshot ID、または提供者が固定スナップショットと明示するID）を固定して記録する。Claude Sonnet 5.5のような日付のない固定IDも対象とする（[Anthropicのバージョン仕様](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions)）。固定版が提供されないAPIでは、使用ID・実行期間・提供者の更新方針と固定できない範囲を記録する。open-weightモデルはチェックポイント（重みの識別子・ハッシュ）を固定し、推論エンジン（モデルを動かすソフトウェア基盤）・量子化設定（計算量・メモリ使用量を減らすためモデルの数値精度を落とす設定。判定結果に影響しうるため固定・記録する）・提供者を記録する。
 2. **temperature**：LLMが出力を生成する際のランダム性を制御するパラメータ（値が低いほど毎回同じ出力になりやすく、高いほど出力がばらつく）。指定可能なモデルは0に固定する。指定不可のモデルは既定値を用い、反復判定で出力変動を実測・記録する。
 3. **seed**：指定可能なAPIでは、反復ごとに事前に固定した**異なる**seed列を用いる（同一seedでの反復は独立試行とみなせないため）。seed非対応のモデルではcall indexを記録する。再現性はベンダー仕様上best effortであることを記録し、完全な決定性は主張しない（再現可能性は全入出力の保存で担保する。21章）。
 4. **LLM反復回数**：開発データでは各レコード×各全件判定モデルにつき独立3回（添字 $k$）実施し、判定安定性・モデル内変動を実測して多数決構成（8.3）の検討材料とする。APIエラー後の再試行は反復として数えない（18章）。LLM反復 $k$ はシミュレーションrun $j$（14.1）とは別の添字として区別する。外部検証でのLLM出力の扱いは固定出力への条件付けとして確定済みである（8.3、12.1）。
@@ -275,16 +280,16 @@ $R_i$ の単位はレコードである。評価対象の文献集合（検索�
 
 ### 8.3 LLMの組み合わせ
 
-候補構成を以下の12構成に完全列挙する（これ以外は候補にしない）。最終構成は開発データのnested CV共同選択（10.2、10.3）で確定し、外部検証開始前に固定する。
+候補構成を以下の15構成に完全列挙する（これ以外は候補にしない）。最終構成は開発データのnested CV共同選択（10.2、10.3）で確定し、外部検証開始前に固定する。
 
-1. 単一モデル・単回判定（全件判定4モデル各々）＝4構成
-2. 単一モデル・3反復の2/3多数決（同）＝4構成
+1. 単一モデル・単回判定（全件判定5モデル各々）＝5構成
+2. 単一モデル・3反復の2/3多数決（同）＝5構成
 3. 2事業者ペアunion：GPT-5.6 Luna ∪ Claude Haiku 4.5＝1構成
-4. 4モデルunion＝1構成
-5. 4モデル多数決（4モデル中2以上でpositive。2対2のtieはpositive＝安全側）＝1構成
-6. 4モデル判定＋不一致レコードのみClaude Sonnet 4.6裁定＝1構成
+4. 5モデルunion＝1構成
+5. 5モデル多数決（5モデル中3以上でpositive）＝1構成
+6. 5モデル判定＋不一致レコードのみ裁定（Claude Sonnet 5.5またはGemini 3.8 Flashをそれぞれ単独で使用）＝2構成
 
-共通規則：positive＝Include∪Unclear（Unclear→positiveの写像は全構成で固定。安全側）。構成6の「不一致」は4モデルのpositive/negative判定が全一致でない場合とし、裁定モデルの判定にも同じ写像を適用する。
+共通規則：positive＝Include∪Unclear（Unclear→positiveの写像は全構成で固定。安全側）。構成6の「不一致」は5モデルのpositive/negative判定が全一致でない場合とし、裁定モデルの判定にも同じ写像を適用する。
 
 **外部検証でのLLM出力の扱い**：外部検証では、確定構成のLLM判定を各レコードにつき構成が要求する回数（単回構成なら1回、多数決構成なら事前固定seed列で3回）だけ実行して出力を固定する。主要estimandはこの固定出力に条件付ける（12.1）。LLM生成変動の影響は、開発データで実測した反復間不一致率とストレステスト（14.2）で別途評価する。
 
@@ -379,7 +384,7 @@ $$M_\ell \mid x_\ell \sim \mathrm{BetaBinomial}(N_\ell - n_\ell,\ x_\ell + 0.5,\
 | 中有病割合 | ASReview優先順位付け（人手確認済みラベルのみで学習。監査済み文献を初期学習に利用する構成を含む）＋安全層 |
 | 高有病割合 | ASReview優先順位付け＋安全層（高有病割合では停止基準の必要標本が小さい[@callaghan2020]） |
 
-**確定手順**：LLM組み合わせ構成（8.3の12候補）・カテゴリー境界（10.1）・戦略割当・監査標本規則（9.2）・安全層のチェックポイントと標本規則（本節の1）・ASReview構成は、開発データのreview-family単位クロスバリデーションで**共同選択**し（10.3）、外部検証開始前に全て数値として固定する。
+**確定手順**：LLM組み合わせ構成（8.3の15候補）・カテゴリー境界（10.1）・戦略割当・監査標本規則（9.2）・安全層のチェックポイントと標本規則（本節の1）・ASReview構成は、開発データのreview-family単位クロスバリデーションで**共同選択**し（10.3）、外部検証開始前に全て数値として固定する。
 
 ### 10.3 最適化の目的
 

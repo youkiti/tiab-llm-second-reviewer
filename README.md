@@ -15,7 +15,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 ```
 .
 ├── README.md                        # 本ファイル
-├── PROTOCOL.md                      # 研究プロトコル（本体。現行版は v1.9。改訂履歴は CHANGELOG.md）
+├── PROTOCOL.md                      # 研究プロトコル（本体。現行版は v1.10。改訂履歴は CHANGELOG.md）
 ├── DECISIONS.md                     # 設計上の決定事項ログ（根拠つき）
 ├── TBD.md                           # 未確定事項の一覧（ID・優先度つき）
 ├── CHANGELOG.md                     # プロトコル改訂履歴
@@ -39,7 +39,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 
 策定過程の未確定事項（TBD-01〜37）は全て処理済みで、[TBD.md](TBD.md) が処理記録（どのD-##で・どう解決したか）を保持している。本文に未解決の `[TBD-##]` マーカーは残っていない。データ収集に依存する項目（最終データセット数・分割の実行等）は、確定のための手順・基準が本文に事前規定されている。
 
-確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md)（D-01〜D-25）に記録している。決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱う。
+確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md)（D-01〜D-26）に記録している。決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱う。
 
 ## 現在のステータス（2026-07-22時点）
 
