@@ -1,0 +1,71 @@
+# 確率出力型の構成の実行仕様
+
+PROTOCOL.md 8.2「確率出力型モデルの扱い」が参照する仕様（v1.12、D-29）。8.3 の構成 7（Jev）と構成 8（Qwen3.8 27B、DeepSeek V4.1 Flash）の、入力・要求・出力値の求め方を固定する。**この仕様は開発データで調整しない。** 変える場合は、新しい決定（D-##）と版の改訂として行う。
+
+作成日：2026-10-01。開発段階の試算（`docs/pre_registration_exploration.md`）で用いたものをそのまま固定した。
+
+## 1. 入力（3 モデル共通）
+
+スクリーニングの指示文（以下「指示文」）は次のテンプレートで作る。`{{CRITERIA}}` には、レビューの研究目的・組み入れ基準・除外基準（PROTOCOL.md 8.2 の 1〜3）を記した文章を入れる。レビュー名・著者名・雑誌名は入れない。
+
+```text
+You are a screener for a systematic review.
+Sensitivity is paramount in systematic reviews to avoid missing relevant studies.
+If you are unsure or if the full text is required to make a definitive decision, you MUST include the study.
+
+## Inclusion Criteria
+{{CRITERIA}}
+
+Include studies that meet the inclusion criteria.
+Exclude studies that do not meet the criteria or are clearly irrelevant.
+```
+
+文献ごとにタイトルと抄録を、切り詰めずに与える。抄録が無い文献は、抄録の位置に `(no abstract)` と入れて送る。ただし抄録の無い文献は、出力値にかかわらず PROTOCOL.md 18 章の人手確認対象（Include 相当）であり、**出力値によって除外されることはない**（タイトルも無い文献は送らない）。
+
+開発段階の試算では、`{{CRITERIA}}` に Chan et al. 2025 のデータセットの `selection_criteria` をそのまま入れた。
+
+## 2. Jev（構成 7）
+
+- 提供経路：提供者の直接 API。`POST https://api.typesafe.ai/v1/systemone`
+- モデル：`jev-1.13.0`（エイリアス `jev-latest`・`jev-preview` は使わない）
+- 要求：`state` に `title` と `abstract`、`questions` に次の 1 問だけを置く。種類は `noul`、`instructions.screening_prompt` に指示文、`instructions.question` に次の文
+  > Based on `screening_prompt`, should this record be included at the title/abstract screening stage?
+- 出力値：応答の `answers.include.noul`（有限の数値であること。0 未満は 0、1 超は 1 に丸める）。応答の `model` を記録する
+- temperature・seed は API の仕様に指定項目が無いため指定しない
+
+## 3. オープンウェイトの LLM（構成 8）
+
+- モデル：Qwen3.8 27B（OpenRouter ID `qwen/qwen3.8-27b`）、DeepSeek V4.1 Flash（`deepseek/deepseek-v4.1-flash`）
+- 提供経路：OpenRouter の chat completions。提供者を 1 つに固定し（`provider.order` に 1 つ、`allow_fallbacks: false`、`require_parameters: true`）、量子化設定とともに記録する。試算ではどちらも CoreWeave（fp8）
+- 要求：system に指示文、user に次の文。`temperature` 0、推論（reasoning）は無効、`logprobs` を有効にして `top_logprobs` 10、出力トークンの上限 16
+  ```text
+  Title: {title}
+
+  Abstract: {abstract}
+
+  Should this record be included at the title/abstract screening stage? Answer with exactly one word: include or exclude.
+  ```
+- **出力値の求め方**：
+  1. 応答の出力トークン列を先頭から見て、英字を 1 文字も含まないトークン（空白・記号だけのトークン）を飛ばし、最初に現れた英字を含むトークンを「最初の回答トークン」とする
+  2. トークンの読み方：英字以外を除いて小文字にした文字列が、(a) 3 文字以上で `include` の先頭部分と一致する、または `incl` で始まる → include 側。(b) 2 文字以上で `exclude` の先頭部分と一致する、または `excl` で始まる → exclude 側。どちらでもない → どちらにも数えない
+  3. 最初の回答トークンそのものが include 側か exclude 側であること（そうでなければ「読み取れない」）
+  4. その位置の上位 10 候補（`top_logprobs`）について、include 側の候補の確率（対数確率の指数）の和を $P_{inc}$、exclude 側の候補の和を $P_{exc}$ とする。上位 10 候補に現れない候補は 0 と数える
+  5. $P_{inc} + P_{exc} \geq 0.5$ であること（そうでなければ「読み取れない」）
+  6. 出力値 $= P_{inc} / (P_{inc} + P_{exc})$。これは temperature を適用する前の、モデルが返した対数確率から求めた値である
+- 「読み取れない」応答と通信の失敗は再試行する（合計 5 回まで、指数バックオフ。「読み取れない」は 2 回で打ち切る）。それでも出力値を得られない文献は、出力値なしとして PROTOCOL.md 18 章により人手確認対象（Include 相当）とする。再試行は LLM 反復（8.1 の実行設定 4）として数えない
+
+## 4. 判定
+
+出力値がしきい値 **0.3** 以上なら positive、未満なら negative（3 モデル共通）。PROTOCOL.md 18 章の人手確認対象は、出力値にかかわらず positive として扱う。
+
+## 5. 試算で用いた実装
+
+リポジトリ管理外（`simulation/results/oss-pilot-20261001/`）。この仕様の 3 は `run_openrouter.py` の実装を文章にしたもの。
+
+| ファイル | SHA-256 |
+|---|---|
+| `run_openrouter.py`（要求と出力値の算出） | `63c0f8501f3cc20a036fb0baee0d043e7f91db540f0feaa69d28c37a1fbe311a` |
+| `make_subset.py`（試算用の抽出） | `2aafcd1aa4da3138127fe95f286768dc4c19e884131ac7d58ca333ed02c7613e` |
+| `compare_design.py`（Jev との比較の集計） | `4a4d74d8807be57c355f20f3d1d371197206e8921e9539cee40d9f60579ecd5e` |
+
+Jev の要求は `titan-sr-jev-replication` リポジトリの `src/typesafe.ts` と `config.json` による。
