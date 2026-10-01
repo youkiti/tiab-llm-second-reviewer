@@ -67,7 +67,9 @@ def read_cells(path, repair=False):
     if not path.exists():
         return []
     data = path.read_bytes()
-    if data and not data.endswith(b"\n"):
+    if not data:
+        return []
+    if not data.endswith(b"\n"):
         data = data[:data.rfind(b"\n") + 1]
         print("Notice: dropped truncated final line from cells.csv", flush=True)
         if repair:
@@ -182,11 +184,12 @@ def stoprule_run(args):
             results = (run_unit(scores, *unit, **options) for unit in units)
         try:
             path = out / "cells.csv"
-            header = not path.exists()
+            header = not path.exists() or path.stat().st_size == 0
             with path.open("a", newline="", encoding="utf-8") as handle:
                 writer = csv.DictWriter(handle, fieldnames=CELL_COLUMNS)
                 if header:
                     writer.writeheader()
+                    handle.flush()
                 for i, rows in enumerate(results, 1):
                     writer.writerows(rows)
                     handle.flush()

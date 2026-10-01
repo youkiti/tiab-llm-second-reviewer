@@ -87,6 +87,16 @@ def test_replay_chunk_workers_resume(tmp_path, capsys):
         q.stoprule_summarize(out, allow_partial=True)
 
 
+def test_resume_after_kill_before_first_unit(tmp_path):
+    path = scores_file(tmp_path)
+    q.main(args(path, tmp_path / "full"))
+    out = tmp_path / "killed"
+    q.main(args(path, out))
+    (out / "cells.csv").write_bytes(b"")  # killed before the header reached the disk
+    q.main(args(path, out))
+    assert aggregate(q.read_cells(out / "cells.csv")) == aggregate(q.read_cells(tmp_path / "full" / "cells.csv"))
+
+
 def test_premature_all_reps_and_undefined(tmp_path, monkeypatch):
     def fake(scenario, rep, seed, arms, dataset):
         return [dict(arm=arm, n=25, r=5 if arm != "low_fixed" else 0, r_final=0,
