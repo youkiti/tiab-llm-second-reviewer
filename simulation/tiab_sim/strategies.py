@@ -309,7 +309,7 @@ def run_by_category(ctx: Context, view: LabelView, category: int,
             return run_low_then_prioritized(ctx, view, params, rng)
         raise ValueError(f"unknown low_procedure: {params.low_procedure}")
     if category in (MID, HIGH):
-        return run_prioritized(ctx, view, params, rng)
+        return run_score_rank(ctx, view, params, rng)
     if category == ALL_HUMAN:
         return run_all_human(ctx, view, rng)
     raise ValueError(f"unknown category: {category}")

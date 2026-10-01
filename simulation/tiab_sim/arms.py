@@ -60,6 +60,8 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
     Separate streams let candidates differing only in audit size share their
     stopping draws (PROTOCOL.md 19).
 
+    priority_fixed is the comparison without LLM (11 main comparison 2),
+    so section 18's LLM-related forced-check rule does not apply.
     priority_fixed omits initial-learning cost (14.1): fixed ranking is a
     v0 placeholder (10 item 4). adaptive_srs is a v0 placeholder comparison
     design for the estimation step, not a PROTOCOL.md item. It takes the

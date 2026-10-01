@@ -12,10 +12,11 @@ from scipy.stats import rankdata
 from tiab_sim import compare, runner
 from tiab_sim.arms import ARMS, EstimateParams, run_arm
 from tiab_sim.calibrated_arms import CALIB_ARMS, run_calibrated_arm
+from tiab_sim.estimate import HIGH, MID
 from tiab_sim.oracle import Oracle
 from tiab_sim.replay import ReviewScores, dataset_from_scores
 from tiab_sim.strategies import (
-    Context, StrategyParams, run_hybrid, run_llm_spot, run_prioritized,
+    Context, StrategyParams, run_by_category, run_hybrid, run_llm_spot, run_prioritized,
     run_sample_threshold, run_score_rank,
 )
 from tiab_sim.synth import Dataset, HumanParams, draw_humans
@@ -160,6 +161,60 @@ def test_score_rank_forced_first_and_unforced_equivalence():
     assert view.events[0][0] == "forced"
     np.testing.assert_array_equal(view.events[0][1], np.flatnonzero(forced))
     assert ARMS[-2:] == ("score_rank_fixed", "sample_threshold_fixed")
+
+
+def forced_ranking_context(category):
+    n = 1000
+    truth = np.arange(n) < (20 if category == MID else 100)
+    forced = np.arange(n) >= 900
+    return Context(n, truth | forced, -np.arange(n), forced), truth
+
+
+@pytest.mark.parametrize("category", [MID, HIGH])
+def test_by_category_forced_before_early_stop(category):
+    ctx, truth = forced_ranking_context(category)
+    view = Oracle(truth).view()
+    result = run_by_category(ctx, view, category, StrategyParams(checkpoint_step=.01), rng())
+    assert result.stopped_by_test and not result.exhausted
+    assert view.revealed_mask[ctx.forced].all()
+    assert view.events[0][0] == "forced"
+    np.testing.assert_array_equal(view.events[0][1], np.flatnonzero(ctx.forced))
+
+
+@pytest.mark.parametrize("category", [MID, HIGH])
+def test_adaptive_oracle_forced_before_early_stop(category):
+    ctx, truth = forced_ranking_context(category)
+    view = Oracle(truth).view()
+    result = run_arm("adaptive_oracle", ctx, view, EstimateParams(),
+                     StrategyParams(checkpoint_step=.01), rng(), true_category=category)
+    assert result.sel_category == category
+    assert result.strategy.stopped_by_test and not result.strategy.exhausted
+    assert view.revealed_mask[ctx.forced].all()
+
+
+@pytest.mark.parametrize("category", [MID, HIGH])
+def test_by_category_without_forced_preserves_draws(category):
+    ctx, truth = forced_ranking_context(category)
+    ctx = replace(ctx, forced=None)
+    views = [Oracle(truth).view(), Oracle(truth).view()]
+    direct_rng, adaptive_rng = rng(), rng()
+    params = StrategyParams(checkpoint_step=.01)
+    direct = run_prioritized(ctx, views[0], params, direct_rng)
+    adaptive = run_by_category(ctx, views[1], category, params, adaptive_rng)
+    assert direct == adaptive
+    np.testing.assert_array_equal(views[0].revealed_mask, views[1].revealed_mask)
+    np.testing.assert_array_equal(direct_rng.random(20), adaptive_rng.random(20))
+
+
+@pytest.mark.parametrize("category", [MID, HIGH])
+def test_priority_fixed_without_llm_may_leave_forced_unchecked(category):
+    """The comparison without LLM is exempt from section 18's forced checks."""
+    ctx, truth = forced_ranking_context(category)
+    view = Oracle(truth).view()
+    result = run_arm("priority_fixed", ctx, view, EstimateParams(),
+                     StrategyParams(checkpoint_step=.01), rng())
+    assert result.strategy.stopped_by_test and not result.strategy.exhausted
+    assert not view.revealed_mask[ctx.forced].all()
 
 
 @pytest.mark.parametrize("arm", CALIB_ARMS)
