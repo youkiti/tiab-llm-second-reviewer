@@ -71,3 +71,76 @@ API キーは `--env-file` の `NAME=value`（引用符可）から読み、空�
 `probe` はタイトルのあるレコードをデータ順から、master seed 20260719 と用途名 `probe` の CRC32 による専用乱数で非復元抽出する。モデルによらず同じ標本となり、逐次実行する。`--provider` と `--quantization` で OpenRouter の試走先を指定できる。`<out>/<model>__<provider|direct>/probe.jsonl` と `summary.json` を作り、本実行台帳には書かない。非空の試走出力先は拒否するため、再試走には別の `--out` を使う。状態、試行回数、遅延、費用と 1,000 件換算、応答モデルと提供者、値の分布、0.3 以上の割合、平均入力トークンを表示する。`--compare-scores` は gzip JSONL の `id` と `p` で結合し、絶対差と 0.3 での 2×2 表（行が試走、列が比較先、順は陰性・陽性）を表示する。
 
 `export` はレビューの全レコードに行がある場合だけ、データ順に `id`、`review`、`label`、`label_ta`、`p`、`has_abstract`、`status` を gzip JSONL に書く。一部しか行のないレビューはエラーとし、`--allow-partial` のときだけ名前を表示してレビュー全体を省く。行がすべてあれば `failed` も null のまま残す。付随する `.meta.json` はデータ・台帳のハッシュ、状態別件数、対象レビュー、モデルと要求設定、再試行回数の分布を持つ。再生側では、値なしと人手確認対象の扱いを別途保持する必要がある。
+
+## 保存済みスコアの対応比較
+
+`contrast` は同じ文献集合への2つの出力をレビュー単位で比較する。numpy と scipy を使い、外部 API は呼ばない。差の向きはすべて **B − A**、比は **B / A**。推定値と区間だけを出し、検定・p 値・採否の判定は出さない。区間が 0 を含むことを「差がない」「同等」とは解釈しない。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long.jsonl.gz --label-a short --label-b long --out /data/contrast --threshold 0.3 --master-seed 20260719
+```
+
+`--a` と `--b` は `export` 形式の gzip JSONL。各行の必須キーは、非空文字列の `id`・`review`・`status`、整数 0/1 の `label`・`label_ta`、真偽値の `has_abstract`、null または有限な [0,1] の数値の `p`。ID の重複と `label > label_ta` を拒否し、不正行にはファイル名と行番号を示す。有効出力の判定は `p` が null でないことによる。共通レビューでは ID 集合と `label`・`label_ta`・`has_abstract` が一致する必要がある。片方だけのレビューは manifest に列挙し、比較から除く。`--label-a`・`--label-b` は manifest に保存する表示名で、表の接尾辞は常に `a`・`b` とする。`--out` は新規作成または空ディレクトリに限る。
+
+`--threshold` の既定値は 0.3（[0,1]）。判定を以下の3通りで出し、それぞれ `final`（`label`：最終組み入れ）と `ta`（`label_ta`：スクリーニング陽性）を正解として採点する。
+
+| `view` | positive（人手確認対象）の条件 | 対象文献 |
+|---|---|---|
+| `model` | `p >= threshold` | 有効出力のある文献のみ。値なしは陰性にしない |
+| `forced_no_output` | `p >= threshold` または値なし | 全文献 |
+| `forced_all` | 上記または抄録なし | 全文献 |
+
+`model` の単独成績は各ファイルの有効出力を用いる。対応比較用の成績・差・summary の全指標は **両方に有効出力がある文献** にそろえる。追加除外件数を `paired_lost_a/b` に記録する。ほかの view では両者は同じ対象となる。AUC は判定の強制変更をせず、該当集合内の有効出力だけの順位から計算し、同点を半分の一致として扱う。
+
+層は `all`、`r_final<20`、`r_final>=20` の順。`r_final` は除外前の全レコードの最終組み入れ数である。任意の `--groups FILE` はヘッダー `review,group` の CSV で、比較する全レビューに非空の group を1つずつ指定する（欠落・重複はエラー）。比較対象に現れる group の文字列昇順で `group:<値>` 層を追加する。レビュー順は ID 昇順。
+
+感度差の95%区間はレビュー単位の対応ブートストラップ（2,000回、2.5/97.5パーセンタイル）。`--master-seed`（既定 20260719）と `SeedSequence(master_seed, spawn_key=(zlib.crc32(b"contrast"),))` から専用乱数を作る。上記の層順で各層に `rng.integers(count, size=(2000, count))` を1回だけ呼び、全 view × target と A/B で再利用する。空層の行列は形状 (2000, 0) となり、乱数を消費しない。評価可能なレビューを含まない再標本は、その統計量の区間計算から除く。
+
+### `per_review.csv` の全列
+
+1行は review × view × target。下表の `_a/b` は `_a` と `_b` の2列を表す。
+
+| 列 | 意味 |
+|---|---|
+| `review`, `view`, `target`, `group` | レビュー ID、判定方法、正解の種類、指定 group（未指定なら空欄） |
+| `n_records`, `r_final`, `r_ta` | 除外前の総文献数、最終組み入れ数、スクリーニング陽性数 |
+| `n_a/b`, `r_a/b` | 各ファイルの view 内文献数と、そのうち正解が陽性の数 |
+| `tp_a/b`, `fn_a/b` | 正解陽性を positive とした数、見落とした数（`r - tp`） |
+| `sensitivity_a/b` | `tp / r` |
+| `positives_a/b`, `positive_share_a/b` | positive 判定数と `positives / n` |
+| `y95_a/b` | 感度が 0.95 以上なら 1、未満なら 0 |
+| `paired_n_a/b`, `paired_r_a/b`, `paired_tp_a/b`, `paired_fn_a/b` | 対応比較用集合で同じ定義の文献数、正解陽性数、捕捉数、見落とし数 |
+| `paired_sensitivity_a/b`, `paired_positives_a/b`, `paired_positive_share_a/b`, `paired_y95_a/b` | 対応比較用集合での感度、positive 数・割合、95%達成指標 |
+| `excluded_a/b` | そのファイルの view から除いた文献数（`model` では値なしの数） |
+| `paired_lost_a/b` | 各ファイルの view から対応比較用集合への追加除外数（`n - paired_n`） |
+| `auc_a/b`, `auc_ta_a/b` | ファイル単独の有効出力による final、ta の AUC（全 view で共通） |
+| `paired_auc_a/b`, `paired_auc_ta_a/b` | 対応比較用集合の有効出力による final、ta の AUC |
+| `sensitivity_diff`, `positive_share_diff`, `fn_diff`, `positives_diff` | 対応比較用成績の B − A |
+| `kappa`, `discordant`, `paired_n` | 対応比較用集合での Cohen の κ、不一致文献数、文献数 |
+
+### `summary.csv`・`summary.md` の全列
+
+1行は stratum × view × target。以下はすべて対応比較用集合での集計である。Markdown は層ごとに同じ列を表示し（`stratum` は見出し）、小数は3桁、件数は整数で示す。標準出力には `all` 層の Markdown 表だけを表示する。
+
+| 列 | 意味 |
+|---|---|
+| `stratum`, `view`, `target` | 層、判定方法、正解の種類 |
+| `n_reviews`, `n_evaluable` | レビュー数、感度が定義できるレビュー数（対応集合なので A/B 共通） |
+| `pooled_sensitivity_a/b`, `pooled_sensitivity_diff` | `sum(tp) / sum(r)` とその差 |
+| `mean_sensitivity_a/b`, `mean_sensitivity_diff` | 感度が定義できるレビューの等重み平均とその差 |
+| `pooled_sensitivity_diff_low`, `pooled_sensitivity_diff_high` | 束ねた感度差の95%区間下端・上端 |
+| `mean_sensitivity_diff_low`, `mean_sensitivity_diff_high` | 平均感度差の95%区間下端・上端 |
+| `pi95_a/b`, `pi95_lower_a/b` | 評価可能レビュー中の95%達成割合と片側95% Clopper–Pearson 下限（成功 k、評価可能 n に対し `beta.ppf(0.05, k, n-k+1)`、n > 0 かつ k = 0 なら 0） |
+| `flips_a95_below_b`, `flips_b95_below_a` | A は95%以上・B は未達のレビュー数、その逆の数 |
+| `fn_a/b`, `fn_diff` | 見落とした文献数の合計とその差 |
+| `pooled_positive_share_a/b`, `pooled_positive_share_ratio`, `pooled_positive_share_diff` | `sum(positives) / sum(n)`、その比・差 |
+| `mean_positive_share_a/b`, `mean_positive_share_ratio`, `mean_positive_share_diff` | 文献が1件以上あるレビューの positive 割合の等重み平均、その比・差 |
+| `positives_a/b` | positive 判定数の合計 |
+| `median_auc_a/b`, `median_auc_diff` | final AUC の定義可能なレビュー間中央値、両側で定義可能なレビューごとの AUC 差の中央値（target=ta 行も final AUC） |
+| `pooled_kappa`, `median_kappa` | 層内全文献の2×2表による κ、定義可能なレビューごとの κ の中央値 |
+
+### 未定義値と manifest
+
+未定義の数値は CSV・Markdown とも **空欄**。`r = 0` の感度と `y95`、`n = 0` の positive 割合、どちらかのクラスがない AUC、分母が 0 の κ、評価可能レビューがない π95 とその下限・感度平均・区間、A の割合が 0 の B/A 比などを 0・1・`nan` で補わない。差も片側が未定義なら空欄。空集合の件数合計は定義された 0 として表示する。
+
+`manifest.json` は `inputs.a/b`（および groups 指定時の `inputs.groups`）に `path`・`sha256`、`label_a/b`、`threshold`、`master_seed`、比較レビュー数 `n_reviews`、片側だけのレビュー一覧 `reviews_only_a/b`、入力全体の値なし文献数 `no_output_a/b`、比較レビュー内の値なし文献数 `compared_no_output_a/b`、この checkout の `git_revision`、`versions`（`numpy`・`scipy`・`Python`）を記録する。
