@@ -161,16 +161,16 @@ def test_cli_end_to_end(tmp_path, capsys):
     compare.main(["summarize", str(tmp_path), "--markdown"])
     elapsed = perf_counter() - start
     assert all((tmp_path / name).exists() for name in ("set.csv", "manifest.json", "runs.csv", "summary.csv"))
-    assert len(read_csv(tmp_path / "runs.csv")) == 4 * len(ARMS)
+    assert len(read_csv(tmp_path / "runs.csv")) == 4 * len(runner.ALL_ARMS)
     summaries = read_csv(tmp_path / "summary.csv")
-    assert len(summaries) == 2 * len(ARMS) * len(compare.STRATA)
+    assert len(summaries) == 2 * len(runner.ALL_ARMS) * len(compare.STRATA)
     assert any(row["reviews"] == "0" and row["pooled_lcl"] == "" for row in summaries)
     output = capsys.readouterr().out
     assert "pooled_lcl" in output and "mean_floor" in output and ">=200 (n=" in output
     manifest_path = tmp_path / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["master_seed"] == MASTER_SEED and manifest["rep"] == 0
-    assert manifest["arms"] == list(ARMS)
+    assert manifest["arms"] == list(runner.ALL_ARMS)
     assert manifest["data_sha256"] == {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in compare.DATA_FILES}
     frozen = read_csv(tmp_path / "set.csv")
     assert [(row["scenario_id"], int(row["n"]), float(row["p"]), int(row["draws"]))
@@ -240,7 +240,9 @@ def test_pairs_arithmetic_and_bootstrap():
                 assert row[f"mean_{suffix}"] == arm_summary[f"mean_{suffix}"]
                 assert row[f"ref_{suffix}"] == ref_summary[f"mean_{suffix}"]
             saved = np.array([int(r["scenario_id"][1:]) * 2 for r in selected])
-            deltas = {"records_saved": saved,
+            deltas = {"records_saved": np.array([
+                          (r["workload_fraction"] - (r["unique_human"] - s) / r["n"]) * r["n"]
+                          for r, s in zip(selected, saved)]),
                       "diff_workload": np.array([(r["unique_human"] - s) / r["n"] -
                                                  r["workload_fraction"] for r, s in zip(selected, saved)]),
                       "diff_sensitivity": np.array([(r["tp"] - 1) / r["r"] - r["sensitivity"]

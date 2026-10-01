@@ -13,9 +13,12 @@ import numpy as np
 
 from .arms import ARMS, EstimateParams, run_arm
 from .estimate import ALL_HUMAN, HIGH, LOW, MID, category_of
+from .human_arms import HUMAN_ARMS, run_human_arm
 from .oracle import Oracle
 from .strategies import Context, StrategyParams
-from .synth import Dataset, make_dataset
+from .synth import Dataset, HumanParams, make_dataset
+
+ALL_ARMS = (*ARMS, *HUMAN_ARMS)
 
 MASTER_SEED = 20260719  # PROTOCOL.md 19
 
@@ -59,6 +62,13 @@ class Scenario:
     spot_n: int = 100
     rank_shape: str = "binormal"
     hybrid_cut: int = 50
+    inc_share: float = 1.0
+    se_final: float | None = None
+    h_se: float = 0.87
+    h_se_ta: float = 0.87
+    h_sp: float = 0.95
+    rho_hl: float = 0.0
+    rho_hh: float = 0.0
 
 
 BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05)
@@ -67,9 +77,11 @@ COLUMNS = (
     "scenario_id", "n", "p", "se", "sp", "auc", "n_pos", "n_neg", "c1", "c2",
     "draws", "checkpoint_step", "plateau_steps", "safety_order",
     "stop_rule", "target_recall", "alpha", "trigger", "retest", "low_procedure",
-    "spot_n", "rank_shape", "hybrid_cut", "master_seed", "rep", "data_rep", "arm", "r",
+    "spot_n", "rank_shape", "hybrid_cut", "inc_share", "se_final", "h_se", "h_se_ta", "h_sp",
+    "rho_hl", "rho_hh", "master_seed", "rep", "data_rep", "arm", "r",
     "true_cat", "est_lo", "est_med", "est_hi", "sel_cat", "sel_single",
-    "sel_spanned", "audit_n", "audit_census", "tp", "fn", "sensitivity", "y", "y90", "unique_human",
+    "sel_spanned", "audit_n", "audit_census", "tp", "fn", "sensitivity", "y", "y90",
+    "r_final", "tp_final", "sensitivity_final", "y_final", "y90_final", "advanced", "unique_human",
     "workload_fraction", "procedure", "n_tests", "stopped_by_test", "exhausted", "elapsed_ms",
 )
 
@@ -127,7 +139,10 @@ def dataset_for(scenario: Scenario, rep: int, master_seed: int = MASTER_SEED,
         scenario_seed, rep if data_rep is None else data_rep))
     children = ss.spawn(1 + len(ARMS))
     return make_dataset(scenario.n, scenario.p, scenario.se, scenario.sp,
-                        scenario.auc, np.random.default_rng(children[0]), scenario.rank_shape)
+                        scenario.auc, np.random.default_rng(children[0]), scenario.rank_shape,
+                        scenario.inc_share, scenario.se_final,
+                        HumanParams(scenario.h_se, scenario.h_se_ta, scenario.h_sp,
+                                    scenario.rho_hl, scenario.rho_hh))
 
 
 def replay_dataset_rng(scenario_id, rep, master_seed):
@@ -155,7 +170,7 @@ def _iter_run(scenario: Scenario, rep: int,
               master_seed: int, arms: tuple[str, ...], *, data_rep: int | None = None,
               dataset: Dataset | None = None):
     """Yield completed arms while holding one shared dataset (15.5, 19)."""
-    if any(arm not in ARMS for arm in arms):
+    if any(arm not in ALL_ARMS for arm in arms):
         raise ValueError("unknown arm")
     if dataset is not None and data_rep is not None:
         raise ValueError("dataset and data_rep cannot be used together")
@@ -163,7 +178,7 @@ def _iter_run(scenario: Scenario, rep: int,
     ss = np.random.SeedSequence(master_seed, spawn_key=(scenario_seed, rep))
     children = ss.spawn(1 + len(ARMS))
     ds = dataset_for(scenario, rep, master_seed, data_rep) if dataset is None else dataset
-    oracle = Oracle(ds.labels)
+    oracle = Oracle(ds.labels, ds.final)
     ctx = Context(ds.n, ds.llm_positive, ds.score)
     true_cat = category_of(ds.r / ds.n, scenario.c1, scenario.c2)
     est = EstimateParams(scenario.n_pos, scenario.n_neg, scenario.c1,
@@ -176,25 +191,37 @@ def _iter_run(scenario: Scenario, rep: int,
                            retest=scenario.retest, low_procedure=scenario.low_procedure,
                            spot_n=scenario.spot_n, hybrid_cut=scenario.hybrid_cut)
     for arm in arms:
-        rng = np.random.default_rng(children[1 + ARMS.index(arm)])
-        view = oracle.view()
         start = perf_counter()
-        result = run_arm(arm, ctx, view, est, strat, rng, true_cat)
-        elapsed_ms = round((perf_counter() - start) * 1000, 1)
-        ev = oracle.evaluate(view)
-        # Evaluation cutoffs (y: PROTOCOL.md 12.1; y90: reference comparison)
-        # are fixed independently of the stopping rule's target_recall.
-        values = dict(asdict(scenario), master_seed=master_seed, rep=rep, arm=arm,
-                      data_rep=rep if data_rep is None else data_rep,
-                      **ev, true_cat=true_cat, est_lo=result.est_lo,
-                      est_med=result.est_med, est_hi=result.est_hi,
-                      sel_cat=result.sel_category, sel_single=result.sel_single,
-                      sel_spanned="|".join(map(str, result.sel_spanned or ())),
-                      audit_n=result.audit_n, y=int(ev["sensitivity"] >= 0.95),
-                      audit_census=result.audit_census, y90=int(ev["sensitivity"] >= 0.90),
-                      procedure=result.strategy.name, n_tests=result.strategy.n_tests,
-                      stopped_by_test=result.strategy.stopped_by_test,
-                      exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
+        if arm in HUMAN_ARMS:
+            ev = run_human_arm(arm, ds)
+            values = dict(asdict(scenario), master_seed=master_seed, rep=rep, arm=arm,
+                          data_rep=rep if data_rep is None else data_rep, **ev,
+                          true_cat=true_cat, est_lo="", est_med="", est_hi="",
+                          sel_cat="", sel_single="", sel_spanned="", audit_n=0,
+                          audit_census=0, n_tests=0, stopped_by_test=0, exhausted=1,
+                          y=int(ev["sensitivity"] >= 0.95), y90=int(ev["sensitivity"] >= 0.90),
+                          elapsed_ms=round((perf_counter() - start) * 1000, 1))
+        else:
+            rng = np.random.default_rng(children[1 + ARMS.index(arm)])
+            view = oracle.view()
+            result = run_arm(arm, ctx, view, est, strat, rng, true_cat)
+            elapsed_ms = round((perf_counter() - start) * 1000, 1)
+            ev = oracle.evaluate(view)
+            # Evaluation cutoffs (y: PROTOCOL.md 12.1; y90: reference comparison)
+            # are fixed independently of the stopping rule's target_recall.
+            values = dict(asdict(scenario), master_seed=master_seed, rep=rep, arm=arm,
+                          data_rep=rep if data_rep is None else data_rep,
+                          **ev, true_cat=true_cat, est_lo=result.est_lo,
+                          est_med=result.est_med, est_hi=result.est_hi,
+                          sel_cat=result.sel_category, sel_single=result.sel_single,
+                          sel_spanned="|".join(map(str, result.sel_spanned or ())),
+                          audit_n=result.audit_n, y=int(ev["sensitivity"] >= 0.95),
+                          audit_census=result.audit_census, y90=int(ev["sensitivity"] >= 0.90),
+                          procedure=result.strategy.name, n_tests=result.strategy.n_tests,
+                          stopped_by_test=result.strategy.stopped_by_test,
+                          exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
+        values["y_final"] = int(ev["sensitivity_final"] >= 0.95)
+        values["y90_final"] = int(ev["sensitivity_final"] >= 0.90)
         values["safety_order"] = "|".join(map(str, scenario.safety_order))
         values["n"] = ds.n
         yield {key: ("" if values[key] is None else
@@ -212,7 +239,7 @@ def run_grid(scenarios, reps: int, out_path, master_seed=MASTER_SEED, arms=ARMS,
     definitions behind each id and master seed unchanged when resuming (19).
     CSVs predating the safety_order column are rejected by the resume header check.
     """
-    if reps < 0 or len(set(arms)) != len(arms) or any(arm not in ARMS for arm in arms):
+    if reps < 0 or len(set(arms)) != len(arms) or any(arm not in ALL_ARMS for arm in arms):
         raise ValueError("reps must be nonnegative and arms must be a unique subset")
     path = Path(out_path)
     seen = set()
@@ -255,7 +282,7 @@ def main(argv=None) -> None:
     parser.add_argument("--scenario")
     args = parser.parse_args(argv)
     arms = tuple(arm.strip() for arm in args.arms.split(","))
-    if args.reps < 1 or len(set(arms)) != len(arms) or any(arm not in ARMS for arm in arms):
+    if args.reps < 1 or len(set(arms)) != len(arms) or any(arm not in ALL_ARMS for arm in arms):
         parser.error("reps must be >= 1 and arms must be a unique comma-separated subset")
     scenarios = build_grid(args.grid)
     if args.scenario:
