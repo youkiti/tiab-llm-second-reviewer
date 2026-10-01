@@ -30,7 +30,7 @@ Exclude studies that do not meet the criteria or are clearly irrelevant.
 - モデル：`jev-1.13.0`（エイリアス `jev-latest`・`jev-preview` は使わない）
 - 要求：`state` に `title` と `abstract`、`questions` に次の 1 問だけを置く。種類は `noul`、`instructions.screening_prompt` に指示文、`instructions.question` に次の文
   > Based on `screening_prompt`, should this record be included at the title/abstract screening stage?
-- 出力値：応答の `answers.include.noul`（有限の数値であること。0 未満は 0、1 超は 1 に丸める）。応答の `model` を記録する
+- 出力値：応答の `answers.include.noul`。有限の数値で 0 以上 1 以下であること。そうでない応答は無効とし、下の 3 と同じ再試行の規則による（範囲外の値を 0 や 1 に丸めて使わない。開発段階の試算に用いた実装は範囲外の値を丸めていた）。応答の `model` を記録する
 - temperature・seed は API の仕様に指定項目が無いため指定しない
 
 ## 3. オープンウェイトの LLM（構成 8）
@@ -52,7 +52,7 @@ Exclude studies that do not meet the criteria or are clearly irrelevant.
   4. その位置の上位 10 候補（`top_logprobs`）について、include 側の候補の確率（対数確率の指数）の和を $P_{inc}$、exclude 側の候補の和を $P_{exc}$ とする。上位 10 候補に現れない候補は 0 と数える
   5. $P_{inc} + P_{exc} \geq 0.5$ であること（そうでなければ「読み取れない」）
   6. 出力値 $= P_{inc} / (P_{inc} + P_{exc})$。これは temperature を適用する前の、モデルが返した対数確率から求めた値である
-- 「読み取れない」応答と通信の失敗は再試行する（合計 5 回まで、指数バックオフ。「読み取れない」は 2 回で打ち切る）。それでも出力値を得られない文献は、出力値なしとして PROTOCOL.md 18 章により人手確認対象（Include 相当）とする。再試行は LLM 反復（8.1 の実行設定 4）として数えない
+- 再試行は PROTOCOL.md 18 章による：通信の失敗・API エラーは同一入力で最大 3 回再試行（指数バックオフ）、「読み取れない」応答（18 章の形式逸脱に当たる）は 1 回再試行。それでも出力値を得られない文献は、出力値なしとして人手確認対象（Include 相当）とする。再試行は LLM 反復（8.1 の実行設定 4）として数えない。開発段階の試算に用いた実装は合計 5 回まで試行していた（Qwen3.8 27B は全件 1 回、DeepSeek V4.1 Flash は 14,941 件中 23 件が 2 回以上）
 
 ## 4. 判定
 
