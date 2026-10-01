@@ -47,6 +47,13 @@ def test_default_golden(scenario, expected):
         "adaptive_srs", "adaptive_oracle", "low_priority_fixed", "llm_spot_fixed")
     keys = ("r", "tp", "unique_human", "n_tests", "stopped_by_test", "exhausted")
     assert tuple(tuple(row[k] for k in keys) for row in rows[:8]) == expected
+    hybrid = {
+        "smoke_p0.01": (20, 20, 339, 1, 1, 0, "hybrid_llm"),
+        "smoke_p0.10": (200, 200, 1236, 2, 1, 0, "hybrid_guaranteed"),
+        "smoke_p0.30": (600, 594, 1263, 2, 1, 0, "hybrid_guaranteed"),
+    }
+    assert rows[8]["arm"] == "hybrid_fixed"
+    assert tuple(rows[8][k] for k in (*keys, "procedure")) == hybrid[scenario.scenario_id]
 
 
 @pytest.mark.parametrize("target", [TARGET_RECALL, Fraction(9, 10)])

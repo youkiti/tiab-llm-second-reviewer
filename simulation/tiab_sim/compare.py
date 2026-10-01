@@ -59,6 +59,15 @@ SUMMARY_COLUMNS = (
     "mean_floor", "mean_excess", "mean_sensitivity", "stop_rate", "exhausted_rate",
     "guaranteed_rate",
 )
+CRITERIA_COLUMNS = ("pi95", "pi95_lcl", "pi90", "pi90_lcl",
+                    "pooled_sensitivity", "pooled_lcl")
+PAIR_COLUMNS = (
+    "config", "arm", "stratum", "reviews", "mean_workload", "ref_workload",
+    "diff_workload", "diff_workload_lo", "diff_workload_hi",
+    "records_saved", "records_saved_lo", "records_saved_hi",
+    "mean_sensitivity", "ref_sensitivity", "diff_sensitivity",
+    "diff_sensitivity_lo", "diff_sensitivity_hi", *CRITERIA_COLUMNS, "miss_rate90",
+)
 
 
 def _read_csv(path):
@@ -208,16 +217,11 @@ def _stratum(r):
     return STRATA[1 + sum(r >= boundary for boundary in (19, 50, 100, 200))]
 
 
-def summarize_rows(rows):
-    """Summarize paired review outcomes (PROTOCOL.md 12.1, 15.5).
-
-    Criteria (b) and (c) are reference criteria, not the protocol's criterion:
-    PROTOCOL.md 12.1's primary criterion is not the lower limit of a pooled
-    sensitivity. The bootstrap resamples whole reviews, not individual records.
-    """
+def _paired_groups(rows):
+    """Deduplicate and validate paired review inputs (PROTOCOL.md 15.5)."""
     unique = {(r["config"], r["scenario_id"], int(r["rep"]), r["arm"]): r for r in rows}
     if not unique:
-        return []
+        return {}, {}, None
     seeds = {int(r["master_seed"]) for r in unique.values()}
     if len(seeds) != 1:
         raise ValueError("summary requires a single master_seed")
@@ -233,8 +237,24 @@ def summarize_rows(rows):
         groups.setdefault((config, arm), {})[key] = row
     if any(set(group) != set(population) for group in groups.values()):
         raise ValueError("summary requires complete paired reviews across configs and arms")
+    return groups, population, seeds.pop()
+
+
+def summarize_rows(rows):
+    """Summarize paired review outcomes (PROTOCOL.md 12.1, 15.5).
+
+    Criteria (b) and (c) are reference criteria, not the protocol's criterion:
+    PROTOCOL.md 12.1's primary criterion is not the lower limit of a pooled
+    sensitivity. The bootstrap resamples whole reviews, not individual records.
+    """
+    return _summarize_groups(*_paired_groups(rows))
+
+
+def _summarize_groups(groups, population, master_seed):
+    if not groups:
+        return []
     rng = np.random.default_rng(np.random.SeedSequence(
-        seeds.pop(), spawn_key=(zlib.crc32(b"compare_bootstrap"),)))
+        master_seed, spawn_key=(zlib.crc32(b"compare_bootstrap"),)))
     summaries = []
     for stratum in STRATA:
         keys = sorted(key for key, (_, r) in population.items()
@@ -273,6 +293,87 @@ def summarize_rows(rows):
                                  for row in group.values()) else "")
             summaries.append(result)
     return summaries
+
+
+def pair_rows(rows, reference="all_human") -> list[dict]:
+    """Paired, estimation-only comparison (PROTOCOL.md 15.5).
+
+    There is no superiority test or p-value. The 95% intervals are two-sided
+    percentile intervals over reviews. With one synthetic run per review the
+    unit is the review; PROTOCOL.md 15.2 uses the review family.
+    """
+    groups, population, master_seed = _paired_groups(rows)
+    if not groups:
+        return []
+    for config, _ in groups:
+        if (config, reference) not in groups:
+            raise ValueError(f"reference arm {reference!r} missing from config {config!r}")
+    summaries = {(row["config"], row["arm"], row["stratum"]): row
+                 for row in _summarize_groups(groups, population, master_seed)}
+    rng = np.random.default_rng(np.random.SeedSequence(
+        master_seed, spawn_key=(zlib.crc32(b"compare_pairs"),)))
+    results = []
+    for stratum in STRATA:
+        keys = sorted(key for key, (_, r) in population.items()
+                      if stratum == "all" or _stratum(r) == stratum)
+        count = len(keys)
+        indices = rng.integers(count, size=(2000, count)) if count else None
+        for (config, arm), group in groups.items():
+            if arm == reference:
+                continue
+            result = dict(config=config, arm=arm, stratum=stratum, reviews=count)
+            if not count:
+                results.append({**result, **dict.fromkeys(PAIR_COLUMNS[4:], "")})
+                continue
+            ref = groups[(config, reference)]
+            summary = summaries[(config, arm, stratum)]
+            ref_summary = summaries[(config, reference, stratum)]
+            result.update({field: summary[field] for field in CRITERIA_COLUMNS})
+            for suffix in ("workload", "sensitivity"):
+                result[f"mean_{suffix}"] = summary[f"mean_{suffix}"]
+                result[f"ref_{suffix}"] = ref_summary[f"mean_{suffix}"]
+            for field, name, sign in (("workload_fraction", "diff_workload", 1),
+                                      ("unique_human", "records_saved", -1),
+                                      ("sensitivity", "diff_sensitivity", 1)):
+                delta = np.array([sign * (float(group[key][field]) - float(ref[key][field]))
+                                  for key in keys])
+                lo, hi = np.percentile(delta[indices].mean(axis=1), [2.5, 97.5])
+                result.update({name: float(delta.mean()), f"{name}_lo": float(lo),
+                               f"{name}_hi": float(hi)})
+            result["miss_rate90"] = float(np.mean([int(group[key]["y90"]) == 0 for key in keys]))
+            results.append(result)
+    return results
+
+
+def _pairs_markdown(rows, summaries, reference):
+    columns = ("arm", "reviews", "mean_workload", "diff_workload [lo, hi]",
+               "records_saved [lo, hi]", "mean_sensitivity", "diff_sensitivity [lo, hi]",
+               "pi95 (lcl)", "pi90", "miss_rate90", "pooled_sensitivity (lcl)")
+
+    def interval(row, name):
+        if name not in row:
+            return ""
+        digits = 1 if name == "records_saved" else 3
+        return (f"{row[name]:.{digits}f} [{row[name + '_lo']:.{digits}f}, "
+                f"{row[name + '_hi']:.{digits}f}]")
+
+    for ref in summaries:
+        if ref["arm"] != reference or ref["stratum"] != "all":
+            continue
+        config = ref["config"]
+        print(f"\n{config}\n")
+        print("| " + " | ".join(columns) + " |")
+        print("| " + " | ".join("---" for _ in columns) + " |")
+        selected = [dict(ref, miss_rate90=1 - ref["pi90"])]
+        selected.extend(row for row in rows if row["config"] == config and row["stratum"] == "all")
+        for row in selected:
+            record = (row["arm"], str(row["reviews"]), f"{row['mean_workload']:.3f}",
+                      interval(row, "diff_workload"), interval(row, "records_saved"),
+                      f"{row['mean_sensitivity']:.3f}", interval(row, "diff_sensitivity"),
+                      f"{row['pi95']:.3f} ({row['pi95_lcl']:.3f})", f"{row['pi90']:.3f}",
+                      f"{row['miss_rate90']:.3f}",
+                      f"{row['pooled_sensitivity']:.3f} ({row['pooled_lcl']:.3f})")
+            print("| " + " | ".join(record) + " |")
 
 
 def _markdown(rows):
@@ -324,6 +425,10 @@ def main(argv=None):
     summary = commands.add_parser("summarize")
     summary.add_argument("out_dir")
     summary.add_argument("--markdown", action="store_true")
+    pairs = commands.add_parser("pairs")
+    pairs.add_argument("out_dir")
+    pairs.add_argument("--reference", default="all_human")
+    pairs.add_argument("--markdown", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "run":
         configs = tuple(name.strip() for name in args.configs.split(","))
@@ -344,14 +449,20 @@ def main(argv=None):
         run_compare(reviews, args.out, configs, arms, master_seed=args.master_seed, progress=progress)
     else:
         out = Path(args.out_dir)
-        rows = summarize_rows(_read_csv(out / "runs.csv"))
-        with (out / "summary.csv").open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=SUMMARY_COLUMNS)
+        source = _read_csv(out / "runs.csv")
+        paired = args.command == "pairs"
+        rows = pair_rows(source, args.reference) if paired else summarize_rows(source)
+        path = out / ("pairs.csv" if paired else "summary.csv")
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=PAIR_COLUMNS if paired else SUMMARY_COLUMNS)
             writer.writeheader()
             writer.writerows(rows)
-        print(f"Wrote {len(rows)} summary rows to {out / 'summary.csv'}", flush=True)
+        print(f"Wrote {len(rows)} {'paired' if paired else 'summary'} rows to {path}", flush=True)
         if args.markdown:
-            _markdown(rows)
+            if paired:
+                _pairs_markdown(rows, summarize_rows(source), args.reference)
+            else:
+                _markdown(rows)
 
 
 if __name__ == "__main__":
