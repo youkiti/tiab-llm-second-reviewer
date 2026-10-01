@@ -98,6 +98,7 @@ def test_run_study_resume(dev_small, tmp_path):
         assert (path / filename).exists()
     rows = read(path / "trials.csv")
     assert len(rows) == 3
+    assert "duplicate_of" in rows[0]
     assert {r["is_pareto"] for r in rows} <= {"0", "1"}
     assert any(r["is_pareto"] == "1" for r in rows)
     saved = json.loads((path / "selected.json").read_text(encoding="utf-8"))
@@ -113,8 +114,62 @@ def test_run_study_resume(dev_small, tmp_path):
     after = read(path / "trials.csv")
     assert len(after) == resumed["n_trials_total"] == 5
     for before, later in zip(rows, after[:3]):
-        assert {k: v for k, v in before.items() if k != "is_pareto"} == {
-            k: v for k, v in later.items() if k != "is_pareto"}
+        assert {k: v for k, v in before.items() if k not in ("is_pareto", "duplicate_of")} == {
+            k: v for k, v in later.items() if k not in ("is_pareto", "duplicate_of")}
+
+
+def test_run_study_continuation(dev_small, tmp_path):
+    optimize.run_study(dev_small, 5, 0.5, tmp_path / "once")
+    optimize.run_study(dev_small, 3, 0.5, tmp_path / "split")
+    optimize.run_study(dev_small, 2, 0.5, tmp_path / "split")
+    once = read(tmp_path / "once" / "trials.csv")
+    split = read(tmp_path / "split" / "trials.csv")
+    columns = ("number", *optimize.SPACE, "mean_workload", "premature_rate")
+    assert [tuple(row[key] for key in columns) for row in once] == [
+        tuple(row[key] for key in columns) for row in split]
+    assert (tmp_path / "split" / "sampler.pkl").exists()
+
+
+def test_run_study_duplicate(dev_small, tmp_path, monkeypatch):
+    path = tmp_path / "duplicate"
+    optimize.run_study(dev_small, 1, 0.5, path)
+    first = read(path / "trials.csv")[0]
+    params = {name: type(choices[0])(first[name])
+              for name, choices in optimize.SPACE.items()}
+    study = optuna.load_study(study_name="v0", storage="sqlite:///" +
+                              (path / "study.db").as_posix())
+    study.enqueue_trial(params)
+    evaluate = optimize.evaluate
+    reps = []
+
+    def track_evaluate(dev, params, rep, master_seed):
+        reps.append(rep)
+        return evaluate(dev, params, rep, master_seed)
+
+    monkeypatch.setattr(optimize, "evaluate", track_evaluate)
+    optimize.run_study(dev_small, 1, 0.5, path)
+    rows = read(path / "trials.csv")
+    assert len(rows) == 2
+    assert rows[0]["duplicate_of"] == ""
+    assert rows[1]["duplicate_of"] == "0"
+    for key in (*optimize.SPACE, "mean_workload", "premature_rate", "pi_hat",
+                "lcl95", "mean_sensitivity", "n_reviews"):
+        assert rows[1][key] == rows[0][key]
+    assert reps == [1, 1]
+
+
+def test_run_study_saves_sampler_on_error(dev_small, tmp_path):
+    def interrupt(study, trial):
+        raise RuntimeError("interrupted after trial")
+
+    path = tmp_path / "interrupted"
+    with pytest.raises(RuntimeError, match="interrupted after trial"):
+        optimize._run_study(dev_small, 2, 0, path, optimize.MASTER_SEED,
+                            "v0", optimize.MASTER_SEED, callbacks=(interrupt,))
+    assert (path / "sampler.pkl").exists()
+    optimize.run_study(dev_small, 1, 0, path, sampler_seed=42)
+    optimize.run_study(dev_small, 2, 0, tmp_path / "once")
+    assert read(path / "trials.csv") == read(tmp_path / "once" / "trials.csv")
 
 
 def test_empty_study_and_no_holdout(dev_small, tmp_path):

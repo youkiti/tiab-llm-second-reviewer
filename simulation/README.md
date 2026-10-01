@@ -119,7 +119,7 @@ PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --ou
 
 探索用レビューは **29 件以上**必要（全件成功でも片側下限は $0.05^{1/n}$ で、$n<29$ では 0.90 を超えられない。`docs/statistical_appendix.md` 2 節）。少ないと全 trial が実行不能になり、CLI が警告を出す。
 
-中断再開：study は `results/optuna/study.db`（sqlite）に保存され、同じ `--out` と `--study-name` で再実行すると `--trials` 件を追加する。journal ファイル保存は Windows の権限（symlink）で失敗するため使わない。再開時は開発集合（k・seed・N の範囲）・holdout・探索空間を変えないこと。
+中断再開：study は `results/optuna/study.db`（sqlite）に、サンプラーの乱数状態は `results/optuna/sampler.pkl` に保存され、同じ `--out` と `--study-name` で再実行すると `--trials` 件を追加する。サンプラーを復元するので、中断して再開した探索は中断なしの探索と同じ trial 列になる（再開時は pickle が `--sampler-seed` より優先）。TPE が同じ組を再提案したときは再評価せず保存済みの値を返し、`trials.csv` の `duplicate_of` にもとの trial 番号を記録する（評価は決定的なので結果は同じ）。journal ファイル保存は Windows の権限（symlink）で失敗するため使わない。再開時は開発集合（k・seed・N の範囲）・holdout・探索空間を変えないこと。
 
 探索空間（v0）：
 

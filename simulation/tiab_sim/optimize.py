@@ -12,6 +12,7 @@ import csv
 import json
 import math
 import os
+import pickle
 import zlib
 from dataclasses import asdict, fields, replace
 from pathlib import Path
@@ -47,7 +48,8 @@ GUARANTEE = 0.90  # PROTOCOL.md 12.1
 # even with zero failures: ceil(ln 0.05 / ln GUARANTEE) = 29 (docs/statistical_appendix.md 2).
 MIN_REVIEWS_FOR_GUARANTEE = math.ceil(math.log(0.05) / math.log(GUARANTEE))
 TRIAL_COLUMNS = ("number", "state", *SPACE, "mean_workload", "premature_rate",
-                 "pi_hat", "lcl95", "mean_sensitivity", "n_reviews", "is_pareto")
+                 "pi_hat", "lcl95", "mean_sensitivity", "n_reviews", "is_pareto",
+                 "duplicate_of")
 
 
 def build_dev_set(k: int, master_seed: int = MASTER_SEED, prior: dict = DEV_PRIOR,
@@ -153,6 +155,11 @@ def run_study(dev, n_trials: int, holdout: float, out_dir, master_seed=MASTER_SE
 
     n_trials adds new trials. Callers must preserve dev, holdout, master_seed,
     and the search space when resuming a study (19).
+    On resume, the pickled sampler takes precedence over sampler_seed. A study
+    interrupted between trials and resumed with its saved sampler yields the
+    same trial sequence as an uninterrupted one.
+    TPE can re-propose a configuration in this small discrete space; evaluation
+    is deterministic (15.5), so completed results are reused to avoid wasted time.
     """
     return _run_study(dev, n_trials, holdout, out_dir, master_seed, study_name,
                       sampler_seed)
@@ -171,18 +178,35 @@ def _run_study(dev, n_trials, holdout, out_dir, master_seed, study_name,
     write_dev_set(dev, out_dir / "dev_set.csv")
     storage = "sqlite:///" + str(out_dir / "study.db").replace(os.sep, "/")
     optuna.logging.set_verbosity(optuna.logging.WARNING)
+    sampler_path = out_dir / "sampler.pkl"
+    if sampler_path.exists():
+        with sampler_path.open("rb") as handle:
+            sampler = pickle.load(handle)
+    else:
+        sampler = optuna.samplers.TPESampler(seed=sampler_seed)
     study = optuna.create_study(
         study_name=study_name, storage=storage, directions=["minimize", "minimize"],
-        sampler=optuna.samplers.TPESampler(seed=sampler_seed), load_if_exists=True)
+        sampler=sampler, load_if_exists=True)
 
     def objective(trial):
         params = suggest_params(trial)
+        for previous in study.trials:
+            if (previous.state == optuna.trial.TrialState.COMPLETE
+                    and {name: previous.params.get(name) for name in SPACE} == params):
+                for name, value in previous.user_attrs.items():
+                    trial.set_user_attr(name, value)
+                trial.set_user_attr("duplicate_of", previous.number)
+                return previous.values
         ev = evaluate(train, params, rep=0, master_seed=master_seed)
         for name in ("pi_hat", "lcl95", "mean_sensitivity", "n_reviews"):
             trial.set_user_attr(name, ev[name])
         return ev["mean_workload"], ev["premature_rate"]
 
-    study.optimize(objective, n_trials=n_trials, callbacks=callbacks)
+    try:
+        study.optimize(objective, n_trials=n_trials, callbacks=callbacks)
+    finally:
+        with sampler_path.open("wb") as handle:
+            pickle.dump(sampler, handle)
     records = [trial_record(t) for t in study.trials]
     pareto_numbers = {t.number for t in study.best_trials}
     for record in records:
@@ -223,9 +247,11 @@ def main(argv=None) -> None:
 
     def progress(study, trial):
         if trial.state == optuna.trial.TrialState.COMPLETE:
+            duplicate = (f" (duplicate of {trial.user_attrs['duplicate_of']})"
+                         if "duplicate_of" in trial.user_attrs else "")
             print(f"trial {trial.number}: mean_workload={trial.values[0]:.6f}, "
                   f"premature_rate={trial.values[1]:.6f}, "
-                  f"lcl95={trial.user_attrs['lcl95']:.6f}", flush=True)
+                  f"lcl95={trial.user_attrs['lcl95']:.6f}{duplicate}", flush=True)
 
     dev = build_dev_set(args.k, args.master_seed,
                         {**DEV_PRIOR, "n": (args.n_min, args.n_max)}, args.draws)
