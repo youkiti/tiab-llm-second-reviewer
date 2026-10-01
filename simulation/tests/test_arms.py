@@ -58,3 +58,34 @@ def test_invalid_arm(arm):
     with pytest.raises(ValueError):
         run_arm(arm, ctx, Oracle(np.zeros(10, dtype=bool)).view(),
                 EstimateParams(), StrategyParams(), np.random.default_rng(7))
+
+
+def test_audit_size_strategy_streams():
+    ds = make_dataset(2000, 0.05, 0.9, 0.9, 0.9, np.random.default_rng(7))
+    ctx = Context(ds.n, ds.llm_positive, ds.score)
+
+    def run(size):
+        view = Oracle(ds.labels).view()
+        result = run_arm("adaptive_stratified", ctx, view,
+                         EstimateParams(n_pos=size, n_neg=50, draws=2000),
+                         StrategyParams(), np.random.default_rng(8))
+        return result, [(tag, ids.tolist()) for tag, ids in view.events]
+
+    small, large = run(50), run(100)
+    assert small == run(50)
+    assert large == run(100)
+    assert any(tag == "stop_test" for tag, ids in small[1])
+    assert any(tag == "stop_test" for tag, ids in large[1])
+    # Different unchecked candidate sets need not yield identical sampled ids.
+    def first_test(events):
+        checked = set()
+        for tag, ids in events:
+            if tag == "stop_test":
+                return checked, ids
+            checked.update(ids)
+    small_checked, small_ids = first_test(small[1])
+    large_checked, large_ids = first_test(large[1])
+    assert small_checked != large_checked
+    common_checked = small_checked | large_checked
+    assert [i for i in small_ids if i not in common_checked] != [
+        i for i in large_ids if i not in common_checked]

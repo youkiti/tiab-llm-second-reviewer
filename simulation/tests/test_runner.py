@@ -3,10 +3,11 @@
 import csv
 from dataclasses import replace
 
+import numpy as np
 import pytest
 
 from tiab_sim.arms import ARMS
-from tiab_sim.runner import BASE, build_grid, main, run_grid
+from tiab_sim.runner import BASE, build_grid, dataset_for, main, run_grid, run_one
 
 
 def read(path):
@@ -45,7 +46,7 @@ def test_csv_resume_and_streams(tmp_path):
     rows = read(path)
     assert len(rows) == 3 * 2 * len(ARMS)
     expected_header = ("scenario_id n p se sp auc n_pos n_neg c1 c2 draws checkpoint_step "
-                       "plateau_steps safety_order master_seed rep arm r true_cat est_lo est_med est_hi "
+                       "plateau_steps safety_order master_seed rep data_rep arm r true_cat est_lo est_med est_hi "
                        "sel_cat sel_single sel_spanned audit_n tp fn sensitivity y unique_human "
                        "workload_fraction n_tests stopped_by_test exhausted elapsed_ms").split()
     assert list(rows[0]) == expected_header
@@ -118,3 +119,12 @@ def test_cli(tmp_path, capsys):
     assert path.exists() and str(path) in capsys.readouterr().out
     main(args)
     assert "Zero rows written" in capsys.readouterr().out
+
+
+def test_pinned_dataset():
+    scenario = build_grid("smoke")[0]
+    pinned = dataset_for(scenario, 1, data_rep=0)
+    assert np.array_equal(pinned.labels, dataset_for(scenario, 0).labels)
+    assert not np.array_equal(pinned.labels, dataset_for(scenario, 1).labels)
+    assert all(r["rep"] == 1 and r["data_rep"] == 0
+               for r in run_one(scenario, 1, data_rep=0))

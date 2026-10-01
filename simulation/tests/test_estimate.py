@@ -96,3 +96,13 @@ def test_audit_rejects_revealed_view(stratified):
                              np.random.default_rng(20260719))
         else:
             whole_set_audit(view, 100, np.random.default_rng(20260719))
+
+
+def test_nested_audit_samples():
+    positive = np.arange(1000) < 500
+    oracle = Oracle(np.arange(1000) % 7 == 0)
+    small = stratified_audit(oracle.view(), positive, 100, 100, np.random.default_rng(5))
+    large = stratified_audit(oracle.view(), positive, 200, 100, np.random.default_rng(5))
+    assert set(small.audited_ids[:100]) <= set(large.audited_ids[:200])
+    assert np.array_equal(small.audited_ids[:100], large.audited_ids[:100])
+    assert np.array_equal(small.audited_ids[100:], large.audited_ids[200:])
