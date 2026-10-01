@@ -61,7 +61,11 @@ def load_scores(path) -> dict[str, ReviewScores]:
 
 def dataset_from_scores(scores: ReviewScores, threshold: float, rng,
                         human: HumanParams = HumanParams()) -> Dataset:
-    """Replay decisions with random ranking ties (PROTOCOL.md 14.1 in spirit)."""
+    """Replay decisions with random ranking ties (PROTOCOL.md 14.1 in spirit).
+
+    The within-class rank transform is randomized within slices so reviewer
+    marginals match HumanParams in classes of any size.
+    """
     if not 0 <= threshold <= 1:
         raise ValueError("threshold must lie in [0, 1]")
     labels = scores.label
@@ -73,7 +77,7 @@ def dataset_from_scores(scores: ReviewScores, threshold: float, rng,
     for mask in (labels, ~labels):
         size = int(mask.sum())
         if size:
-            u_llm[mask] = 1 - (rankdata(score[mask], method="ordinal") - 0.5) / size
+            u_llm[mask] = 1 - (rankdata(score[mask], method="ordinal") - rng.random(size)) / size
     human1, human2 = draw_humans(labels, labels, u_llm, human, rng)
     return Dataset(n, labels, scores.p >= threshold, score, r, labels, r, human1, human2,
                    filter_score=scores.p)
