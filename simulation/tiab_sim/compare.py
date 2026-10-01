@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import scipy
 
-from . import optimize, runner, summarize
+from . import runner, summarize
 from .runner import ARMS, BASE, MASTER_SEED, Scenario
 from .stopping import k0, m_min
 
@@ -62,7 +62,7 @@ def _read_csv(path):
 
 
 def build_realistic_set(k, master_seed=MASTER_SEED, r_multiplier=1,
-                        prior=optimize.DEV_PRIOR, draws=10000) -> list[Scenario]:
+                        prior=runner.DEV_PRIOR, draws=10000) -> list[Scenario]:
     """v0 placeholder review population for PROTOCOL.md 14.2.
 
     R is reconstructed from Cochrane's listed studies and likely undercounts
@@ -171,7 +171,7 @@ def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, r
         invocations = old.pop("invocations", [])
         if old != manifest:
             raise ValueError("existing manifest.json differs from requested experiment")
-    invocations.append(dict(git_revision=optimize._git_revision(), versions=dict(
+    invocations.append(dict(git_revision=runner.git_revision(), versions=dict(
         python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__)))
     manifest["invocations"] = invocations
     out_dir.mkdir(parents=True, exist_ok=True)

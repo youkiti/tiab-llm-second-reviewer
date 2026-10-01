@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import subprocess
 import zlib
 from dataclasses import asdict, dataclass, replace
 from fractions import Fraction
@@ -17,6 +18,20 @@ from .strategies import Context, StrategyParams
 from .synth import Dataset, make_dataset
 
 MASTER_SEED = 20260719  # PROTOCOL.md 19
+
+# PROTOCOL.md 14.2 ranges; log-uniform n/p, otherwise uniform: v0 placeholder prior.
+DEV_PRIOR = {"n": (500, 50000), "p": (0.001, 0.30), "se": (0.80, 0.99),
+             "sp": (0.80, 0.99), "auc": (0.75, 0.95)}
+
+
+def git_revision() -> str:
+    """Commit of this checkout for run manifests (PROTOCOL.md 19, 21)."""
+    try:
+        result = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
+                                text=True, cwd=Path(__file__).resolve().parents[2])
+        return result.stdout.strip() if result.returncode == 0 else "unknown"
+    except Exception:
+        return "unknown"
 
 
 @dataclass(frozen=True)

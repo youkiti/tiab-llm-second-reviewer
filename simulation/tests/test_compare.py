@@ -3,14 +3,17 @@
 import csv
 import hashlib
 import json
+import subprocess
+import sys
 import zlib
 from dataclasses import replace
+from pathlib import Path
 from time import perf_counter
 
 import numpy as np
 import pytest
 
-from tiab_sim import compare, optimize, runner
+from tiab_sim import compare, runner
 from tiab_sim.runner import ARMS, BASE, MASTER_SEED
 from tiab_sim.stopping import m_min
 
@@ -39,7 +42,7 @@ def test_realistic_set(multiplier):
             n = int(rng.choice(ns))
             if r / n <= 0.30:
                 break
-        expected = [float(rng.uniform(*optimize.DEV_PRIOR[key])) for key in ("se", "sp", "auc")]
+        expected = [float(rng.uniform(*runner.DEV_PRIOR[key])) for key in ("se", "sp", "auc")]
         assert (review.se, review.sp, review.auc) == tuple(expected)
         assert review.n == n and review.p == r / n and n in ns
         assert review.scenario_id == f"real_m{multiplier}_{i:04d}"
@@ -169,9 +172,10 @@ def test_cli_end_to_end(tmp_path, capsys):
     assert manifest["master_seed"] == MASTER_SEED and manifest["rep"] == 0
     assert manifest["arms"] == list(ARMS)
     assert manifest["data_sha256"] == {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in compare.DATA_FILES}
-    expected_set = tmp_path / "expected.csv"
-    optimize.write_dev_set(compare.build_realistic_set(2, draws=20), expected_set)
-    assert expected_set.read_bytes() == (tmp_path / "set.csv").read_bytes()
+    frozen = read_csv(tmp_path / "set.csv")
+    assert [(row["scenario_id"], int(row["n"]), float(row["p"]), int(row["draws"]))
+            for row in frozen] == [(review.scenario_id, review.n, review.p, review.draws)
+                                   for review in compare.build_realistic_set(2, draws=20)]
     manifest["invocations"][0]["git_revision"] = "old"
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     compare.main(args)
@@ -195,3 +199,9 @@ def test_cli_refuses_changed_experiment(tmp_path, file):
     with pytest.raises(ValueError, match=file):
         compare.main(args)
     assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_compare_imports_without_optuna():
+    code = "import sys; sys.modules['optuna'] = None; import tiab_sim.compare"
+    subprocess.run([sys.executable, "-c", code], check=True,
+                   cwd=Path(compare.__file__).resolve().parents[1])
