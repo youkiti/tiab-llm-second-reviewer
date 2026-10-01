@@ -58,6 +58,7 @@ class Scenario:
     low_procedure: str = "llm_positive"
     spot_n: int = 100
     rank_shape: str = "binormal"
+    hybrid_cut: int = 50
 
 
 BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05)
@@ -66,10 +67,10 @@ COLUMNS = (
     "scenario_id", "n", "p", "se", "sp", "auc", "n_pos", "n_neg", "c1", "c2",
     "draws", "checkpoint_step", "plateau_steps", "safety_order",
     "stop_rule", "target_recall", "alpha", "trigger", "retest", "low_procedure",
-    "spot_n", "rank_shape", "master_seed", "rep", "data_rep", "arm", "r",
+    "spot_n", "rank_shape", "hybrid_cut", "master_seed", "rep", "data_rep", "arm", "r",
     "true_cat", "est_lo", "est_med", "est_hi", "sel_cat", "sel_single",
     "sel_spanned", "audit_n", "audit_census", "tp", "fn", "sensitivity", "y", "y90", "unique_human",
-    "workload_fraction", "n_tests", "stopped_by_test", "exhausted", "elapsed_ms",
+    "workload_fraction", "procedure", "n_tests", "stopped_by_test", "exhausted", "elapsed_ms",
 )
 
 
@@ -162,7 +163,7 @@ def _iter_run(scenario: Scenario, rep: int,
                            target_recall=Fraction(scenario.target_recall),
                            stop_rule=scenario.stop_rule, trigger=scenario.trigger,
                            retest=scenario.retest, low_procedure=scenario.low_procedure,
-                           spot_n=scenario.spot_n)
+                           spot_n=scenario.spot_n, hybrid_cut=scenario.hybrid_cut)
     for arm in arms:
         rng = np.random.default_rng(children[1 + ARMS.index(arm)])
         view = oracle.view()
@@ -180,7 +181,7 @@ def _iter_run(scenario: Scenario, rep: int,
                       sel_spanned="|".join(map(str, result.sel_spanned or ())),
                       audit_n=result.audit_n, y=int(ev["sensitivity"] >= 0.95),
                       audit_census=result.audit_census, y90=int(ev["sensitivity"] >= 0.90),
-                      n_tests=result.strategy.n_tests,
+                      procedure=result.strategy.name, n_tests=result.strategy.n_tests,
                       stopped_by_test=result.strategy.stopped_by_test,
                       exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
         values["safety_order"] = "|".join(map(str, scenario.safety_order))

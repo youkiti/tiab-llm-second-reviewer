@@ -39,6 +39,7 @@ class StrategyParams:
     retest: str = "redraw"
     low_procedure: str = "llm_positive"
     spot_n: int = 100
+    hybrid_cut: int = 50
 
 
 @dataclass(frozen=True)
@@ -126,6 +127,12 @@ def run_llm_spot(ctx: Context, view: LabelView, params: StrategyParams,
     Item 2 and the role separation in item 1 rule out this stopping basis
     for the protocol's own strategies.
     """
+    found = _reveal_llm_spot(ctx, view, params, rng)
+    return _finish_llm_spot(ctx, view, params, rng, found, "llm_spot")
+
+
+def _reveal_llm_spot(ctx, view, params, rng):
+    """Shared initial checks for a reference rule outside PROTOCOL.md 10.2."""
     _validate_test_params(params)
     if not isinstance(params.spot_n, (int, np.integer)) or params.spot_n < 0:
         raise ValueError("spot_n must be a nonnegative integer")
@@ -133,10 +140,34 @@ def run_llm_spot(ctx: Context, view: LabelView, params: StrategyParams,
                 tag="llm_positive")
     cand = unrevealed_ids(view)
     sample = rng.choice(cand, min(params.spot_n, len(cand)), replace=False)
-    if not view.reveal(sample, tag="spot_check").any():
-        return StrategyResult("llm_spot", 1, True, view.n_revealed == ctx.n)
+    return bool(view.reveal(sample, tag="spot_check").any())
+
+
+def _finish_llm_spot(ctx, view, params, rng, found, name):
+    """Shared LLM stop: a reference rule outside PROTOCOL.md 10.2."""
+    if not found:
+        return StrategyResult(name, 1, True, view.n_revealed == ctx.n)
     result = _run_random_tests(ctx, view, params, rng)
-    return replace(result, name="llm_spot", n_tests=result.n_tests + 1)
+    return replace(result, name=name, n_tests=result.n_tests + 1)
+
+
+def run_hybrid(ctx: Context, view: LabelView, params: StrategyParams,
+               rng: np.random.Generator) -> StrategyResult:
+    """Use guaranteed mode inside PROTOCOL.md 10.2: LLM positives,
+    then prioritisation, then the item 1 test.
+
+    LLM mode is a reference rule outside PROTOCOL.md 10.2 because stopping
+    rests on LLM sensitivity. hybrid_cut is a v0 placeholder with no protocol
+    counterpart: 10.1 assigns strategies by estimated prevalence category.
+    """
+    if (isinstance(params.hybrid_cut, (bool, np.bool_)) or
+            not isinstance(params.hybrid_cut, (int, np.integer)) or params.hybrid_cut < 0):
+        raise ValueError("hybrid_cut must be a nonnegative integer")
+    found = _reveal_llm_spot(ctx, view, params, rng)
+    if view.positives_found >= params.hybrid_cut:
+        result = run_prioritized(ctx, view, params, rng)
+        return replace(result, name="hybrid_guaranteed", n_tests=result.n_tests + 1)
+    return _finish_llm_spot(ctx, view, params, rng, found, "hybrid_llm")
 
 
 def run_prioritized(ctx: Context, view: LabelView, params: StrategyParams,

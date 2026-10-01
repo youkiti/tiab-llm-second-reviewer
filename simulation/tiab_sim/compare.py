@@ -37,6 +37,7 @@ CONFIGS = {
     "relaxed_90_10": dict(checkpoint_step=0.02, trigger="window", retest="cumulative",
                           target_recall="0.90", alpha="0.10"),
     "ranked_window": dict(checkpoint_step=0.02, stop_rule="ranked_window", trigger="every"),
+    **{f"hybrid_cut_{cut}": dict(hybrid_cut=cut) for cut in (19, 50, 100, 200)},
 }
 CONFIG_DESCRIPTIONS = {
     "protocol_v0": "Inside PROTOCOL.md 10.2: v0 plateau timing and redraw tests.",
@@ -46,6 +47,9 @@ CONFIG_DESCRIPTIONS = {
     "relaxed_95_10": "A reference rule outside PROTOCOL.md 10.2: target 0.95, alpha 0.10.",
     "relaxed_90_10": "A reference rule outside PROTOCOL.md 10.2: target 0.90, alpha 0.10.",
     "ranked_window": "A reference rule outside PROTOCOL.md 10.2: ranked-window stopping.",
+    **{f"hybrid_cut_{cut}": f"Hybrid cut {cut}: guaranteed mode inside PROTOCOL.md 10.2 "
+       f"at or above {cut} eligible records found, LLM mode (a reference rule outside "
+       "PROTOCOL.md 10.2) below." for cut in (19, 50, 100, 200)},
 }
 COLUMNS = ("config", *runner.COLUMNS)
 STRATA = ("all", "1-18", "19-49", "50-99", "100-199", ">=200")
@@ -53,6 +57,7 @@ SUMMARY_COLUMNS = (
     "config", "arm", "stratum", "reviews", "pi95", "pi95_lcl", "pi90", "pi90_lcl",
     "pooled_sensitivity", "pooled_lcl", "mean_workload", "weighted_workload",
     "mean_floor", "mean_excess", "mean_sensitivity", "stop_rate", "exhausted_rate",
+    "guaranteed_rate",
 )
 
 
@@ -133,8 +138,17 @@ def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
                 missing = tuple(arm for arm in arms
                                 if (config, review.scenario_id, rep, arm) not in seen)
                 if missing:
-                    rows = runner.run_one(replace(review, **CONFIGS[config]),
-                                          rep, master_seed, missing)
+                    if config.startswith("hybrid_cut_"):
+                        rows = []
+                        for hybrid in (False, True):
+                            subset = tuple(arm for arm in missing if (arm == "hybrid_fixed") == hybrid)
+                            if subset:
+                                scenario = replace(review, **CONFIGS[config]) if hybrid else review
+                                rows.extend(runner.run_one(scenario, rep, master_seed, subset))
+                        rows.sort(key=lambda row: missing.index(row["arm"]))
+                    else:
+                        rows = runner.run_one(replace(review, **CONFIGS[config]),
+                                              rep, master_seed, missing)
                     for row in rows:
                         writer.writerow(dict(config=config, **row))
                         seen.add((config, review.scenario_id, rep, row["arm"]))
@@ -146,8 +160,12 @@ def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
     return written
 
 
-def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, rep=0):
-    """Refuse changed experiments and retain invocation provenance (PROTOCOL.md 19)."""
+def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, rep=0,
+            prior=runner.DEV_PRIOR):
+    """Refuse changed experiments and retain invocation provenance (PROTOCOL.md 19).
+
+    Older manifests without prior are intentionally refused on resume.
+    """
     stream = io.StringIO(newline="")
     writer = csv.DictWriter(stream, fieldnames=[field.name for field in fields(Scenario)])
     writer.writeheader()
@@ -159,6 +177,7 @@ def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, r
     manifest = dict(k=len(reviews), r_multiplier=r_multiplier, master_seed=master_seed,
                     rep=rep, draws=draws, configs={name: dict(overrides=CONFIGS[name],
                     description=CONFIG_DESCRIPTIONS[name]) for name in configs},
+                    prior={key: list(value) for key, value in prior.items()},
                     arms=list(arms), data_sha256={path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                                 for path in DATA_FILES})
     out_dir = Path(out_dir)
@@ -247,7 +266,11 @@ def summarize_rows(rows):
                           mean_floor=float(floor.mean()), mean_excess=float((workload - floor).mean()),
                           mean_sensitivity=float(values("sensitivity").mean()),
                           stop_rate=float(values("stopped_by_test").mean()),
-                          exhausted_rate=float(values("exhausted").mean()))
+                          exhausted_rate=float(values("exhausted").mean()),
+                          guaranteed_rate=float(np.mean([
+                              row.get("procedure") == "hybrid_guaranteed" for row in selected]))
+                          if any(row.get("procedure", "").startswith("hybrid_")
+                                 for row in group.values()) else "")
             summaries.append(result)
     return summaries
 
@@ -260,7 +283,7 @@ def _markdown(rows):
             print("| " + " | ".join(f"{value:.3f}" if isinstance(value, float) else str(value)
                                     for value in record) + " |")
 
-    columns = tuple(key for key in SUMMARY_COLUMNS[:12] if key != "stratum")
+    columns = (*tuple(key for key in SUMMARY_COLUMNS[:12] if key != "stratum"), "guaranteed_rate")
     table(columns, [[row[key] for key in columns] for row in rows if row["stratum"] == "all"])
     lookup = {(r["config"], r["arm"], r["stratum"]): r for r in rows}
     pairs = list(dict.fromkeys((r["config"], r["arm"]) for r in rows))
@@ -276,6 +299,16 @@ def _markdown(rows):
     table(("config", "arm", *[f"{s} (n={n})" for s, n in zip(STRATA[1:], counts)]), records)
 
 
+def _se_range(value):
+    try:
+        lo, hi = map(float, value.split(","))
+        if 0 < lo <= hi <= 1:
+            return lo, hi
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError("se-range must be LO,HI with 0 < LO <= HI <= 1")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -287,6 +320,7 @@ def main(argv=None):
     run.add_argument("--arms", default=",".join(ARMS))
     run.add_argument("--master-seed", type=int, default=MASTER_SEED)
     run.add_argument("--draws", type=int, default=10000)
+    run.add_argument("--se-range", type=_se_range)
     summary = commands.add_parser("summarize")
     summary.add_argument("out_dir")
     summary.add_argument("--markdown", action="store_true")
@@ -295,8 +329,13 @@ def main(argv=None):
         configs = tuple(name.strip() for name in args.configs.split(","))
         arms = tuple(name.strip() for name in args.arms.split(","))
         _validate_names(configs, arms)
-        reviews = build_realistic_set(args.k, args.master_seed, args.r_multiplier, draws=args.draws)
-        _freeze(reviews, args.out, args.r_multiplier, args.master_seed, args.draws, configs, arms)
+        prior = dict(runner.DEV_PRIOR)
+        if args.se_range is not None:
+            prior["se"] = args.se_range
+        reviews = build_realistic_set(args.k, args.master_seed, args.r_multiplier,
+                                      prior=prior, draws=args.draws)
+        _freeze(reviews, args.out, args.r_multiplier, args.master_seed, args.draws, configs, arms,
+                prior=prior)
 
         def progress(config, completed, total):
             if completed % 50 == 0 or completed == total:
