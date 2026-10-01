@@ -205,3 +205,96 @@ def test_compare_imports_without_optuna():
     code = "import sys; sys.modules['optuna'] = None; import tiab_sim.compare"
     subprocess.run([sys.executable, "-c", code], check=True,
                    cwd=Path(compare.__file__).resolve().parents[1])
+
+
+def test_pairs_arithmetic_and_bootstrap():
+    rows = hand_rows()
+    for row in rows:
+        if row["arm"] == "b":
+            row["unique_human"] -= int(row["scenario_id"][1:]) * 2
+            row["workload_fraction"] = row["unique_human"] / row["n"]
+            row["tp"] -= 1
+            row["sensitivity"] = row["tp"] / row["r"]
+            row["y"] = int(row["sensitivity"] >= 0.95)
+            row["y90"] = int(row["sensitivity"] >= 0.90)
+    result = compare.pair_rows(rows, "a")
+    assert result == compare.pair_rows(iter(rows), "a")
+    assert result == compare.pair_rows([dict(rows[0], unique_human=0), *rows], "a")
+    key = lambda row: (row["config"], row["arm"], row["stratum"])
+    shuffled = [rows[i] for i in np.random.default_rng(7).permutation(len(rows))]
+    assert sorted(result, key=key) == sorted(compare.pair_rows(shuffled, "a"), key=key)
+    summaries = {key(row): row for row in compare.summarize_rows(rows)}
+    rng = np.random.default_rng(np.random.SeedSequence(
+        MASTER_SEED, spawn_key=(zlib.crc32(b"compare_pairs"),)))
+    for stratum in compare.STRATA:
+        selected = [r for r in rows if r["config"] == "protocol_v0" and r["arm"] == "a"
+                    and (stratum == "all" or compare._stratum(r["r"]) == stratum)]
+        indices = rng.integers(len(selected), size=(2000, len(selected)))
+        for row in (r for r in result if r["stratum"] == stratum):
+            arm_summary = summaries[key(row)]
+            ref_summary = summaries[(row["config"], "a", stratum)]
+            assert row["reviews"] == len(selected)
+            for field in compare.CRITERIA_COLUMNS:
+                assert row[field] == arm_summary[field]
+            for suffix in ("workload", "sensitivity"):
+                assert row[f"mean_{suffix}"] == arm_summary[f"mean_{suffix}"]
+                assert row[f"ref_{suffix}"] == ref_summary[f"mean_{suffix}"]
+            saved = np.array([int(r["scenario_id"][1:]) * 2 for r in selected])
+            deltas = {"records_saved": saved,
+                      "diff_workload": np.array([(r["unique_human"] - s) / r["n"] -
+                                                 r["workload_fraction"] for r, s in zip(selected, saved)]),
+                      "diff_sensitivity": np.array([(r["tp"] - 1) / r["r"] - r["sensitivity"]
+                                                    for r in selected])}
+            for field, delta in deltas.items():
+                lo, hi = np.percentile(delta[indices].mean(axis=1), [2.5, 97.5])
+                assert row[field] == float(delta.mean())
+                assert (row[field + "_lo"], row[field + "_hi"]) == (lo, hi)
+                assert lo <= row[field] <= hi
+            assert row["miss_rate90"] == np.mean([(r["tp"] - 1) / r["r"] < 0.90 for r in selected])
+
+
+def test_pairs_identical_empty_and_validation():
+    rows = hand_rows()
+    assert compare.pair_rows([]) == []
+    for row in compare.pair_rows(rows, "a"):
+        for field in ("diff_workload", "records_saved", "diff_sensitivity"):
+            assert row[field] == row[field + "_lo"] == row[field + "_hi"] == 0
+    sparse = [r for r in rows if r["scenario_id"] == "s0"]
+    for row in compare.pair_rows(sparse, "a"):
+        if row["stratum"] not in ("all", "1-18"):
+            assert row["reviews"] == 0
+            assert all(row[k] == "" for k in compare.PAIR_COLUMNS[4:])
+    for changed, match in ((rows[:-1], "complete paired"),
+                           ([*rows, dict(rows[0], master_seed=7)], "master_seed"),
+                           ([*rows, dict(rows[0], r=999)], "inconsistent"),
+                           ([*rows, dict(rows[0], rep=1)], "replication"),
+                           ([r for r in rows if (r["config"], r["arm"]) !=
+                            ("ranked_window", "a")], "ranked_window")):
+        with pytest.raises(ValueError, match=match):
+            compare.pair_rows(changed, "a")
+    with pytest.raises(ValueError, match="protocol_v0"):
+        compare.pair_rows(rows)
+
+
+def test_pairs_cli_criteria_and_markdown(tmp_path, capsys):
+    compare.main(["run", "--k", "2", "--draws", "20", "--configs", "protocol_v0,protocol_window",
+                  "--arms", "all_human,llm_only_fixed", "--out", str(tmp_path)])
+    compare.main(["summarize", str(tmp_path)])
+    capsys.readouterr()
+    compare.main(["pairs", str(tmp_path), "--markdown"])
+    pairs = read_csv(tmp_path / "pairs.csv")
+    summaries = {(r["config"], r["arm"], r["stratum"]): r
+                 for r in read_csv(tmp_path / "summary.csv")}
+    assert len(pairs) == 2 * len(compare.STRATA)
+    for row in pairs:
+        summary = summaries[(row["config"], row["arm"], row["stratum"])]
+        assert all(row[field] == summary[field] for field in compare.CRITERIA_COLUMNS)
+    output = capsys.readouterr().out
+    assert output.count("| arm | reviews |") == 2
+    data_lines = [line for line in output.splitlines() if line.startswith(("| all_human |", "| llm_only_fixed |"))]
+    assert [line.split(" | ")[0] for line in data_lines] == ["| all_human", "| llm_only_fixed"] * 2
+    for line in data_lines[::2]:
+        cells = line.split("|")
+        assert all(cells[i].strip() == "" for i in (4, 5, 7))
+    compare.main(["pairs", str(tmp_path), "--reference", "llm_only_fixed"])
+    assert {row["arm"] for row in read_csv(tmp_path / "pairs.csv")} == {"all_human"}

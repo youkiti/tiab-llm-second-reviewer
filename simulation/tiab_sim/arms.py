@@ -11,7 +11,7 @@ from .estimate import (
 from .oracle import LabelView
 from .strategies import (
     Context, StrategyParams, StrategyResult, run_all_human, run_by_category,
-    run_hybrid, run_llm_spot, run_low, run_low_then_prioritized, run_prioritized,
+    run_hybrid, run_llm_only, run_llm_spot, run_low, run_low_then_prioritized, run_prioritized,
 )
 
 
@@ -47,7 +47,7 @@ class ArmResult:
 
 ARMS = ("all_human", "low_fixed", "priority_fixed", "adaptive_stratified",
         "adaptive_srs", "adaptive_oracle", "low_priority_fixed", "llm_spot_fixed",
-        "hybrid_fixed")
+        "hybrid_fixed", "llm_only_fixed")
 
 
 def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
@@ -84,6 +84,8 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
         strategy = run_llm_spot(ctx, view, strat, strategy_rng)
     elif arm == "hybrid_fixed":
         strategy = run_hybrid(ctx, view, strat, strategy_rng)
+    elif arm == "llm_only_fixed":
+        strategy = run_llm_only(ctx, view, strat, strategy_rng)
     elif arm == "adaptive_oracle":
         if true_category is None:
             raise ValueError("adaptive_oracle requires true_category")

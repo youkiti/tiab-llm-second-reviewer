@@ -20,7 +20,7 @@ simulation/
 │   ├── estimate.py    # 層別監査（9.2）・Beta-Binomial モンテカルロ区間（9.2 手順3）・区間によるカテゴリー選択（9.2・10.1）
 │   ├── stopping.py    # 超幾何停止検定（10.2 安全層）：K0・最小標本数 m_min・検定の実行。累積標本の検定と、参考規則の順位付け順検定
 │   ├── strategies.py  # 全件人手／LLM-positive 全件＋安全層（低）／ランキング＋安全層（中・高）。検定の時点・再検定・低カテゴリー手順は選択式
-│   ├── arms.py        # 1 run で比較する 9 アーム（11章の主要・副次比較の v0 版と参考アーム）
+│   ├── arms.py        # 1 run で比較する 10 アーム（11章の主要・副次比較の v0 版と参考アーム）
 │   ├── runner.py      # シナリオグリッド（14.2）・seed（19章）・CSV 逐次追記・再開
 │   ├── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
 │   ├── optimize.py    # Optuna による v0 仮置きパラメータの多目的探索（下記「パラメータ探索」）
@@ -64,6 +64,7 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 | `low_priority_fixed` | LLM-positive 全件→残りをランキング順に確認＋安全層（非適応） | 10.2 の低カテゴリー候補（「優先順位付けは補助」）の v0 版 |
 | `llm_spot_fixed` | LLM-positive 全件→LLM-negative 層から固定件数（既定 100）を抜き取り、適格 0 件なら停止。出たら安全層に移る | **プロトコル外の参考アーム**（停止の根拠が LLM の感度に依存する。10.2 の 1・2 が採らない形） |
 | `hybrid_fixed` | LLM-positive 全件→LLM-negative 層から固定件数を抜き取り→ここまでに見つかった適格数で分岐。`hybrid_cut`（既定 50）以上なら残りをランキング順に確認＋安全層（個別のレビューに保証）。未満なら `llm_spot_fixed` と同じ止め方（保証は集団単位） | 保証する側は 10.2 の範囲内、止める側は**プロトコル外の参考**。境目を適格数で決めるのは v0 の仮置きで、プロトコルに対応する規則はない（10.1 は推定有病割合のカテゴリーで割り当てる） |
+| `llm_only_fixed` | LLM-positive だけを人手確認して停止（抜き取りも検定もしない）。感度は LLM の感度そのものになる | **プロトコル外の参考アーム**。11 章の診断的ベンチマーク「LLM 単独」に、LLM-positive の人手確認を付けた形 |
 
 新しいアームは `ARMS` の末尾に足してある。アームごとの乱数列は並び順で決まるので、既存 6 アームの結果は追加前と一致する（テストで固定値と照合している）。
 
@@ -157,6 +158,7 @@ PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --ou
 cd simulation
 PYTHONUTF8=1 python -m tiab_sim.compare run --k 200 --r-multiplier 1 --out results/compare_m1   # 全構成×全アーム
 PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown                 # R の層別・3 基準
+PYTHONUTF8=1 python -m tiab_sim.compare pairs results/compare_m1 --reference all_human --markdown  # 対照アームとの対応比較（差と 95% 区間）
 ```
 
 **レビュー集合（現実寄り、v0 の仮置き）**：適格数 $R$ を Chan et al. 2025（*Research Synthesis Methods* 16(2):308–322、Mendeley DOI 10.17632/7sgmg89zb6.1、CC BY 4.0。D-21 の開発データ）の経験分布から、総文献数 $N$ を同データで検索を再実行した 22 レビューの候補件数から、独立に抽出する。$R/N$ が 14.2 の上限 30% を超える組は両方引き直す。LLM 感度・特異度・AUC は探索と同じ範囲の一様分布。集計値は `tiab_sim/data/` に同梱している（2026-10-01 に `Cochrane-bench` の `data/chen/processed/` から集計）。
@@ -186,7 +188,15 @@ PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown 
 - 作業量：`mean_workload`（レビュー平均）、`weighted_workload`（文献数で重み付け）、`mean_floor`（理論下限 $(R+m_{\min}(N-R,K_0))/N$：完全な順位付けで適格を全部見つけ、検定が 1 回で通る場合）、`mean_excess`（下限との差）。
 - `guaranteed_rate`：`hybrid_fixed` で保証する側に進んだレビューの割合（ほかのアームは空欄）。
 
-出力：`set.csv`（凍結した集合）、`manifest.json`（k・倍率・seed・事前分布の範囲・構成・アーム・集計ファイルの sha256、実行ごとの git revision と版。`prior` を持たない古い出力先への追記は拒否する）、`runs.csv`（1 行＝構成×レビュー×アーム。逐次追記し、同じ出力先で再実行すると欠けている分だけ足す。集合や構成が違う再実行は拒否する）、`summary.csv`。
+**対照アームとの対応比較（`pairs`）**：15.5 の「同一レビュー・同一条件の対応のある比較、推定重視」に合わせ、構成ごとに各アームを対照アーム（既定 `all_human`）と比べる。優越性の検定や p 値は出さない。出力 `pairs.csv` は構成×アーム×$R$ の層ごとに次を持つ。
+
+- `diff_workload`：作業量割合のレビュー単位の差（アーム−対照）の平均と、レビュー単位 bootstrap（2,000 回）の両側 95% 区間（`_lo`・`_hi`）。
+- `records_saved`：対照より減った人手確認件数の平均と区間。割合だけでなく絶対件数でも読むための列。
+- `diff_sensitivity`：感度の差（アーム−対照）の平均と区間。
+- `pi95`・`pi90`・`pooled_sensitivity`（とその下限）：`summary.csv` と同じ値。`miss_rate90`：感度 90% 未満のレビューの割合。
+
+合成データでは 1 レビュー 1 反復なので、再抽出の単位はレビューである（15.2 の本番解析は review-family 単位）。
+出力：`set.csv`（凍結した集合）、`manifest.json`（k・倍率・seed・事前分布の範囲・構成・アーム・集計ファイルの sha256、実行ごとの git revision と版。`prior` を持たない古い出力先への追記は拒否する）、`runs.csv`（1 行＝構成×レビュー×アーム。逐次追記し、同じ出力先で再実行すると欠けている分だけ足す。集合や構成が違う再実行は拒否する）、`summary.csv`、`pairs.csv`。
 
 ## 今後（v0 の範囲外）
 

@@ -120,6 +120,19 @@ def run_low_then_prioritized(ctx: Context, view: LabelView, params: StrategyPara
     return replace(run_prioritized(ctx, view, params, rng), name="low_then_prioritized")
 
 
+def run_llm_only(ctx: Context, view: LabelView, params: StrategyParams,
+                 rng: np.random.Generator) -> StrategyResult:
+    """A reference rule outside PROTOCOL.md 10.2 with no safety layer.
+
+    Sensitivity equals the LLM's sensitivity. This is the "LLM alone"
+    diagnostic benchmark of PROTOCOL.md 11 with LLM positives checked
+    by a human.
+    """
+    view.reveal(np.flatnonzero(ctx.llm_positive & ~view.revealed_mask),
+                tag="llm_positive")
+    return StrategyResult("llm_only", 0, False, view.n_revealed == ctx.n)
+
+
 def run_llm_spot(ctx: Context, view: LabelView, params: StrategyParams,
                  rng: np.random.Generator) -> StrategyResult:
     """A reference rule outside PROTOCOL.md 10.2 relying on LLM sensitivity.
