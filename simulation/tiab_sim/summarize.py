@@ -60,7 +60,7 @@ def main(argv=None) -> None:
     int_fields = {"n", "n_pos", "n_neg", "draws", "plateau_steps", "master_seed", "rep",
                   "r", "true_cat", "sel_cat", "sel_single", "audit_n", "tp", "fn", "y",
                   "unique_human", "n_tests", "stopped_by_test", "exhausted",
-                  "spot_n", "audit_census", "y90", "hybrid_cut",
+                  "calib_batch", "calib_n", "calib_pos", "spot_n", "audit_census", "y90", "hybrid_cut",
                   "r_final", "tp_final", "y_final", "y90_final", "advanced"}
     with path.open(newline="", encoding="utf-8") as handle:
         rows = [{key: value if key in text_fields or value == "" else

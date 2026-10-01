@@ -12,13 +12,14 @@ from time import perf_counter
 import numpy as np
 
 from .arms import ARMS, EstimateParams, run_arm
+from .calibrated_arms import CALIB_ARMS, run_calibrated_arm
 from .estimate import ALL_HUMAN, HIGH, LOW, MID, category_of
 from .human_arms import HUMAN_ARMS, run_human_arm
 from .oracle import Oracle
 from .strategies import Context, StrategyParams
 from .synth import Dataset, HumanParams, make_dataset
 
-ALL_ARMS = (*ARMS, *HUMAN_ARMS)
+ALL_ARMS = (*ARMS, *HUMAN_ARMS, *CALIB_ARMS)
 
 MASTER_SEED = 20260719  # PROTOCOL.md 19
 
@@ -69,6 +70,7 @@ class Scenario:
     h_sp: float = 0.95
     rho_hl: float = 0.0
     rho_hh: float = 0.0
+    calib_batch: int = 500
 
 
 BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05)
@@ -78,11 +80,13 @@ COLUMNS = (
     "draws", "checkpoint_step", "plateau_steps", "safety_order",
     "stop_rule", "target_recall", "alpha", "trigger", "retest", "low_procedure",
     "spot_n", "rank_shape", "hybrid_cut", "inc_share", "se_final", "h_se", "h_se_ta", "h_sp",
-    "rho_hl", "rho_hh", "master_seed", "rep", "data_rep", "arm", "r",
+    "rho_hl", "rho_hh", "calib_batch", "master_seed", "rep", "data_rep", "arm", "r",
     "true_cat", "est_lo", "est_med", "est_hi", "sel_cat", "sel_single",
     "sel_spanned", "audit_n", "audit_census", "tp", "fn", "sensitivity", "y", "y90",
     "r_final", "tp_final", "sensitivity_final", "y_final", "y90_final", "advanced", "unique_human",
-    "workload_fraction", "procedure", "n_tests", "stopped_by_test", "exhausted", "elapsed_ms",
+    "workload_fraction", "procedure", "n_tests", "stopped_by_test", "exhausted",
+    "calib_n", "calib_pos", "calib_threshold", "filtered_share",
+    "filter_sensitivity_final", "elapsed_ms",
 )
 
 
@@ -190,10 +194,14 @@ def _iter_run(scenario: Scenario, rep: int,
                            stop_rule=scenario.stop_rule, trigger=scenario.trigger,
                            retest=scenario.retest, low_procedure=scenario.low_procedure,
                            spot_n=scenario.spot_n, hybrid_cut=scenario.hybrid_cut)
+    calib_seed = np.random.SeedSequence(master_seed, spawn_key=(
+        scenario_seed, rep, zlib.crc32(b"calibrated_filter")))
     for arm in arms:
         start = perf_counter()
-        if arm in HUMAN_ARMS:
-            ev = run_human_arm(arm, ds)
+        if arm in (*HUMAN_ARMS, *CALIB_ARMS):
+            ev = (run_human_arm(arm, ds) if arm in HUMAN_ARMS else
+                  run_calibrated_arm(arm, ds, np.random.default_rng(calib_seed),
+                                     scenario.calib_batch))
             values = dict(asdict(scenario), master_seed=master_seed, rep=rep, arm=arm,
                           data_rep=rep if data_rep is None else data_rep, **ev,
                           true_cat=true_cat, est_lo="", est_med="", est_hi="",
@@ -220,6 +228,9 @@ def _iter_run(scenario: Scenario, rep: int,
                           procedure=result.strategy.name, n_tests=result.strategy.n_tests,
                           stopped_by_test=result.strategy.stopped_by_test,
                           exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
+        for key in ("calib_n", "calib_pos", "calib_threshold", "filtered_share",
+                    "filter_sensitivity_final"):
+            values.setdefault(key, "")
         values["y_final"] = int(ev["sensitivity_final"] >= 0.95)
         values["y90_final"] = int(ev["sensitivity_final"] >= 0.90)
         values["safety_order"] = "|".join(map(str, scenario.safety_order))
