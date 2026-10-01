@@ -32,7 +32,26 @@ PYTHONUTF8=1 python -m tiab_sim.compare run --k 200 --r-multiplier 1 --out resul
 PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown                 # R の層別・3 基準で集計
 ```
 
+```bash
+cd experiments
+PYTHONUTF8=1 python -m pytest tests -q -p no:cacheprovider
+PYTHONUTF8=1 python -m tiab_exp.adapters.searchbench --bench-root /data/Cochrane-bench --review-list ../docs/searchbench_reviews.csv --chan-dir /data/Cochrane-bench/data/chen/processed --out ../simulation/results/datasets/searchbench
+PYTHONUTF8=1 python -m tiab_exp.adapters.chan_manual --input /data/manual_search.jsonl --out ../simulation/results/datasets/chan_manual
+PYTHONUTF8=1 python -m tiab_exp.subset --dataset ../simulation/results/datasets/searchbench --name comparison30 --k 30
+PYTHONUTF8=1 python -m tiab_exp.probe --dataset ../simulation/results/datasets/searchbench --model qwen3.8-27b --criteria long --subset comparison30 --n 40 --out ../simulation/results/probes/trial1 --env-file /secrets/api-keys.txt --max-cost 1
+PYTHONUTF8=1 python -m tiab_exp.run --dataset ../simulation/results/datasets/searchbench --model jev-1.13.0 --criteria short,long --subset comparison30 --out ../simulation/results/experiments --env-file /secrets/api-keys.txt --max-cost 20 --max-error-retries 4
+PYTHONUTF8=1 python -m tiab_exp.export --run ../simulation/results/experiments/searchbench/jev-1.13.0/direct/long --dataset ../simulation/results/datasets/searchbench --out ../simulation/results/scores/searchbench_jev_long.jsonl.gz
+```
+
 このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。
+
+## experiments/ の編集ルール
+
+- 要求仕様は `docs/probability_output_spec.md` に固定されており、ここでは調整しない。
+- データと出力は git 管理外の `simulation/results/` に置く。
+- API キーは環境変数ファイルから読み、ログに出さない。
+- 要求の失敗を陰性として保存しない。有効な値、読み取り不能、失敗、未送信を区別する。
+- モデル ID を固定し、latest・preview などの別名を使わない。
 
 ## simulation/ の編集ルール
 

@@ -1,0 +1,14 @@
+{
+  "jev-1.13.0": {
+    "backend": "typesafe", "model_id": "jev-1.13.0", "key_env": "TYPE_SAFE_API_KEY", "concurrency": 4,
+    "pricing": {"input_per_million": 0.038, "output_per_million": 0.0, "note": "estimate from the 22-review run (131.8M input tokens, about 5.0 USD); used only when the response reports no cost"}
+  },
+  "qwen3.8-27b": {
+    "backend": "openrouter", "model_id": "qwen/qwen3.8-27b", "key_env": "OPENROUTER_API_KEY", "concurrency": 8,
+    "providers": {"primary": {"name": "CoreWeave", "quantization": "fp8"}, "secondary": null}
+  },
+  "deepseek-v4.1-flash": {
+    "backend": "openrouter", "model_id": "deepseek/deepseek-v4.1-flash", "key_env": "OPENROUTER_API_KEY", "concurrency": 8,
+    "providers": {"primary": {"name": "CoreWeave", "quantization": "fp8"}, "secondary": null}
+  }
+}
