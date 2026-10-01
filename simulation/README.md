@@ -187,6 +187,7 @@ PYTHONUTF8=1 python -m tiab_sim.compare pairs results/compare_m1 --reference all
 | `relaxed_90_05`・`relaxed_95_10`・`relaxed_90_10` | `protocol_window_cum` の目標 recall・水準を緩めたもの | **プロトコル外の参考規則** |
 | `ranked_window` | 追加の無作為標本を取らず、順位付け順に確認した直近分を標本とみなして検定（Callaghan & Müller-Hansen 2020 の原法）。順位付けが無作為より悪くないことが前提 | **プロトコル外の参考規則**（10.2 の 1 は無作為抽出版に統一している） |
 | `hybrid_cut_19`・`_50`・`_100`・`_200` | `hybrid_fixed` の境目（見つかった適格数）だけを替える。ほかのアームは `protocol_v0` と同じ結果になる | 保証する側は 10.2 の範囲内、止める側は**プロトコル外の参考** |
+| `protocol_single`・`protocol_spend` | `protocol_v0` の再検定の規則だけを替える（1 回だけ検定して不成立なら全件確認／j 回目を水準 α／2^j で検定） | 10.2 の範囲内（追加抽出の仮置き） |
 
 `--se-range LO,HI` で LLM 感度の範囲だけを替えた集合を作れる（$N$・$R$ の並びは変わらない）。LLM の感度に頼る手順の成績はこの仮定でほぼ決まるので、`llm_spot_fixed`・`hybrid_fixed` の数値を読むときは必ず範囲を併記する。使った範囲は `manifest.json` の `prior` に残る。
 
@@ -291,6 +292,50 @@ PYTHONUTF8=1 python -m tiab_sim.compare pairs results/replay_jev --reference all
 - **最初の入力**：`titan-sr-jev-replication` の `scores/jev-1.13.0_v1.jsonl.gz`（TypeSafe `jev-1.13.0`。Chan et al. 2025 の再検索 22 レビュー、142,504 レコード、最終組み入れ 768 件）。この 22 レビューは Chen 由来なので開発データである（D-21）。
 - **ラベル**：この入力にはタイトル・抄録段階の判定が無い。人手確認が返す判定と参照基準は、どちらも最終組み入れになる（プロトコル v1.9 の 2 種類のラベルの区別は、このデータでは付けられない）。
 - **未対応**：抄録の無いレコードもそのまま判定対象にしている（18 章の強制人手層は未実装）。1 レビュー 1 反復で、アルゴリズム側の乱数（監査・停止検定の標本）による変動は平均していない。22 レビューでは、全レビュー成功でも π の片側 95% 下限は 0.873 にとどまる（$0.05^{1/22}$）。
+
+## 停止検定を繰り返す手順の誤り（`tiab_sim/stoperror.py`）
+
+PROTOCOL.md 10.2 の 1 は、個々の停止検定を水準 5% で行うが、検定が不成立だった後の再検定を含む手順全体として「誤って止める確率」が 5% 以下に保たれるかは未確認、としている。これを合成データで測る。プロトコル本文は変えていない。
+
+**再検定の規則**（`StrategyParams.retest`。いずれも 10.2 の 1 が開発データで確定するとしている「追加抽出規則」の v0 の候補）：
+
+| `retest` | 内容 |
+|---|---|
+| `redraw`（既定） | 検定が不成立なら確認を続け、次の検定で新しい標本を水準 α で引き直す |
+| `cumulative` | 1 つの無作為順列を延長していく（`stopping.cumulative_test`） |
+| `single` | 検定は 1 回だけ。不成立なら残りを全件確認する |
+| `spend` | j 回目の検定を水準 α／2^j で行う（水準の和が α 未満になる配分） |
+
+`compare` の構成 `protocol_single`・`protocol_spend` でも使える。`ranked_window` では `single`・`spend` は `redraw` と同じ動きになる。
+
+```bash
+cd simulation
+PYTHONUTF8=1 python -m tiab_sim.stoperror --reps 2500 --out results/stoperr     # 約 70 分（1 プロセス）
+PYTHONUTF8=1 python -m tiab_sim.stoperror summarize results/stoperr --markdown
+```
+
+- **グリッド**（v0 の仮置き。14.2 のストレステストの一部）：総文献数 10,000、適格数 R は 20・50・100・300、順位付けの AUC は 0.55・0.75・0.90、LLM 感度は 0.80・0.95、LLM 特異度 0.90 の 24 条件。アームは `priority_fixed` と `low_fixed`。同じ条件・同じ反復では、再検定の規則が違ってもデータセットは同じ。
+- **指標**：`premature_rate`＝検定で停止し、かつスクリーニング判定ラベルに対する感度が 0.95 未満だった run の割合（検定が制御しようとしている量。最終組み入れに対する感度ではない）。`premature_mcse` はそのモンテカルロ標準誤差。`mean_workload_fraction` は作業量。`scope=maximum` の行は、アーム×規則ごとの条件間の最大値。
+- 再開できる（`runs.csv` に 1 run ずつ追記。読むときはキーの最終行を採る）。
+
+**2026-10-01 の結果**（24 条件×4 規則×2,500 反復×2 アーム＝480,000 run、master seed 20260719、コード fa65af3。`results/stoperr-20261001/`）：
+
+| アーム | 規則 | 誤って止める割合の最大（標準誤差） | 最大になった条件 | 24 条件の平均 | 作業量の平均 |
+|---|---|---|---|---:|---:|
+| `low_fixed` | `redraw` | 0.059（0.005） | R=300、AUC 0.90、LLM 感度 0.80 | 0.017 | 0.862 |
+| `low_fixed` | `cumulative` | 0.052（0.004） | R=50、AUC 0.55、LLM 感度 0.80 | 0.020 | 0.811 |
+| `low_fixed` | `single` | 0.019（0.003） | R=300、AUC 0.55、LLM 感度 0.95 | 0.004 | 0.964 |
+| `low_fixed` | `spend` | 0.008（0.002） | R=50、AUC 0.90、LLM 感度 0.95 | 0.003 | 0.934 |
+| `priority_fixed` | `redraw` | 0.014（0.002） | R=50、AUC 0.90、LLM 感度 0.95 | 0.003 | 0.965 |
+| `priority_fixed` | `cumulative` | 0.042（0.004） | R=50、AUC 0.75、LLM 感度 0.80 | 0.012 | 0.937 |
+| `priority_fixed` | `single` | 0.014（0.002） | R=50、AUC 0.90、LLM 感度 0.95 | 0.002 | 0.979 |
+| `priority_fixed` | `spend` | 0.007（0.002） | R=50、AUC 0.90、LLM 感度 0.95 | 0.001 | 0.974 |
+
+- `redraw`（v0 の既定）は、`low_fixed` で R=300・LLM 感度 0.80 の 3 条件で 0.052〜0.059 になった（1 run あたり平均 11 回検定している条件）。標準誤差（約 0.005）を考えると 5% を大きく超えてはいないが、5% 以下に保たれているとは言えない。同じアームのほかの 21 条件は 0.025 以下、`priority_fixed` は全条件で 0.014 以下。
+- `cumulative` は最大 0.052 で、5% 前後の条件がある。
+- `single` と `spend` はどの条件でも 0.02 未満だが、作業量が増える（`low_fixed` の平均で `redraw` 0.862 に対し `spend` 0.934、`single` 0.964）。
+- 限界：合成データの 24 条件だけの結果で、最悪の場合を網羅した保証ではない。チェックポイントの間隔（5%）と plateau のきっかけは v0 の仮置きのまま。優先順位付けは固定の順位。
+
 
 ## 今後（v0 の範囲外）
 
