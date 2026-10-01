@@ -2,7 +2,7 @@
 
 PROTOCOL.md 8.2「確率出力型モデルの扱い」が参照する仕様（v1.12、D-29）。8.3 の構成 7（Jev）と構成 8（Qwen3.8 27B、DeepSeek V4.1 Flash）の、入力・要求・出力値の求め方を固定する。**この仕様は開発データで調整しない。** 変える場合は、新しい決定（D-##）と版の改訂として行う。
 
-作成日：2026-10-01。開発段階の試算（`docs/pre_registration_exploration.md`）で用いたものをそのまま固定した。
+作成日：2026-10-01。開発段階の試算（`docs/pre_registration_exploration.md`）で用いた実装を基礎とし、出力値の範囲外の応答の扱い（2）と再試行の回数（3）は PROTOCOL.md 18 章に合わせて改めた。
 
 ## 1. 入力（3 モデル共通）
 
@@ -60,7 +60,7 @@ Exclude studies that do not meet the criteria or are clearly irrelevant.
 
 ## 5. 試算で用いた実装
 
-リポジトリ管理外（`simulation/results/oss-pilot-20261001/`）。この仕様の 3 は `run_openrouter.py` の実装を文章にしたもの。
+リポジトリ管理外（`simulation/results/oss-pilot-20261001/`）。この仕様の 3 は `run_openrouter.py` の実装を基礎とする（再試行の回数だけが異なる）。
 
 | ファイル | SHA-256 |
 |---|---|
