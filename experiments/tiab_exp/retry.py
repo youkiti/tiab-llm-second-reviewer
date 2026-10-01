@@ -55,7 +55,8 @@ def execute(send, parser, policy, *, method, url, sleep, rng, key="", has_title=
         kind = "error"
         try:
             response = send()
-        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError, TimeoutError, ConnectionError) as exc:
+        except (requests.exceptions.RequestException, TimeoutError, ConnectionError) as exc:
+            # Every transport failure, including a body cut off mid-transfer, is a communication error.
             result.error = type(exc).__name__
         else:
             status = response.status_code

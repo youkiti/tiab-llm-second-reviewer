@@ -112,6 +112,8 @@ def execute(responses, **kwargs):
     (Response(302), "failed", False, 1),
     (requests.Timeout("KEY"), "failed", False, 4),
     (requests.ConnectionError("KEY"), "failed", False, 4),
+    (requests.exceptions.ChunkedEncodingError("KEY"), "failed", False, 4),
+    (requests.exceptions.ContentDecodingError("KEY"), "failed", False, 4),
 ])
 def test_classification(response, status, fatal, attempts):
     result, calls, _ = execute([response], key="KEY")
