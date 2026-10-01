@@ -5,10 +5,10 @@
   },
   "qwen3.8-27b": {
     "backend": "openrouter", "model_id": "qwen/qwen3.8-27b", "key_env": "OPENROUTER_API_KEY", "concurrency": 8,
-    "providers": {"primary": {"name": "CoreWeave", "quantization": "fp8"}, "secondary": null}
+    "providers": {"primary": {"name": "Parasail", "quantization": "fp8"}, "secondary": {"name": "CoreWeave", "quantization": "fp8"}}
   },
   "deepseek-v4.1-flash": {
     "backend": "openrouter", "model_id": "deepseek/deepseek-v4.1-flash", "key_env": "OPENROUTER_API_KEY", "concurrency": 8,
-    "providers": {"primary": {"name": "CoreWeave", "quantization": "fp8"}, "secondary": null}
+    "providers": {"primary": {"name": "CoreWeave", "quantization": "fp8"}, "secondary": {"name": "NextBit", "quantization": "fp8"}}
   }
 }

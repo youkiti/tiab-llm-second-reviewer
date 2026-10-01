@@ -49,7 +49,8 @@ def test_requests():
     assert url == backends.ENDPOINTS["typesafe"] and headers == {"Authorization": "Bearer KEY"}
     assert body == {"model": "jev-1.13.0", "state": {"title": "T", "abstract": "(no abstract)"},
                     "questions": {"include": {"type": "noul", "instructions": {"screening_prompt": "I", "question": prompt.QUESTION}}}}
-    _, _, body = backends.build_request(registry["qwen3.8-27b"], record, "I", "KEY")
+    config = dict(registry["qwen3.8-27b"], providers={"primary": {"name": "CoreWeave", "quantization": "fp8"}})
+    _, _, body = backends.build_request(config, record, "I", "KEY")
     assert body == {"model": "qwen/qwen3.8-27b", "messages": [{"role": "system", "content": "I"},
                     {"role": "user", "content": prompt.USER.format(title="T", abstract="(no abstract)")}],
                     "temperature": 0, "max_tokens": 16, "logprobs": True, "top_logprobs": 10,
