@@ -20,7 +20,7 @@ simulation/
 │   ├── estimate.py    # 層別監査（9.2）・Beta-Binomial モンテカルロ区間（9.2 手順3）・区間によるカテゴリー選択（9.2・10.1）
 │   ├── stopping.py    # 超幾何停止検定（10.2 安全層）：K0・最小標本数 m_min・検定の実行。累積標本の検定と、参考規則の順位付け順検定
 │   ├── strategies.py  # 全件人手／LLM-positive 全件＋安全層（低）／ランキング＋安全層（中・高）。検定の時点・再検定・低カテゴリー手順は選択式
-│   ├── arms.py        # 1 run で比較する 8 アーム（11章の主要・副次比較の v0 版と参考アーム）
+│   ├── arms.py        # 1 run で比較する 9 アーム（11章の主要・副次比較の v0 版と参考アーム）
 │   ├── runner.py      # シナリオグリッド（14.2）・seed（19章）・CSV 逐次追記・再開
 │   ├── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
 │   ├── optimize.py    # Optuna による v0 仮置きパラメータの多目的探索（下記「パラメータ探索」）
@@ -63,6 +63,7 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 | `adaptive_oracle` | 真の有病割合カテゴリーを与えた適応型 | 副次「oracle 適応型戦略」 |
 | `low_priority_fixed` | LLM-positive 全件→残りをランキング順に確認＋安全層（非適応） | 10.2 の低カテゴリー候補（「優先順位付けは補助」）の v0 版 |
 | `llm_spot_fixed` | LLM-positive 全件→LLM-negative 層から固定件数（既定 100）を抜き取り、適格 0 件なら停止。出たら安全層に移る | **プロトコル外の参考アーム**（停止の根拠が LLM の感度に依存する。10.2 の 1・2 が採らない形） |
+| `hybrid_fixed` | LLM-positive 全件→LLM-negative 層から固定件数を抜き取り→ここまでに見つかった適格数で分岐。`hybrid_cut`（既定 50）以上なら残りをランキング順に確認＋安全層（個別のレビューに保証）。未満なら `llm_spot_fixed` と同じ止め方（保証は集団単位） | 保証する側は 10.2 の範囲内、止める側は**プロトコル外の参考**。境目を適格数で決めるのは v0 の仮置きで、プロトコルに対応する規則はない（10.1 は推定有病割合のカテゴリーで割り当てる） |
 
 新しいアームは `ARMS` の末尾に足してある。アームごとの乱数列は並び順で決まるので、既存 6 アームの結果は追加前と一致する（テストで固定値と照合している）。
 
@@ -90,11 +91,12 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 
 ## 出力列（`results/runs.csv`）
 
-`scenario_id, n, p, se, sp, auc, n_pos, n_neg, c1, c2, draws, checkpoint_step, plateau_steps, safety_order, stop_rule, target_recall, alpha, trigger, retest, low_procedure, spot_n, rank_shape, master_seed, rep, data_rep, arm, r, true_cat, est_lo, est_med, est_hi, sel_cat, sel_single, sel_spanned, audit_n, audit_census, tp, fn, sensitivity, y, y90, unique_human, workload_fraction, n_tests, stopped_by_test, exhausted, elapsed_ms`
+`scenario_id, n, p, se, sp, auc, n_pos, n_neg, c1, c2, draws, checkpoint_step, plateau_steps, safety_order, stop_rule, target_recall, alpha, trigger, retest, low_procedure, spot_n, rank_shape, hybrid_cut, master_seed, rep, data_rep, arm, r, true_cat, est_lo, est_med, est_hi, sel_cat, sel_single, sel_spanned, audit_n, audit_census, tp, fn, sensitivity, y, y90, unique_human, workload_fraction, procedure, n_tests, stopped_by_test, exhausted, elapsed_ms`
 
 - `true_cat`／`sel_cat`：0＝低、1＝中、2＝高、3＝全件人手（fallback）。非適応アームは空。`sel_spanned` は区間が跨いだカテゴリー（`0|1` のように `|` 区切り）。
 - `y`：感度 ≥ 0.95 なら 1（12.1）。`y90`：感度 ≥ 0.90 なら 1（参考）。どちらも評価の定義で、停止規則が使う `target_recall` には依存しない。`workload_fraction`：ユニーク人手確認数／$N$（監査・停止検定標本を含む。12.3）。
 - `audit_census`：監査が悉皆になった層の数（層別監査で 0〜2）。監査が LLM-positive 層の全件確認になっていないかを見るための列。
+- `procedure`：その run が実際に通った手順の名前（`low`・`prioritized`・`llm_spot` など）。`hybrid_fixed` では `hybrid_guaranteed`（保証する側）か `hybrid_llm`（止める側）。
 - 列を追加したので、追加前に書いた `runs.csv` への追記は見出しの不一致で拒否される。新しい出力先で実行する。
 
 `summarize.py` はシナリオ×アームごとに `pi_hat`（$Y$ の平均）、`lcl95`（片側95% Clopper–Pearson 下限。`scripts/sample_size_power.py` と同じ式）、`premature_rate`、感度と作業量の平均・中央値、`stop_rate`・`exhausted_rate`、適応型アームでは `cat_agree_rate`・`danger_rate`（真より効率側のカテゴリーを選んだ割合）・`fallback_rate`・`single_rate`（9.3 の戦略選択3指標に対応）を出す。
@@ -172,6 +174,9 @@ PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown 
 | `protocol_window_cum` | 上に加え、累積標本で検定 | 10.2 の範囲内（追加抽出の仮置き） |
 | `relaxed_90_05`・`relaxed_95_10`・`relaxed_90_10` | `protocol_window_cum` の目標 recall・水準を緩めたもの | **プロトコル外の参考規則** |
 | `ranked_window` | 追加の無作為標本を取らず、順位付け順に確認した直近分を標本とみなして検定（Callaghan & Müller-Hansen 2020 の原法）。順位付けが無作為より悪くないことが前提 | **プロトコル外の参考規則**（10.2 の 1 は無作為抽出版に統一している） |
+| `hybrid_cut_19`・`_50`・`_100`・`_200` | `hybrid_fixed` の境目（見つかった適格数）だけを替える。ほかのアームは `protocol_v0` と同じ結果になる | 保証する側は 10.2 の範囲内、止める側は**プロトコル外の参考** |
+
+`--se-range LO,HI` で LLM 感度の範囲だけを替えた集合を作れる（$N$・$R$ の並びは変わらない）。LLM の感度に頼る手順の成績はこの仮定でほぼ決まるので、`llm_spot_fixed`・`hybrid_fixed` の数値を読むときは必ず範囲を併記する。使った範囲は `manifest.json` の `prior` に残る。
 
 **採点**：`summarize` は構成×アーム×$R$ の層（全体、1–18、19–49、50–99、100–199、200 以上）ごとに次を出す。
 
@@ -179,8 +184,9 @@ PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown 
 - (b) `pooled_sensitivity`・`pooled_lcl`：全レビューを束ねた感度（$\sum TP/\sum R$）と、レビュー単位 bootstrap（2,000 回）の 5 パーセンタイル。参考。12.1 は主要基準が束ねた感度の下限ではないと明記している。
 - (c) `pi90`・`pi90_lcl`：$I(Se\ge0.90)$ の割合と下限。参考。
 - 作業量：`mean_workload`（レビュー平均）、`weighted_workload`（文献数で重み付け）、`mean_floor`（理論下限 $(R+m_{\min}(N-R,K_0))/N$：完全な順位付けで適格を全部見つけ、検定が 1 回で通る場合）、`mean_excess`（下限との差）。
+- `guaranteed_rate`：`hybrid_fixed` で保証する側に進んだレビューの割合（ほかのアームは空欄）。
 
-出力：`set.csv`（凍結した集合）、`manifest.json`（k・倍率・seed・構成・アーム・集計ファイルの sha256、実行ごとの git revision と版）、`runs.csv`（1 行＝構成×レビュー×アーム。逐次追記し、同じ出力先で再実行すると欠けている分だけ足す。集合や構成が違う再実行は拒否する）、`summary.csv`。
+出力：`set.csv`（凍結した集合）、`manifest.json`（k・倍率・seed・事前分布の範囲・構成・アーム・集計ファイルの sha256、実行ごとの git revision と版。`prior` を持たない古い出力先への追記は拒否する）、`runs.csv`（1 行＝構成×レビュー×アーム。逐次追記し、同じ出力先で再実行すると欠けている分だけ足す。集合や構成が違う再実行は拒否する）、`summary.csv`。
 
 ## 今後（v0 の範囲外）
 

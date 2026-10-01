@@ -26,24 +26,27 @@ from tiab_sim.synth import make_dataset
 GOLDEN = (
     ((20, 20, 2000, 0, 0, 1), (20, 20, 1606, 1, 1, 0),
      (20, 20, 2000, 1, 0, 1), (20, 19, 1665, 1, 1, 0),
-     (20, 20, 1646, 1, 1, 0), (20, 20, 2000, 1, 0, 1)),
+     (20, 20, 1646, 1, 1, 0), (20, 20, 2000, 1, 0, 1),
+     (20, 20, 1629, 1, 1, 0), (20, 20, 339, 1, 1, 0)),
     ((200, 200, 2000, 0, 0, 1), (200, 199, 1459, 4, 1, 0),
      (200, 198, 1390, 1, 1, 0), (200, 199, 1542, 1, 1, 0),
-     (200, 200, 1727, 2, 1, 0), (200, 198, 1390, 1, 1, 0)),
+     (200, 200, 1727, 2, 1, 0), (200, 198, 1390, 1, 1, 0),
+     (200, 200, 1160, 1, 1, 0), (200, 194, 855, 2, 1, 0)),
     ((600, 600, 2000, 0, 0, 1), (600, 597, 1616, 13, 1, 0),
      (600, 600, 2000, 0, 0, 1), (600, 600, 2000, 0, 0, 1),
-     (600, 600, 2000, 0, 0, 1), (600, 600, 2000, 0, 0, 1)),
+     (600, 600, 2000, 0, 0, 1), (600, 600, 2000, 0, 0, 1),
+     (600, 597, 1628, 1, 1, 0), (600, 590, 1485, 10, 1, 0)),
 )
 
 
 @pytest.mark.parametrize("scenario,expected", zip(build_grid("smoke"), GOLDEN))
 def test_default_golden(scenario, expected):
     rows = run_one(scenario, 0)
-    assert tuple(row["arm"] for row in rows[:6]) == (
+    assert tuple(row["arm"] for row in rows[:8]) == (
         "all_human", "low_fixed", "priority_fixed", "adaptive_stratified",
-        "adaptive_srs", "adaptive_oracle")
+        "adaptive_srs", "adaptive_oracle", "low_priority_fixed", "llm_spot_fixed")
     keys = ("r", "tp", "unique_human", "n_tests", "stopped_by_test", "exhausted")
-    assert tuple(tuple(row[k] for k in keys) for row in rows[:6]) == expected
+    assert tuple(tuple(row[k] for k in keys) for row in rows[:8]) == expected
 
 
 @pytest.mark.parametrize("target", [TARGET_RECALL, Fraction(9, 10)])

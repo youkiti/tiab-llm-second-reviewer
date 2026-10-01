@@ -56,11 +56,11 @@ def main(argv=None) -> None:
     path = Path(args.runs_csv)
     out = Path(args.out) if args.out else path.with_name("summary.csv")
     text_fields = {"scenario_id", "arm", "sel_spanned", "safety_order", "stop_rule",
-                   "trigger", "retest", "low_procedure", "rank_shape", "target_recall", "alpha"}
+                   "trigger", "retest", "low_procedure", "rank_shape", "target_recall", "alpha", "procedure"}
     int_fields = {"n", "n_pos", "n_neg", "draws", "plateau_steps", "master_seed", "rep",
                   "r", "true_cat", "sel_cat", "sel_single", "audit_n", "tp", "fn", "y",
                   "unique_human", "n_tests", "stopped_by_test", "exhausted",
-                  "spot_n", "audit_census", "y90"}
+                  "spot_n", "audit_census", "y90", "hybrid_cut"}
     with path.open(newline="", encoding="utf-8") as handle:
         rows = [{key: value if key in text_fields or value == "" else
                  int(value) if key in int_fields else float(value)
