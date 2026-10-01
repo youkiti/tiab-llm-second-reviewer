@@ -2,7 +2,7 @@
 
 PROTOCOL.md 8.2「確率出力型モデルの扱い」が参照する仕様（v1.12、D-29）。8.3 の構成 7（Jev）と構成 8（Qwen3.8 27B、DeepSeek V4.1 Flash）の、入力・要求・出力値の求め方を固定する。**この仕様は開発データで調整しない。** 変える場合は、新しい決定（D-##）と版の改訂として行う。
 
-作成日：2026-10-01。開発段階の試算（`docs/pre_registration_exploration.md`）で用いた実装を基礎とし、出力値の範囲外の応答の扱い（2）と再試行の回数（3）は PROTOCOL.md 18 章に合わせて改めた。
+作成日：2026-10-01。開発段階の試算（`docs/pre_registration_exploration.md`）で用いた実装を基礎とし、出力値の範囲外の応答の扱い（2）と再試行の回数（3）は PROTOCOL.md 18 章に合わせて改めた。v1.13（D-30）で、指示文に「情報が足りないことだけを理由に除外しない」旨の 1 文を加えた（1 の `Do not exclude a record only because ...` の文。研究責任者の指示による、システマティックレビューの原則に基づく変更で、モデルの結果を見て調整したものではない）。
 
 ## 1. 入力（3 モデル共通）
 
@@ -12,6 +12,7 @@ PROTOCOL.md 8.2「確率出力型モデルの扱い」が参照する仕様（v1
 You are a screener for a systematic review.
 Sensitivity is paramount in systematic reviews to avoid missing relevant studies.
 If you are unsure or if the full text is required to make a definitive decision, you MUST include the study.
+Do not exclude a record only because information is missing (for example, no abstract, or outcomes not reported). Exclude only when the available text shows that the study does not meet the criteria.
 
 ## Inclusion Criteria
 {{CRITERIA}}
@@ -22,7 +23,7 @@ Exclude studies that do not meet the criteria or are clearly irrelevant.
 
 文献ごとにタイトルと抄録を、切り詰めずに与える。抄録が無い文献は、抄録の位置に `(no abstract)` と入れて送る。ただし抄録の無い文献は、出力値にかかわらず PROTOCOL.md 18 章の人手確認対象（Include 相当）であり、**出力値によって除外されることはない**（タイトルも無い文献は送らない）。
 
-開発段階の試算では、`{{CRITERIA}}` に Chan et al. 2025 のデータセットの `selection_criteria` をそのまま入れた。
+開発段階の試算（22 レビュー）では、`{{CRITERIA}}` に Chan et al. 2025 のデータセットの `selection_criteria`（Cochrane レビューの抄録の Selection criteria の欄）をそのまま入れた。この試算の指示文には、v1.13 で加えた 1 文は入っていない。
 
 ## 2. Jev（構成 7）
 

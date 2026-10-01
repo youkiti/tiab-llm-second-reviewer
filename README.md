@@ -15,7 +15,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 ```
 .
 ├── README.md                        # 本ファイル
-├── PROTOCOL.md                      # 研究プロトコル（本体。現行版は v1.12。改訂履歴は CHANGELOG.md）
+├── PROTOCOL.md                      # 研究プロトコル（本体。現行版は v1.13。改訂履歴は CHANGELOG.md）
 ├── DECISIONS.md                     # 設計上の決定事項ログ（根拠つき）
 ├── TBD.md                           # 未確定事項の一覧（ID・優先度つき）
 ├── CHANGELOG.md                     # プロトコル改訂履歴
@@ -23,6 +23,8 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 │   ├── statistical_appendix.md      # サンプルサイズ・検出力の導出（再現コードつき）
 │   ├── data_submission_guide.md     # 協力者向けデータ提出ガイド
 │   ├── pre_registration_exploration.md  # 初回登録前に実施した探索の記録（21章が参照。登録文書に添付）
+│   ├── experiment_plan_searchbench.md   # 検索式ベースのデータ（191レビュー）による登録前の実験の計画（D-30）
+│   ├── searchbench_reviews.csv      # 同、対象191レビューの一覧
 │   ├── cdsr_label_reconstruction_sop.md  # CDSRラベル再構成SOP（v0.1、パイロット後に固定）
 │   └── figures/
 │       └── study_flowchart.png/.svg # PROTOCOL.md冒頭の図1（研究の流れ、再現コードつき）
@@ -40,11 +42,11 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 
 策定過程の未確定事項（TBD-01〜37）は全て処理済みで、[TBD.md](TBD.md) が処理記録（どのD-##で・どう解決したか）を保持している。本文に未解決の `[TBD-##]` マーカーは残っていない。データ収集に依存する項目（最終データセット数・分割の実行等）は、確定のための手順・基準が本文に事前規定されている。
 
-確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md)（D-01〜D-29）に記録している。決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱う。
+確定済みの設計判断（なぜそう決めたか）は [DECISIONS.md](DECISIONS.md)（D-01〜D-30）に記録している。決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱う。
 
 ## 現在のステータス（2026-10-01時点。各項目の日付は記載時点）
 
-- **プロトコル v1.12（登録版。2026-10-01）**：v1.3以降の変更は [CHANGELOG.md](CHANGELOG.md) を参照。以下は v1.2 時点（2026-07-22）の記載：全37 TBDの処理方針が確定（うちTBD-01＝研究者情報のみOSF登録直前の記入待ち）。v1.1で対象をタイトル・抄録スクリーニングのみに限定（D-20）。v1.2でChan et al. 2025データセットを開発データの追加供給源として採用（D-21、外部検証には不使用）。決定過程は drafts/（決定案・codexレビュー・選択結果）に監査証跡として保存
+- **プロトコル v1.13（登録版。2026-10-01）**：v1.3以降の変更は [CHANGELOG.md](CHANGELOG.md) を参照。以下は v1.2 時点（2026-07-22）の記載：全37 TBDの処理方針が確定（うちTBD-01＝研究者情報のみOSF登録直前の記入待ち）。v1.1で対象をタイトル・抄録スクリーニングのみに限定（D-20）。v1.2でChan et al. 2025データセットを開発データの追加供給源として採用（D-21、外部検証には不使用）。決定過程は drafts/（決定案・codexレビュー・選択結果）に監査証跡として保存
 - データセット確保状況：DTAレビュー13件（自前）、CDSRレビュー69件（CC-BY、独立性確認済み）、協力者提供分 約50件（収集中）、Chan et al. 2025データセット8,630件（開発データ限定、Cochrane-bench経由）。追加収集も継続中
 - 次のマイルストーン：①研究者情報の記入→OSF Registries初回登録（PROTOCOL.md 21章）、②データ提供合意文書・DMP・適格性/重複判定SOPの作成（TBD.mdの作成待ち文書）→ 協力者への依頼発出（[docs/data_submission_guide.md](docs/data_submission_guide.md)）
 - シミュレーションコード（2026-10-01追記）：PROTOCOL.md 14.2 のストレステストを合成データで先行実装した v0 を [simulation/](simulation/README.md) に置いた。実データ・実LLM・ASReview は未接続で、プロトコルが開発段階で確定する規則はパラメータ化した仮置き。プロトコル本文の変更は伴わない
