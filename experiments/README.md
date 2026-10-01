@@ -66,6 +66,24 @@ API キーは `--env-file` の `NAME=value`（引用符可）から読み、空�
 
 進捗と最終照合はレビュー × 基準ごとに表示し、最後の許容エラー再試行で得られた `ok` 件数も表示する。
 
+## 修正データへの完了出力の引き継ぎ
+
+`carry` は再変換したデータセット用の実行ディレクトリを作り、要求がバイト単位で同一となる完了行だけを引き継ぐ。タイトル復旧などでデータハッシュが変わった場合に、入力が変わらない文献への有料要求を繰り返さずに済む。通信や API キーの読み込みは行わない。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.carry --from-run ../simulation/results/experiments/searchbench/jev-1.13.0/direct/long --from-dataset ../simulation/results/datasets/searchbench --to-dataset ../simulation/results/datasets/searchbench_corrected --out ../simulation/results/experiments --model jev-1.13.0
+```
+
+`--from-run` は基準1種類のディレクトリを指定する。`--registry` は省略時に `experiments/models.json` を使う。新しい出力先は `<out>/<新データ名>/<旧モデル登録名>/<旧slot>/<旧criteria>/`。旧 manifest のデータ名・ファイルハッシュが `--from-dataset` と一致すること、末尾のモデル名・slot・criteria が登録と identity に整合することを確認する。新 identity は旧指示文版と同じ設定で `run.identity` から作り、データ名・ファイルハッシュ以外（model ID、backend、提供者と量子化、criteria、指示文版、台帳版）の差を拒否する。同名データと非空の出力先も、書き込み前に拒否する。
+
+旧台帳はキーごとの最終行を使い、新データにも同じレビューのキーがあり、`title`・`abstract`・`has_title`・`has_abstract` がすべて同一で、新データの基準から作った指示文 SHA-256 が行の `instruction_sha256` と一致する場合に限って引き継ぐ。状態は `ok`・`no_output`、または新データでもタイトルのない `not_sent` に限る。`failed` は引き継がない。ラベルは要求に含まれないため変更を許し、引き継いだ文献のラベル変更数を `labels_changed` に数える。
+
+除外理由は `absent_in_new`、`text_changed`、`instruction_changed`、`failed_status`、`not_sent_now_has_title` の順に最初の一致だけを数える。タイトルが復旧した `not_sent` は先に `text_changed` に該当する。`new_records` は新データのうち旧台帳にキーがない文献数である。`old_rows`・`carried`・各除外理由・`labels_changed`・`new_records` を1項目1行で表示する。
+
+新ディレクトリの `ledger.jsonl` は新データ順に書き、旧行の全フィールド（`cost` を含む）を保持し、旧台帳ファイルの SHA-256 を `carried_from` に付ける。`manifest.json` は新 `identity`、空の `invocations`、引き継ぎ履歴 `carried` を持つ。履歴には旧実行パス・旧台帳 SHA-256・両データ名とファイルハッシュ・件数・UTC 時刻・checkout の git revision を記録する。secondary ではモデル直下の `events.jsonl` に `target=secondary` と `carried` 注記のある switch を1回だけ追記し、後続実行も secondary を使えるようにする。direct・primary ではイベントを書かない。
+
+`prompts.jsonl` はコピーしない。後続の `run` が実行対象レビューの指示文を書き、未引き継ぎ分だけを処理する。引き継いだ行の費用も `run` の累積費用に含まれるため、`--max-cost` はその額を含めて設定する。完了後は新データを指定して `export` できる。
+
 ## 試走と再生ファイル
 
 `probe` はタイトルのあるレコードをデータ順から、master seed 20260719 と用途名 `probe` の CRC32 による専用乱数で非復元抽出する。モデルによらず同じ標本となり、逐次実行する。`--provider` と `--quantization` で OpenRouter の試走先を指定できる。`<out>/<model>__<provider|direct>/probe.jsonl` と `summary.json` を作り、本実行台帳には書かない。非空の試走出力先は拒否するため、再試走には別の `--out` を使う。状態、試行回数、遅延、費用と 1,000 件換算、応答モデルと提供者、値の分布、0.3 以上の割合、平均入力トークンを表示する。`--compare-scores` は gzip JSONL の `id` と `p` で結合し、絶対差と 0.3 での 2×2 表（行が試走、列が比較先、順は陰性・陽性）を表示する。
