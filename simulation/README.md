@@ -23,6 +23,7 @@ simulation/
 │   ├── stopping.py    # 超幾何停止検定（10.2 安全層）：K0・最小標本数 m_min・検定の実行。累積標本の検定と、参考規則の順位付け順検定
 │   ├── strategies.py  # 全件人手／LLM-positive 全件＋安全層（低）／ランキング＋安全層（中・高）。検定の時点・再検定・低カテゴリー手順は選択式
 │   ├── human_arms.py  # 査読者の判定誤りをモデル化した参考アーム 4 つ（1 人・2 人・1 人＋LLM）
+│   ├── calibrated_arms.py  # 無作為標本でしきい値を決めて絞り込む参考アーム 8 つ（下記「較正標本つきフィルター」）
 │   ├── arms.py        # 1 run で比較する 10 アーム（11章の主要・副次比較の v0 版と参考アーム）
 │   ├── runner.py      # シナリオグリッド（14.2）・seed（19章）・CSV 逐次追記・再開
 │   ├── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
@@ -95,13 +96,14 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 
 ## 出力列（`results/runs.csv`）
 
-`scenario_id, n, p, se, sp, auc, n_pos, n_neg, c1, c2, draws, checkpoint_step, plateau_steps, safety_order, stop_rule, target_recall, alpha, trigger, retest, low_procedure, spot_n, rank_shape, hybrid_cut, inc_share, se_final, h_se, h_se_ta, h_sp, rho_hl, rho_hh, master_seed, rep, data_rep, arm, r, true_cat, est_lo, est_med, est_hi, sel_cat, sel_single, sel_spanned, audit_n, audit_census, tp, fn, sensitivity, y, y90, r_final, tp_final, sensitivity_final, y_final, y90_final, advanced, unique_human, workload_fraction, procedure, n_tests, stopped_by_test, exhausted, elapsed_ms`
+`scenario_id, n, p, se, sp, auc, n_pos, n_neg, c1, c2, draws, checkpoint_step, plateau_steps, safety_order, stop_rule, target_recall, alpha, trigger, retest, low_procedure, spot_n, rank_shape, hybrid_cut, inc_share, se_final, h_se, h_se_ta, h_sp, rho_hl, rho_hh, calib_batch, master_seed, rep, data_rep, arm, r, true_cat, est_lo, est_med, est_hi, sel_cat, sel_single, sel_spanned, audit_n, audit_census, tp, fn, sensitivity, y, y90, r_final, tp_final, sensitivity_final, y_final, y90_final, advanced, unique_human, workload_fraction, procedure, n_tests, stopped_by_test, exhausted, calib_n, calib_pos, calib_threshold, filtered_share, filter_sensitivity_final, elapsed_ms`
 
 - `true_cat`／`sel_cat`：0＝低、1＝中、2＝高、3＝全件人手（fallback）。非適応アームは空。`sel_spanned` は区間が跨いだカテゴリー（`0|1` のように `|` 区切り）。
 - `y`：感度 ≥ 0.95 なら 1（12.1）。`y90`：感度 ≥ 0.90 なら 1（参考）。どちらも評価の定義で、停止規則が使う `target_recall` には依存しない。`workload_fraction`：ユニーク人手確認数／$N$（監査・停止検定標本を含む。12.3）。
 - `r`・`tp`・`sensitivity`・`y`・`y90` はスクリーニング判定ラベル、`r_final`・`tp_final`・`sensitivity_final`・`y_final`・`y90_final` は参照基準ラベル（最終組み入れ）での値。`advanced` は全文確認に進めた件数。人のスクリーニングを模したアームでは `workload_fraction` の分母が $2N$ になる（後述）。
 - `audit_census`：監査が悉皆になった層の数（層別監査で 0〜2）。監査が LLM-positive 層の全件確認になっていないかを見るための列。
 - `procedure`：その run が実際に通った手順の名前（`low`・`prioritized`・`llm_spot` など）。`hybrid_fixed` では `hybrid_guaranteed`（保証する側）か `hybrid_llm`（止める側）。
+- `calib_n`・`calib_pos`・`calib_threshold`・`filtered_share`・`filter_sensitivity_final` は較正標本つきフィルターのアームだけが持つ（ほかのアームは空欄。意味は後述）。
 - 列を追加したので、追加前に書いた `runs.csv` への追記は見出しの不一致で拒否される。新しい出力先で実行する。
 
 `summarize.py` はシナリオ×アームごとに `pi_hat`（$Y$ の平均）、`lcl95`（片側95% Clopper–Pearson 下限。`scripts/sample_size_power.py` と同じ式）、`premature_rate`、感度と作業量の平均・中央値、`stop_rate`・`exhausted_rate`、適応型アームでは `cat_agree_rate`・`danger_rate`（真より効率側のカテゴリーを選んだ割合）・`fallback_rate`・`single_rate`（9.3 の戦略選択3指標に対応）を出す。
@@ -223,6 +225,52 @@ PYTHONUTF8=1 python -m tiab_sim.compare pairs results/compare_m1 --reference all
 - **査読者の判定**（`HumanParams`、v0 の仮置き）：1 人の査読者が「進める」と判定する確率を、最終組み入れ文献 `h_se`（既定 0.87）、スクリーニング判定ラベルのみ陽性の文献 `h_se_ta`（既定 0.87）、それ以外 `1 - h_sp`（既定 `h_sp`＝0.95）とする。0.87 は Gartlehner et al. 2020（J Clin Epidemiol 121:20-28）の単独スクリーニングの感度 86.6% に基づく（最終組み入れを参照基準とした値。原文との照合は `docs/factcheck-single-reviewer-20261001.md`）。査読者と LLM の誤りの相関 `rho_hl`、査読者どうしの相関 `rho_hh` は、ガウスコピュラの潜在相関として与える（14.2 の相関付き二値誤分類と同じ扱い）。
 - `dual_human` は `all_human` と異なる。`all_human` は記録済みの合議後判定を返すので、定義上感度 1 になる。
 - 指定は `compare run`・`compare replay` の `--h-se`・`--h-se-ta`・`--h-sp`・`--rho-hl`・`--rho-hh`。値は `set.csv` と `manifest.json` に残り、違う値での再開は拒否する。
+
+## 較正標本つきフィルター（`tiab_sim/calibrated_arms.py`）
+
+**プロトコル外の参考アーム**（10.2 に対応する規則は無い。標本件数・追加規則・しきい値の決め方・判定誤りの入れ方はすべて v0 の仮置き）。レビューごとに無作為標本を人が判定し、その結果でモデルのスコアのしきい値を決め、しきい値未満の文献を誰も読まずに除外する手順を模す。
+
+1. **較正標本**：文献を無作為な順に並べ、先頭 `calib_batch` 件（既定 500。$N$ がそれ以下なら全件）を人が判定して標本のラベルを作る。標本に適格が 1 件も無ければ、同じ順のまま `calib_batch` 件ずつ足し、適格が出るか全件を読み終えるまで続ける。
+2. **しきい値**：標本の適格のうち最小のスコア（標本内の感度が 100% になる最大のしきい値）。
+3. **絞り込み**：標本に入らなかった文献のうち、スコアがしきい値未満のものを除外する。
+4. **残りの判定**：しきい値以上の文献を、査読者 1 人と LLM（`llm_positive`。再生では `--threshold` 以上）で判定する。
+
+アーム名は `calib_<較正の方法>_<標本ラベル>_<残りの読み方>` で、2×2×2 の 8 通り。
+
+| 部分 | 値 | 内容 | 人の判定の延べ件数 |
+|---|---|---|---|
+| 較正の方法 | `dual` | 査読者 2 人が標本を判定。どちらかが「進める」とすれば適格 | 標本 1 件につき 2 |
+| | `llm` | 査読者 1 人と LLM が標本を判定。査読者 1 が進めた文献と、LLM が positive で査読者 1 が除外した文献のうち査読者 2 が進めた文献を適格とする（`human_llm_adjudicated` と同じ規則） | 標本 1 件につき 1 ＋食い違いの件数 |
+| 標本ラベル | `exact` | 標本の判定に誤りが無い（査読者の判定＝スクリーニング判定ラベル） | |
+| | `noisy` | 標本の判定に `HumanParams` の判定誤りを入れる | |
+| 残りの読み方 | `adj` | 査読者 1 が進めた文献と、LLM が positive で査読者 1 が除外した文献のうち査読者 2 が進めた文献を全文確認へ | 残り 1 件につき 1 ＋食い違いの件数 |
+| | `union` | 査読者 1 または LLM が positive とした文献を全文確認へ | 残り 1 件につき 1 |
+
+- 残りの判定には、標本ラベルが `exact` のアームでも `HumanParams` の判定誤りを入れる。`exact` と `noisy` の差は、標本の判定誤りがしきい値に与える影響だけを表す。
+- 標本内の文献は、標本のラベルで適格とされたものを全文確認へ進める。
+- 作業量は人のスクリーニングを模したアームと同じ単位（人の判定の延べ件数／$2N$。較正標本と食い違いの解決を含む）。
+- 同じ反復の 8 アームは同じ無作為順を使う（追加が起きた標本は、起きなかった標本を延長したもの）。この乱数列は master seed・シナリオ ID・反復番号から別系統で導出し、既存アームの乱数列は変えていない。
+- 追加の出力列：`calib_n`（標本件数）、`calib_pos`（標本内で適格とされた件数）、`calib_threshold`（しきい値。標本に適格が無いまま全件を読んだ場合は空欄）、`filtered_share`（読まずに除外した文献の割合）、`filter_sensitivity_final`（最終組み入れ文献のうち、標本に入ったかしきい値以上だったものの割合。査読者の誤りと無関係に、絞り込みが残す感度の上限）。
+- `noisy` では、標本内の非適格を誤って「進める」とした文献が 1 件でもあると、その文献のスコアがしきい値になる。既定の特異度 0.95 では 500 件の標本にそうした文献が数十件入るので、しきい値はほぼ最小のスコアまで下がる。結果を読むときは `--h-sp` の値を併記する。
+- 合成データでは、スコア（`auc` で指定）と LLM 判定（`se`・`sp` で指定）をラベルごとに独立に生成している。再生では両方が同じモデル出力から決まる。
+- 再生では、しきい値の決定と絞り込みに、モデルが返した確率そのもの（`Dataset.filter_score`）を使う。順位付け用のスコアには同点を崩す微小な乱数が足してあるので、それで切ると、しきい値と同じ確率の文献が偶然で除外される。しきい値と同じ確率の文献はすべて残す。
+- 指定は `compare run`・`compare replay` の `--calib-batch`。値は `set.csv` と `manifest.json` に残る。
+
+**1 レビューあたり複数回の反復（`--reps`、`compare reps`）**：無作為標本の引き直しによる変動を見るために、`compare run`・`compare replay` に `--reps K` を付けると、反復 0〜K−1 を同じ `runs.csv` に書く（再生では反復ごとに同点の崩し方と査読者の判定を引き直す）。反復数は `manifest.json` に残り、違う反復数での再開は拒否する。複数反復の出力は `summarize`・`pairs` では集計できない（1 レビュー 1 反復を前提にしているため）。代わりに `compare reps` を使う。
+
+```bash
+cd simulation
+PYTHONUTF8=1 python -m tiab_sim.compare replay --scores <スコアファイル.jsonl.gz> --threshold 0.3 --reps 200 --configs protocol_v0 \
+  --arms all_human,llm_only_fixed,single_human,dual_human,human_llm_union,human_llm_adjudicated,calib_dual_exact_adj,calib_dual_exact_union,calib_dual_noisy_adj,calib_dual_noisy_union,calib_llm_exact_adj,calib_llm_exact_union,calib_llm_noisy_adj,calib_llm_noisy_union \
+  --out results/calib_jev
+PYTHONUTF8=1 python -m tiab_sim.compare reps results/calib_jev --markdown
+```
+
+`reps.csv` は構成×アームごとに 1 行。単位はレビューで、反復はレビュー内で平均してから扱う。優越性の検定や p 値は出さない（15.5）。プロトコルの主要基準（12.1）による採点ではなく、参考の集計である。
+
+- `mean_workload`・`mean_sensitivity`：レビュー内平均のレビュー間平均。`_lo`・`_hi` はレビュー単位 bootstrap（2,000 回）の両側 95% 区間。感度は最終組み入れに対する値。
+- `pooled_sensitivity`：全 run を束ねた感度（$\sum TP/\sum R$）。`miss_rate95`・`miss_rate90`：感度が 95%・90% に届かなかった run の割合（レビュー内の割合のレビュー間平均）。`advanced_share`：全文確認に回る文献の割合。
+- `mean_calib_n`・`median_calib_threshold`・`mean_filtered_share`・`mean_filter_sensitivity`：較正の列の run 単位の平均（しきい値は中央値）。`no_filter_rate`：1 件も除外しなかった run の割合。
 
 ## 実データの再生（`tiab_sim/replay.py`、`compare replay`）
 

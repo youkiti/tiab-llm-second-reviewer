@@ -79,7 +79,8 @@ def dataset_from_scores(scores: ReviewScores, threshold: float, rng,
         if size:
             u_llm[mask] = 1 - (rankdata(score[mask], method="ordinal") - rng.random(size)) / size
     human1, human2 = draw_humans(labels, labels, u_llm, human, rng)
-    return Dataset(n, labels, scores.p >= threshold, score, r, labels, r, human1, human2)
+    return Dataset(n, labels, scores.p >= threshold, score, r, labels, r, human1, human2,
+                   filter_score=scores.p)
 
 
 def observed(scores: ReviewScores, threshold: float) -> dict:

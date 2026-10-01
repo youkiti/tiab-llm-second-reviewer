@@ -72,6 +72,74 @@ PAIR_COLUMNS = (
 )
 
 
+REPS_COLUMNS = (
+    "config", "arm", "reviews", "reps", "mean_workload", "mean_workload_lo",
+    "mean_workload_hi", "mean_sensitivity", "mean_sensitivity_lo",
+    "mean_sensitivity_hi", "pooled_sensitivity", "miss_rate95", "miss_rate90",
+    "advanced_share", "mean_calib_n", "median_calib_threshold",
+    "mean_filtered_share", "mean_filter_sensitivity", "no_filter_rate",
+)
+
+
+def reps_rows(rows) -> list[dict]:
+    """Estimation only, no test or p-value (PROTOCOL.md 15.5).
+
+    A reference summary, not the protocol's criterion (PROTOCOL.md 12.1).
+    Bootstrap whole reviews after averaging their replications.
+    """
+    unique = {(r["config"], r["scenario_id"], int(r["rep"]), r["arm"]): r for r in rows}
+    if not unique:
+        return []
+    seeds = {int(r["master_seed"]) for r in unique.values()}
+    if len(seeds) != 1:
+        raise ValueError("summary requires a single master_seed")
+    groups, population = {}, set()
+    for (config, sid, rep, arm), row in unique.items():
+        groups.setdefault((config, arm), {})[sid, rep] = row
+        population.add((sid, rep))
+    if any(set(group) != population for group in groups.values()):
+        raise ValueError("summary requires complete paired reviews across configs and arms")
+    reviews = sorted({sid for sid, rep in population})
+    reps = sorted({rep for sid, rep in population})
+    if population != {(sid, rep) for sid in reviews for rep in reps}:
+        raise ValueError("every review must have the same reps")
+    rng = np.random.default_rng(np.random.SeedSequence(
+        seeds.pop(), spawn_key=(zlib.crc32(b"compare_reps"),)))
+    indices = rng.integers(len(reviews), size=(2000, len(reviews)))
+    result = []
+    for (config, arm), group in sorted(groups.items()):
+        runs = [group[sid, rep] for sid in reviews for rep in reps]
+        row = dict(config=config, arm=arm, reviews=len(reviews), reps=len(reps))
+
+        def cluster_mean(values):
+            return np.asarray(values).reshape(len(reviews), len(reps)).mean(axis=1)
+
+        for field, name in (("workload_fraction", "mean_workload"),
+                            ("sensitivity_final", "mean_sensitivity")):
+            means = cluster_mean([float(r[field]) for r in runs])
+            row[name] = float(means.mean())
+            lo, hi = np.percentile(means[indices].mean(axis=1), [2.5, 97.5])
+            row[name + "_lo"], row[name + "_hi"] = float(lo), float(hi)
+        total = sum(int(r["r_final"]) for r in runs)
+        row["pooled_sensitivity"] = (sum(int(r["tp_final"]) for r in runs) / total
+                                     if total else float("nan"))
+        for field, name in (("y_final", "miss_rate95"), ("y90_final", "miss_rate90")):
+            row[name] = float(cluster_mean([int(r[field]) == 0 for r in runs]).mean())
+        row["advanced_share"] = float(cluster_mean([
+            int(r["advanced"]) / int(r["n"]) for r in runs]).mean())
+        for field, name in (("calib_n", "mean_calib_n"),
+                            ("calib_threshold", "median_calib_threshold"),
+                            ("filtered_share", "mean_filtered_share"),
+                            ("filter_sensitivity_final", "mean_filter_sensitivity")):
+            values = [float(r[field]) for r in runs if r.get(field, "") != ""]
+            row[name] = (float(np.median(values) if field == "calib_threshold" else
+                               np.mean(values)) if values else "")
+        filtered = [float(r["filtered_share"]) for r in runs if r.get("filtered_share", "") != ""]
+        row["no_filter_rate"] = float(np.mean(np.asarray(filtered) == 0)) if filtered else ""
+        result.append({key: row[key] for key in REPS_COLUMNS})
+    return result
+
+
 def _read_csv(path):
     with Path(path).open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
@@ -190,36 +258,46 @@ def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
 
 
 def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, rep=0,
-            prior=runner.DEV_PRIOR):
+            prior=runner.DEV_PRIOR, reps=1):
     """Refuse changed experiments and retain invocation provenance (PROTOCOL.md 19).
 
     Older manifests without prior are intentionally refused on resume.
     """
     manifest = dict(k=len(reviews), r_multiplier=r_multiplier, master_seed=master_seed,
-                    rep=rep, draws=draws, configs={name: dict(overrides=CONFIGS[name],
+                    rep=rep, reps=reps, draws=draws, configs={name: dict(overrides=CONFIGS[name],
                     description=CONFIG_DESCRIPTIONS[name]) for name in configs},
                     prior={key: list(value) for key, value in prior.items()},
                     arms=list(arms), data_sha256={path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                                 for path in DATA_FILES})
     manifest["data"] = {key: getattr(reviews[0], key) for key in
-                        ("inc_share", "se_final", "h_se", "h_se_ta", "h_sp", "rho_hl", "rho_hh")}
+                        ("inc_share", "se_final", "h_se", "h_se_ta", "h_sp", "rho_hl", "rho_hh", "calib_batch")}
     _freeze_set(reviews, out_dir, manifest)
 
 
 def _freeze_replay(reviews, out_dir, scores_path, threshold, master_seed, draws,
-                   configs, arms, rep=0):
+                   configs, arms, rep=0, reps=1):
     """Freeze replay source and invocation provenance (PROTOCOL.md 19)."""
     scores_path = Path(scores_path)
     with scores_path.open("rb") as handle:
         digest = hashlib.file_digest(handle, "sha256").hexdigest()
     manifest = dict(source="replay", scores_file=scores_path.name, scores_sha256=digest,
                     threshold=threshold, reviews=len(reviews), records=sum(r.n for r in reviews),
-                    master_seed=master_seed, rep=rep, draws=draws,
+                    master_seed=master_seed, rep=rep, reps=reps, draws=draws,
                     configs={name: dict(overrides=CONFIGS[name],
                     description=CONFIG_DESCRIPTIONS[name]) for name in configs}, arms=list(arms))
     manifest["data"] = {key: getattr(reviews[0], key) for key in
-                        ("h_se", "h_se_ta", "h_sp", "rho_hl", "rho_hh")}
+                        ("h_se", "h_se_ta", "h_sp", "rho_hl", "rho_hh", "calib_batch")}
     _freeze_set(reviews, out_dir, manifest)
+
+
+def _same_scenarios(a, b):
+    """Equality of scenario lists in which NaN fields match NaN fields."""
+    def same(x, y):
+        return x == y or (isinstance(x, float) and isinstance(y, float) and
+                          x != x and y != y)
+    return len(a) == len(b) and all(
+        (d := asdict(u)).keys() == (e := asdict(v)).keys() and
+        all(same(d[k], e[k]) for k in d) for u, v in zip(a, b))
 
 
 def _freeze_set(reviews, out_dir, manifest):
@@ -491,6 +569,8 @@ def main(argv=None):
     run.add_argument("--inc-share", type=float, default=1.0)
     run.add_argument("--se-final", type=float)
     for command in (run, replay):
+        command.add_argument("--calib-batch", type=int, default=500)
+        command.add_argument("--reps", type=int, default=1)
         for name, default in asdict(HumanParams()).items():
             command.add_argument("--" + name.replace("_", "-"), type=float, default=default)
     summary = commands.add_parser("summarize")
@@ -500,18 +580,25 @@ def main(argv=None):
     pairs.add_argument("out_dir")
     pairs.add_argument("--reference", default="all_human")
     pairs.add_argument("--markdown", action="store_true")
+    reps = commands.add_parser("reps")
+    reps.add_argument("out_dir")
+    reps.add_argument("--markdown", action="store_true")
     args = parser.parse_args(argv)
     if args.command in ("run", "replay"):
+        if args.reps < 1 or args.calib_batch < 1:
+            parser.error("reps and calib-batch must be >= 1")
         configs = tuple(name.strip() for name in args.configs.split(","))
         arms = tuple(name.strip() for name in args.arms.split(","))
         _validate_names(configs, arms)
         human = HumanParams(**{key: getattr(args, key) for key in asdict(HumanParams())})
         datasets = None
         if args.command == "replay":
-            reviews, datasets = build_replay_set(load_scores(args.scores), args.threshold,
+            scores = load_scores(args.scores)
+            reviews, datasets = build_replay_set(scores, args.threshold,
                                                  args.master_seed, draws=args.draws, human=human)
+            reviews = [replace(review, calib_batch=args.calib_batch) for review in reviews]
             _freeze_replay(reviews, args.out, args.scores, args.threshold, args.master_seed,
-                           args.draws, configs, arms)
+                           args.draws, configs, arms, reps=args.reps)
         else:
             prior = dict(runner.DEV_PRIOR)
             if args.se_range is not None:
@@ -523,19 +610,43 @@ def main(argv=None):
             if args.se_final is not None and not 0 <= args.se_final <= 1:
                 raise ValueError("se_final must lie in [0, 1]")
             reviews = [replace(review, inc_share=args.inc_share, se_final=args.se_final,
-                               **asdict(human)) for review in reviews]
+                               calib_batch=args.calib_batch, **asdict(human)) for review in reviews]
             _freeze(reviews, args.out, args.r_multiplier, args.master_seed, args.draws, configs, arms,
-                    prior=prior)
+                    prior=prior, reps=args.reps)
 
         def progress(config, completed, total):
             if completed % 10 == 0 or completed == total:
                 print(f"{config}: {completed}/{total} reviews complete", flush=True)
 
-        run_compare(reviews, args.out, configs, arms, master_seed=args.master_seed,
-                    progress=progress, datasets=datasets)
+        for rep in range(args.reps):
+            if args.command == "replay" and rep:
+                current, datasets = build_replay_set(
+                    scores, args.threshold, args.master_seed, rep=rep,
+                    draws=args.draws, human=human)
+                current = [replace(review, calib_batch=args.calib_batch) for review in current]
+                if not _same_scenarios(current, reviews):
+                    raise ValueError("replay scenario list differs across reps")
+            run_compare(reviews, args.out, configs, arms, rep=rep,
+                        master_seed=args.master_seed, progress=progress, datasets=datasets)
     else:
         out = Path(args.out_dir)
         source = _read_csv(out / "runs.csv")
+        if args.command == "reps":
+            rows = reps_rows(source)
+            path = out / "reps.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=REPS_COLUMNS)
+                writer.writeheader()
+                writer.writerows(rows)
+            print(f"Wrote {len(rows)} summary rows to {path}", flush=True)
+            if args.markdown:
+                print("| " + " | ".join(REPS_COLUMNS) + " |")
+                print("| " + " | ".join("---" for _ in REPS_COLUMNS) + " |")
+                for row in rows:
+                    print("| " + " | ".join(
+                        f"{row[key]:.3f}" if isinstance(row[key], float) else str(row[key])
+                        for key in REPS_COLUMNS) + " |")
+            return
         paired = args.command == "pairs"
         rows = pair_rows(source, args.reference) if paired else summarize_rows(source)
         path = out / ("pairs.csv" if paired else "summary.csv")

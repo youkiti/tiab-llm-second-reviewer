@@ -14,6 +14,8 @@ class Dataset:
     LLM positive means Include or Unclear (PROTOCOL.md 8.3).
     final denotes inclusion after full-text assessment (PROTOCOL.md 7, 12.1).
     Higher scores indicate greater predicted eligibility.
+    filter_score is the score a threshold filter cuts on; None means score
+    (synthetic data has no ties to break).
     """
 
     n: int
@@ -25,6 +27,7 @@ class Dataset:
     r_final: int
     human1: np.ndarray
     human2: np.ndarray
+    filter_score: np.ndarray | None = None
 
 
 

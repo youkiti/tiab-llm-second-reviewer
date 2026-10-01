@@ -47,9 +47,9 @@ def test_csv_resume_and_streams(tmp_path):
     assert len(rows) == 3 * 2 * len(ARMS)
     expected_header = ("scenario_id n p se sp auc n_pos n_neg c1 c2 draws checkpoint_step "
                        "plateau_steps safety_order stop_rule target_recall alpha trigger retest "
-                       "low_procedure spot_n rank_shape hybrid_cut inc_share se_final h_se h_se_ta h_sp rho_hl rho_hh master_seed rep data_rep arm r true_cat est_lo est_med est_hi "
+                       "low_procedure spot_n rank_shape hybrid_cut inc_share se_final h_se h_se_ta h_sp rho_hl rho_hh calib_batch master_seed rep data_rep arm r true_cat est_lo est_med est_hi "
                        "sel_cat sel_single sel_spanned audit_n audit_census tp fn sensitivity y y90 r_final tp_final sensitivity_final y_final y90_final advanced unique_human "
-                       "workload_fraction procedure n_tests stopped_by_test exhausted elapsed_ms").split()
+                       "workload_fraction procedure n_tests stopped_by_test exhausted calib_n calib_pos calib_threshold filtered_share filter_sensitivity_final elapsed_ms").split()
     assert list(rows[0]) == expected_header
     for row in rows:
         assert row["safety_order"] == "3|0|1|2"
