@@ -67,7 +67,7 @@ class Scenario:
     se_final: float | None = None
     h_se: float = 0.87
     h_se_ta: float = 0.87
-    h_sp: float = 0.95
+    h_sp: float = 0.80
     rho_hl: float = 0.0
     rho_hh: float = 0.0
     calib_batch: int = 500
@@ -183,7 +183,7 @@ def _iter_run(scenario: Scenario, rep: int,
     children = ss.spawn(1 + len(ARMS))
     ds = dataset_for(scenario, rep, master_seed, data_rep) if dataset is None else dataset
     oracle = Oracle(ds.labels, ds.final)
-    ctx = Context(ds.n, ds.llm_positive, ds.score)
+    ctx = Context(ds.n, ds.llm_positive, ds.score, ds.forced, ds.filter_score)
     true_cat = category_of(ds.r / ds.n, scenario.c1, scenario.c2)
     est = EstimateParams(scenario.n_pos, scenario.n_neg, scenario.c1,
                          scenario.c2, scenario.draws, safety_order=scenario.safety_order)
@@ -193,7 +193,8 @@ def _iter_run(scenario: Scenario, rep: int,
                            target_recall=Fraction(scenario.target_recall),
                            stop_rule=scenario.stop_rule, trigger=scenario.trigger,
                            retest=scenario.retest, low_procedure=scenario.low_procedure,
-                           spot_n=scenario.spot_n, hybrid_cut=scenario.hybrid_cut)
+                           spot_n=scenario.spot_n, hybrid_cut=scenario.hybrid_cut,
+                           sample_batch=scenario.calib_batch)
     calib_seed = np.random.SeedSequence(master_seed, spawn_key=(
         scenario_seed, rep, zlib.crc32(b"calibrated_filter")))
     for arm in arms:
@@ -228,6 +229,11 @@ def _iter_run(scenario: Scenario, rep: int,
                           procedure=result.strategy.name, n_tests=result.strategy.n_tests,
                           stopped_by_test=result.strategy.stopped_by_test,
                           exhausted=result.strategy.exhausted, elapsed_ms=elapsed_ms)
+            if arm == "sample_threshold_fixed":
+                values.update(calib_n=result.strategy.calib_n,
+                              calib_pos=result.strategy.calib_pos,
+                              calib_threshold=result.strategy.calib_threshold,
+                              filtered_share=(ds.n - view.n_revealed) / ds.n)
         for key in ("calib_n", "calib_pos", "calib_threshold", "filtered_share",
                     "filter_sensitivity_final"):
             values.setdefault(key, "")

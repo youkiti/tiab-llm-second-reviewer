@@ -3,8 +3,7 @@
 Records, reference labels and model output are real; human checks return the
 reference label. Title/abstract-stage decisions are unavailable, so the human
 check label and reference label both mean final inclusion. Records without an
-abstract are kept; the forced-human layer is not modelled (v0 placeholder,
-PROTOCOL.md 18).
+abstract are human-check targets treated as Include (PROTOCOL.md 18).
 """
 
 import gzip
@@ -60,14 +59,18 @@ def load_scores(path) -> dict[str, ReviewScores]:
 
 
 def dataset_from_scores(scores: ReviewScores, threshold: float, rng,
-                        human: HumanParams = HumanParams()) -> Dataset:
+                        human: HumanParams = HumanParams(), missing="forced") -> Dataset:
     """Replay decisions with random ranking ties (PROTOCOL.md 14.1 in spirit).
 
     The within-class rank transform is randomized within slices so reviewer
     marginals match HumanParams in classes of any size.
+    Missing abstracts force Include (PROTOCOL.md 18); as_is is the
+    sensitivity analysis in PROTOCOL.md 15.7 item 7.
     """
     if not 0 <= threshold <= 1:
         raise ValueError("threshold must lie in [0, 1]")
+    if missing not in ("forced", "as_is"):
+        raise ValueError("missing must be forced or as_is")
     labels = scores.label
     n, r = len(labels), int(labels.sum())
     if not r:
@@ -79,8 +82,12 @@ def dataset_from_scores(scores: ReviewScores, threshold: float, rng,
         if size:
             u_llm[mask] = 1 - (rankdata(score[mask], method="ordinal") - rng.random(size)) / size
     human1, human2 = draw_humans(labels, labels, u_llm, human, rng)
-    return Dataset(n, labels, scores.p >= threshold, score, r, labels, r, human1, human2,
-                   filter_score=scores.p)
+    forced = ~scores.has_abstract if missing == "forced" else None
+    positive = scores.p >= threshold
+    if forced is not None:
+        positive = positive | forced
+    return Dataset(n, labels, positive, score, r, labels, r, human1, human2,
+                   filter_score=scores.p, forced=forced)
 
 
 def observed(scores: ReviewScores, threshold: float) -> dict:
