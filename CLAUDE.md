@@ -28,6 +28,8 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown           
 pip install optuna                                                                  # 探索にだけ必要
 PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna  # 仮置きパラメータの探索（既定：グリッド無作為順）
 PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna_tpe --sampler tpe  # 同、多目的 TPE
+PYTHONUTF8=1 python -m tiab_sim.compare run --k 200 --r-multiplier 1 --out results/compare_m1   # 停止規則の構成を現実寄りの集合で対応比較
+PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown                 # R の層別・3 基準で集計
 ```
 
 このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。
@@ -37,6 +39,8 @@ PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --ou
 - `simulation/` はプロトコルの実装であってプロトコルの改訂ではない。ここを変えても PROTOCOL.md・DECISIONS.md・CHANGELOG.md は変更しない。逆に、プロトコルの規則を実装するときは docstring に該当節（例：`PROTOCOL.md 9.2 step 3`）を書く
 - プロトコルが「開発データで確定する」としている規則（監査標本数・カテゴリー境界・安全順序・チェックポイント・再抽出規則など）は、決め打ちせずパラメータにし、docstring に「v0 placeholder」と該当節を明記する。一覧は `simulation/README.md` の表で管理する
 - 戦略コードは参照ラベルを `LabelView.reveal()` 経由でしか読めない（PROTOCOL.md 14.1 の event-log 型設計）。`strategies.py`・`arms.py` に `labels`・`Oracle`・`evaluate(` を書かない（テストで検査している）
+- プロトコル 10.2 の外にある停止規則・アーム（`ranked_window`、目標を緩めた検定、`llm_spot_fixed`）は参考の比較対象で、docstring に「reference rule outside PROTOCOL.md 10.2」と書く。プロトコルの基準（12.1）以外の採点（束ねた感度、感度 90%）も参考と明記する
+- アームを足すときは `ARMS` の末尾に足す（アームごとの乱数列が並び順で決まるため、途中に入れると既存アームの結果が変わる）
 - 乱数は master seed 20260719（19章）から `SeedSequence` で導出する。ライブラリ関数は `rng` を引数で受け取り、内部で seed を切らない
 - `simulation/results/` は git 管理外。数値を報告するときは、使ったグリッド・反復数・master seed・コミットを数値と一緒に示す
 - パラメータ探索（`optimize.py`）の探索空間は PROTOCOL.md 10.1 の事前登録グリッドと v0 の仮置きに限る。グリッド外の境界値を候補に加えない。探索の結果を実データの選択に使うなら、探索法を外部検証前に固定して記録する（17章）

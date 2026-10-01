@@ -14,15 +14,17 @@ simulation/
 │   ├── srs_prevalence_toy.py            # 2026-10-01 の試算（閉形式。下記「試算」）
 │   └── srs_prevalence_toy_output.txt    # その出力（固定）
 ├── tiab_sim/
-│   ├── synth.py       # 合成データ：ラベル・LLM判定（感度・特異度）・二正規ランキングスコア（AUC指定）
+│   ├── data/          # 現実寄りの集合に使う集計値（Chan et al. 2025 由来。下記「停止規則の比較」）
+│   ├── synth.py       # 合成データ：ラベル・LLM判定（感度・特異度）・ランキングスコア（AUC指定。二正規／前半集中型）
 │   ├── oracle.py      # event-log 型のラベル開示（14.1）。戦略側は reveal() 経由でしかラベルを見られない
 │   ├── estimate.py    # 層別監査（9.2）・Beta-Binomial モンテカルロ区間（9.2 手順3）・区間によるカテゴリー選択（9.2・10.1）
-│   ├── stopping.py    # 超幾何停止検定（10.2 安全層）：K0・最小標本数 m_min・検定の実行
-│   ├── strategies.py  # 全件人手／LLM-positive 全件＋安全層（低）／ランキング＋安全層（中・高）
-│   ├── arms.py        # 1 run で比較する 6 アーム（11章の主要・副次比較の v0 版）
+│   ├── stopping.py    # 超幾何停止検定（10.2 安全層）：K0・最小標本数 m_min・検定の実行。累積標本の検定と、参考規則の順位付け順検定
+│   ├── strategies.py  # 全件人手／LLM-positive 全件＋安全層（低）／ランキング＋安全層（中・高）。検定の時点・再検定・低カテゴリー手順は選択式
+│   ├── arms.py        # 1 run で比較する 8 アーム（11章の主要・副次比較の v0 版と参考アーム）
 │   ├── runner.py      # シナリオグリッド（14.2）・seed（19章）・CSV 逐次追記・再開
 │   ├── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
-│   └── optimize.py    # Optuna による v0 仮置きパラメータの多目的探索（下記「パラメータ探索」）
+│   ├── optimize.py    # Optuna による v0 仮置きパラメータの多目的探索（下記「パラメータ探索」）
+│   └── compare.py     # 現実寄りの集合の上で停止規則の構成を対応比較し、R の層別に 3 つの基準で採点（下記「停止規則の比較」）
 └── tests/             # pytest
 ```
 
@@ -59,19 +61,24 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 | `adaptive_stratified` | 層別監査→区間→カテゴリー→戦略（提案手法） | 主要比較4 |
 | `adaptive_srs` | 監査を全体からの単純無作為抽出に替えたもの。件数は層別監査が悉皆の切り詰め後に実際に抜く合計と同じ | v0 独自（推定段階の比較用） |
 | `adaptive_oracle` | 真の有病割合カテゴリーを与えた適応型 | 副次「oracle 適応型戦略」 |
+| `low_priority_fixed` | LLM-positive 全件→残りをランキング順に確認＋安全層（非適応） | 10.2 の低カテゴリー候補（「優先順位付けは補助」）の v0 版 |
+| `llm_spot_fixed` | LLM-positive 全件→LLM-negative 層から固定件数（既定 100）を抜き取り、適格 0 件なら停止。出たら安全層に移る | **プロトコル外の参考アーム**（停止の根拠が LLM の感度に依存する。10.2 の 1・2 が採らない形） |
+
+新しいアームは `ARMS` の末尾に足してある。アームごとの乱数列は並び順で決まるので、既存 6 アームの結果は追加前と一致する（テストで固定値と照合している）。
 
 ## v0 の仮置き（プロトコルが開発段階で確定するとしている事項）
 
 | 事項 | v0 の置き方 | 確定する節 |
 |---|---|---|
 | LLM 構成 | 単一 LLM（感度・特異度）。union／多数決・FN 相関・反復は未実装 | 8.3・14.2 |
-| 優先順位付け | 学習しない固定スコア（二正規、AUC 指定）。early-recall 形状・LLM 誤りとの依存は未実装 | 10・14.2 |
+| 優先順位付け | 学習しない固定スコア（AUC 指定）。既定は二正規。前半集中型（`rank_shape="front_loaded"`：適格の一部を非適格と区別できない「難しい文献」にし、残りを上位に集める）を選べる。LLM 誤りとの依存は未実装 | 10・14.2 |
 | 監査標本規則 | 層あたり既定 200 件、小規模層は悉皆、逐次追加なし | 9.2 手順4 |
 | カテゴリー境界 | 既定 $c_1=0.5\%$・$c_2=5\%$（10.1 グリッドの中央）。グリッド 3×3 を one_factor に含む | 10.1 |
 | グローバル安全順序 | 全件人手 > 低 > 中 > 高 | 10.2 の3 |
 | 中・高の戦略 | 同一手順（候補集合の違いは未実装） | 10.2 |
-| 停止検定のチェックポイント | 確認済みが $N$ の 5% 増えるごと。直前区間で新規適格 0 件のとき検定 | 10.2 の1 |
-| 停止検定の標本数・再抽出 | 最小標本数 $m_{\min}$。適格が出たら続行し、次の機会に残りから再抽出 | 10.2 の1 |
+| 停止検定のチェックポイント | 確認済みが $N$ の 5% 増えるごと。検定に入る条件は `trigger` で選ぶ：`plateau`（既定。直前区間で新規適格 0 件）、`every`（毎回）、`plateau_or_cheap`（plateau、または検定標本が 1 区間以下）、`window`（順位付け順の検定が通った時点。判定そのものは無作為標本の検定が行う） | 10.2 の1 |
+| 停止検定の標本数・再抽出 | 最小標本数 $m_{\min}$。`retest` で選ぶ：`redraw`（既定。適格が出たら続行し、次の機会に残りから再抽出）、`cumulative`（1 つの無作為順列を延長し、累積標本で検定。通過か全件確認まで続ける） | 10.2 の1 |
+| 低カテゴリーの手順 | `low_procedure` で選ぶ：`llm_positive`（既定。LLM-positive 全件＋安全層）、`llm_positive_then_priority`（LLM-positive 全件→ランキング順＋安全層） | 10.2 |
 | base case | $N=10{,}000$、$p=1\%$、$Se=0.95$、$Sp=0.90$、AUC 0.90、監査 200/200 | 14.2（開発データの中央値） |
 | $R$ の丸め | 半分切り上げ（`round_half_up`）。プロトコルは丸め規則未定義 | 14.2 |
 | 欠損・強制人手層 | 未実装（`r_forced=0`） | 18章 |
@@ -83,10 +90,12 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 
 ## 出力列（`results/runs.csv`）
 
-`scenario_id, n, p, se, sp, auc, n_pos, n_neg, c1, c2, draws, checkpoint_step, plateau_steps, master_seed, rep, arm, r, true_cat, est_lo, est_med, est_hi, sel_cat, sel_single, sel_spanned, audit_n, tp, fn, sensitivity, y, unique_human, workload_fraction, n_tests, stopped_by_test, exhausted, elapsed_ms`
+`scenario_id, n, p, se, sp, auc, n_pos, n_neg, c1, c2, draws, checkpoint_step, plateau_steps, safety_order, stop_rule, target_recall, alpha, trigger, retest, low_procedure, spot_n, rank_shape, master_seed, rep, data_rep, arm, r, true_cat, est_lo, est_med, est_hi, sel_cat, sel_single, sel_spanned, audit_n, audit_census, tp, fn, sensitivity, y, y90, unique_human, workload_fraction, n_tests, stopped_by_test, exhausted, elapsed_ms`
 
 - `true_cat`／`sel_cat`：0＝低、1＝中、2＝高、3＝全件人手（fallback）。非適応アームは空。`sel_spanned` は区間が跨いだカテゴリー（`0|1` のように `|` 区切り）。
-- `y`：感度 ≥ 0.95 なら 1（12.1）。`workload_fraction`：ユニーク人手確認数／$N$（監査・停止検定標本を含む。12.3）。
+- `y`：感度 ≥ 0.95 なら 1（12.1）。`y90`：感度 ≥ 0.90 なら 1（参考）。どちらも評価の定義で、停止規則が使う `target_recall` には依存しない。`workload_fraction`：ユニーク人手確認数／$N$（監査・停止検定標本を含む。12.3）。
+- `audit_census`：監査が悉皆になった層の数（層別監査で 0〜2）。監査が LLM-positive 層の全件確認になっていないかを見るための列。
+- 列を追加したので、追加前に書いた `runs.csv` への追記は見出しの不一致で拒否される。新しい出力先で実行する。
 
 `summarize.py` はシナリオ×アームごとに `pi_hat`（$Y$ の平均）、`lcl95`（片側95% Clopper–Pearson 下限。`scripts/sample_size_power.py` と同じ式）、`premature_rate`、感度と作業量の平均・中央値、`stop_rate`・`exhausted_rate`、適応型アームでは `cat_agree_rate`・`danger_rate`（真より効率側のカテゴリーを選んだ割合）・`fallback_rate`・`single_rate`（9.3 の戦略選択3指標に対応）を出す。
 
@@ -137,6 +146,41 @@ PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --ou
 出力：`dev_set.csv`、`manifest.json`（指紋・サンプラー・seed・版・git revision）、`trials.csv`（全 trial。`train_feasible`・`duplicate_of`・`is_pareto`）、`pareto.csv`、`reviews.csv`（実評価のレビュー単位の結果と再評価・比較アームの行）、`selected.json`（選択・3 通りの再評価・holdout の 6 アーム・件数・provenance）。
 
 留意点：目的の第 2 軸（premature 率）は固定件数では下限と同じ情報で、安全側の情報を足していない。前線を描く用途と、全 trial で 0 のときの退化に注意。停止検定を繰り返す v0 の規則では個々の 5% 水準が全体の保証にならない（「留意点」節）。
+
+## 停止規則の比較（`tiab_sim/compare.py`）
+
+2026-10-01 の探索で、提案手法の人手作業量は全件人手の 0.88 にとどまった。原因は戦略ではなく安全層の算術にある：停止検定が要求する標本は残りの $1-0.05^{1/K_0}$（$K_0=\lfloor R/19\rfloor+1$）で、$R\le18$ では 95% になる。`compare.py` は、プロトコルの安全層と、それを動かした参考規則を、同じ合成レビューの上で比べる。**参考規則はプロトコルの改訂案ではない。** 安全層の形を変えるかどうかの材料を作るためのものである。
+
+```bash
+cd simulation
+PYTHONUTF8=1 python -m tiab_sim.compare run --k 200 --r-multiplier 1 --out results/compare_m1   # 全構成×全アーム
+PYTHONUTF8=1 python -m tiab_sim.compare summarize results/compare_m1 --markdown                 # R の層別・3 基準
+```
+
+**レビュー集合（現実寄り、v0 の仮置き）**：適格数 $R$ を Chan et al. 2025（*Research Synthesis Methods* 16(2):308–322、Mendeley DOI 10.17632/7sgmg89zb6.1、CC BY 4.0。D-21 の開発データ）の経験分布から、総文献数 $N$ を同データで検索を再実行した 22 レビューの候補件数から、独立に抽出する。$R/N$ が 14.2 の上限 30% を超える組は両方引き直す。LLM 感度・特異度・AUC は探索と同じ範囲の一様分布。集計値は `tiab_sim/data/` に同梱している（2026-10-01 に `Cochrane-bench` の `data/chen/processed/` から集計）。
+
+- `chen_r_counts.csv`：3 値ラベルを持つ 8,608 レビューについて、$R$＝included＋excluded_fulltext（全文確認に進んだ件数）の値ごとのレビュー数。中央値 17、$R=0$ が 334、$1\le R\le18$ が 4,153。$R=0$ は抽出しない（感度が定義できない。12.1）。
+- `chen_manual_search_n.csv`：22 レビューの $N$（690〜49,162、中央値 3,097）。
+- この $R$ は Cochrane の掲載リストからの再構成で、実際に全文確認へ進んだ件数より少ない可能性が高い。`--r-multiplier`（1・2・3）で $R$ を整数倍した集合を作れる。3 値ラベルのレビューの $N$ は再構成された候補プールで検索規模を表さないため使っていない。
+
+**構成（`CONFIGS`）**：構成を替えても `scenario_id` は変えないので、全構成が同じデータと同じ乱数列を共有する（15.5 の対応比較）。
+
+| 構成 | 内容 | 位置づけ |
+|---|---|---|
+| `protocol_v0` | 既定（無作為標本の検定、目標 0.95・水準 0.05、plateau、再抽出、区間 5%） | 10.2 の範囲内 |
+| `protocol_window` | 区間 2%、検定に入る時点を順位付け順の検定で決める | 10.2 の範囲内（時点の仮置き） |
+| `protocol_window_cum` | 上に加え、累積標本で検定 | 10.2 の範囲内（追加抽出の仮置き） |
+| `relaxed_90_05`・`relaxed_95_10`・`relaxed_90_10` | `protocol_window_cum` の目標 recall・水準を緩めたもの | **プロトコル外の参考規則** |
+| `ranked_window` | 追加の無作為標本を取らず、順位付け順に確認した直近分を標本とみなして検定（Callaghan & Müller-Hansen 2020 の原法）。順位付けが無作為より悪くないことが前提 | **プロトコル外の参考規則**（10.2 の 1 は無作為抽出版に統一している） |
+
+**採点**：`summarize` は構成×アーム×$R$ の層（全体、1–18、19–49、50–99、100–199、200 以上）ごとに次を出す。
+
+- (a) `pi95`・`pi95_lcl`：$Y=I(Se\ge0.95)$ の割合と片側 95% Clopper–Pearson 下限。**プロトコルの主要基準（12.1）はこれだけ。**
+- (b) `pooled_sensitivity`・`pooled_lcl`：全レビューを束ねた感度（$\sum TP/\sum R$）と、レビュー単位 bootstrap（2,000 回）の 5 パーセンタイル。参考。12.1 は主要基準が束ねた感度の下限ではないと明記している。
+- (c) `pi90`・`pi90_lcl`：$I(Se\ge0.90)$ の割合と下限。参考。
+- 作業量：`mean_workload`（レビュー平均）、`weighted_workload`（文献数で重み付け）、`mean_floor`（理論下限 $(R+m_{\min}(N-R,K_0))/N$：完全な順位付けで適格を全部見つけ、検定が 1 回で通る場合）、`mean_excess`（下限との差）。
+
+出力：`set.csv`（凍結した集合）、`manifest.json`（k・倍率・seed・構成・アーム・集計ファイルの sha256、実行ごとの git revision と版）、`runs.csv`（1 行＝構成×レビュー×アーム。逐次追記し、同じ出力先で再実行すると欠けている分だけ足す。集合や構成が違う再実行は拒否する）、`summary.csv`。
 
 ## 今後（v0 の範囲外）
 
