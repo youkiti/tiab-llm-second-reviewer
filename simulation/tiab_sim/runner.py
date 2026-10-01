@@ -13,7 +13,7 @@ from .arms import ARMS, EstimateParams, run_arm
 from .estimate import ALL_HUMAN, HIGH, LOW, MID, category_of
 from .oracle import Oracle
 from .strategies import Context, StrategyParams
-from .synth import make_dataset
+from .synth import Dataset, make_dataset
 
 MASTER_SEED = 20260719  # PROTOCOL.md 19
 
@@ -40,7 +40,7 @@ BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05)
 
 COLUMNS = (
     "scenario_id", "n", "p", "se", "sp", "auc", "n_pos", "n_neg", "c1", "c2",
-    "draws", "checkpoint_step", "plateau_steps", "safety_order", "master_seed", "rep", "arm", "r",
+    "draws", "checkpoint_step", "plateau_steps", "safety_order", "master_seed", "rep", "data_rep", "arm", "r",
     "true_cat", "est_lo", "est_med", "est_hi", "sel_cat", "sel_single",
     "sel_spanned", "audit_n", "tp", "fn", "sensitivity", "y", "unique_human",
     "workload_fraction", "n_tests", "stopped_by_test", "exhausted", "elapsed_ms",
@@ -87,8 +87,25 @@ def build_grid(kind: str) -> list[Scenario]:
     return scenarios
 
 
+def dataset_for(scenario: Scenario, rep: int, master_seed: int = MASTER_SEED,
+                data_rep: int | None = None) -> Dataset:
+    """Construct the dataset for a reproducible replication.
+
+    rep replicates the whole run (dataset and algorithm streams, PROTOCOL.md 14.1).
+    data_rep pins the dataset to another replication so algorithm streams alone
+    are re-drawn (used by the optimizer's re-check, PROTOCOL.md 10.3).
+    """
+    scenario_seed = zlib.crc32(scenario.scenario_id.encode("utf-8"))
+    ss = np.random.SeedSequence(master_seed, spawn_key=(
+        scenario_seed, rep if data_rep is None else data_rep))
+    children = ss.spawn(1 + len(ARMS))
+    return make_dataset(scenario.n, scenario.p, scenario.se, scenario.sp,
+                        scenario.auc, np.random.default_rng(children[0]))
+
+
 def run_one(scenario: Scenario, rep: int,
-            master_seed: int = MASTER_SEED, arms: tuple[str, ...] = ARMS) -> list[dict]:
+            master_seed: int = MASTER_SEED, arms: tuple[str, ...] = ARMS,
+            *, data_rep: int | None = None) -> list[dict]:
     """Share one dataset across arms (15.5), with fixed arm streams (19).
 
     This orchestration entry point constructs explicit local generators;
@@ -96,19 +113,18 @@ def run_one(scenario: Scenario, rep: int,
     Seeds depend only on master_seed, scenario_id, and rep, so scenario
     ordering and --scenario filtering do not change any run (19).
     """
-    return list(_iter_run(scenario, rep, master_seed, arms))
+    return list(_iter_run(scenario, rep, master_seed, arms, data_rep=data_rep))
 
 
 def _iter_run(scenario: Scenario, rep: int,
-              master_seed: int, arms: tuple[str, ...]):
+              master_seed: int, arms: tuple[str, ...], *, data_rep: int | None = None):
     """Yield completed arms while holding one shared dataset (15.5, 19)."""
     if any(arm not in ARMS for arm in arms):
         raise ValueError("unknown arm")
     scenario_seed = zlib.crc32(scenario.scenario_id.encode("utf-8"))
     ss = np.random.SeedSequence(master_seed, spawn_key=(scenario_seed, rep))
     children = ss.spawn(1 + len(ARMS))
-    ds = make_dataset(scenario.n, scenario.p, scenario.se, scenario.sp,
-                      scenario.auc, np.random.default_rng(children[0]))
+    ds = dataset_for(scenario, rep, master_seed, data_rep)
     oracle = Oracle(ds.labels)
     ctx = Context(ds.n, ds.llm_positive, ds.score)
     true_cat = category_of(ds.r / ds.n, scenario.c1, scenario.c2)
@@ -124,6 +140,7 @@ def _iter_run(scenario: Scenario, rep: int,
         elapsed_ms = round((perf_counter() - start) * 1000, 1)
         ev = oracle.evaluate(view)
         values = dict(asdict(scenario), master_seed=master_seed, rep=rep, arm=arm,
+                      data_rep=rep if data_rep is None else data_rep,
                       **ev, true_cat=true_cat, est_lo=result.est_lo,
                       est_med=result.est_med, est_hi=result.est_hi,
                       sel_cat=result.sel_category, sel_single=result.sel_single,

@@ -53,6 +53,10 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
             true_category: int | None = None) -> ArmResult:
     """Run a comparison arm (PROTOCOL.md 11).
 
+    With one shared generator a different audit size shifted every later draw.
+    Separate streams let candidates differing only in audit size share their
+    stopping draws (PROTOCOL.md 19).
+
     priority_fixed omits initial-learning cost (14.1): fixed ranking is a
     v0 placeholder (10 item 4). adaptive_srs is a v0 placeholder comparison
     design for the estimation step, not a PROTOCOL.md item. It takes the
@@ -61,32 +65,33 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
     true category is represented as a single selection without an estimate
     for adaptive_oracle (11 secondary comparison).
     """
+    audit_rng, interval_rng, strategy_rng = rng.spawn(3)
     if arm not in ARMS:
         raise ValueError(f"unknown arm: {arm}")
     lo = med = hi = category = single = spanned = None
     audit_n = 0
     if arm == "all_human":
-        strategy = run_all_human(ctx, view, rng)
+        strategy = run_all_human(ctx, view, strategy_rng)
     elif arm == "low_fixed":
-        strategy = run_low(ctx, view, strat, rng)
+        strategy = run_low(ctx, view, strat, strategy_rng)
     elif arm == "priority_fixed":
-        strategy = run_prioritized(ctx, view, strat, rng)
+        strategy = run_prioritized(ctx, view, strat, strategy_rng)
     elif arm == "adaptive_oracle":
         if true_category is None:
             raise ValueError("adaptive_oracle requires true_category")
         category, single, spanned = true_category, True, (true_category,)
-        strategy = run_by_category(ctx, view, category, strat, rng)
+        strategy = run_by_category(ctx, view, category, strat, strategy_rng)
     else:
         if arm == "adaptive_stratified":
-            audit = stratified_audit(view, ctx.llm_positive, est.n_pos, est.n_neg, rng)
+            audit = stratified_audit(view, ctx.llm_positive, est.n_pos, est.n_neg, audit_rng)
         else:
             n_llm_positive = int(ctx.llm_positive.sum())
             n_llm_negative = ctx.n - n_llm_positive
             budget = min(est.n_pos, n_llm_positive) + min(est.n_neg, n_llm_negative)
-            audit = whole_set_audit(view, budget, rng)
+            audit = whole_set_audit(view, budget, audit_rng)
         audit_n = len(audit.audited_ids)
-        lo, med, hi = beta_binomial_interval(audit, ctx.n, rng, est.draws)
+        lo, med, hi = beta_binomial_interval(audit, ctx.n, interval_rng, est.draws)
         selection = select_category(lo, hi, est.c1, est.c2, est.safety_order)
         category, single, spanned = selection.category, selection.single, selection.spanned
-        strategy = run_by_category(ctx, view, category, strat, rng)
+        strategy = run_by_category(ctx, view, category, strat, strategy_rng)
     return ArmResult(arm, lo, med, hi, category, single, spanned, audit_n, strategy)

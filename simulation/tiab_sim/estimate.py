@@ -19,11 +19,12 @@ class AuditResult:
 
 def _audit(view: LabelView, strata: tuple[np.ndarray, ...],
            sizes: tuple[int, ...], rng: np.random.Generator) -> AuditResult:
+    """Use nested permutation prefixes for paired comparisons (PROTOCOL.md 15.5)."""
     if view.n_revealed:
         raise ValueError("audit must be the first label-access event")
     if any(not isinstance(n, (int, np.integer)) or n < 0 for n in sizes):
         raise ValueError("sample sizes must be nonnegative integers")
-    samples = [ids.copy() if len(ids) <= n else rng.choice(ids, n, replace=False)
+    samples = [ids.copy() if len(ids) <= n else rng.permutation(ids)[:n]
                for ids, n in zip(strata, sizes)]
     audited_ids = np.concatenate(samples)
     labels = view.reveal(audited_ids, tag="audit")
