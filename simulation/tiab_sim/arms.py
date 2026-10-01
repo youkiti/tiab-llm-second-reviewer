@@ -6,7 +6,7 @@ import numpy as np
 
 from .estimate import (
     ALL_HUMAN, HIGH, LOW, MID, beta_binomial_interval, select_category,
-    stratified_audit, whole_set_audit,
+    _audit, stratified_audit, whole_set_audit,
 )
 from .oracle import LabelView
 from .strategies import (
@@ -56,6 +56,9 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
             true_category: int | None = None) -> ArmResult:
     """Run a comparison arm (PROTOCOL.md 11).
 
+    Forced records are checked in full before the separate audit strata
+    (PROTOCOL.md 9.2 steps 1-3).
+
     With one shared generator a different audit size shifted every later draw.
     Separate streams let candidates differing only in audit size share their
     stopping draws (PROTOCOL.md 19).
@@ -99,7 +102,18 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
         category, single, spanned = true_category, True, (true_category,)
         strategy = run_by_category(ctx, view, category, strat, strategy_rng)
     else:
-        if arm == "adaptive_stratified":
+        # PROTOCOL.md 9.2 steps 1-3: the forced stratum contributes a census.
+        r_forced = 0
+        if ctx.forced is not None and ctx.forced.any():
+            r_forced = int(view.reveal(np.flatnonzero(ctx.forced), tag="forced").sum())
+            pos = np.flatnonzero(ctx.llm_positive & ~ctx.forced)
+            neg = np.flatnonzero(~ctx.llm_positive & ~ctx.forced)
+            if arm == "adaptive_stratified":
+                audit = _audit(view, (pos, neg), (est.n_pos, est.n_neg), audit_rng)
+            else:
+                budget = min(est.n_pos, len(pos)) + min(est.n_neg, len(neg))
+                audit = _audit(view, (np.flatnonzero(~ctx.forced),), (budget,), audit_rng)
+        elif arm == "adaptive_stratified":
             audit = stratified_audit(view, ctx.llm_positive, est.n_pos, est.n_neg, audit_rng)
         else:
             n_llm_positive = int(ctx.llm_positive.sum())
@@ -108,7 +122,8 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
             audit = whole_set_audit(view, budget, audit_rng)
         audit_n = len(audit.audited_ids)
         audit_census = sum(size == n for size, n in zip(audit.stratum_size, audit.n))
-        lo, med, hi = beta_binomial_interval(audit, ctx.n, interval_rng, est.draws)
+        lo, med, hi = beta_binomial_interval(audit, ctx.n, interval_rng, est.draws,
+                                             r_forced=r_forced)
         selection = select_category(lo, hi, est.c1, est.c2, est.safety_order)
         category, single, spanned = selection.category, selection.single, selection.spanned
         strategy = run_by_category(ctx, view, category, strat, strategy_rng)

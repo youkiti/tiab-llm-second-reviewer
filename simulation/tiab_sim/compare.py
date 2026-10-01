@@ -42,6 +42,12 @@ CONFIGS = {
     **{f"hybrid_cut_{cut}": dict(hybrid_cut=cut) for cut in (19, 50, 100, 200)},
     "protocol_single": dict(retest="single"),
     "protocol_spend": dict(retest="spend"),
+    "protocol_cumulative": dict(retest="cumulative"),
+    **{f"bounds_{c1!r}_{c2!r}": dict(c1=c1, c2=c2)
+       for c1 in (0.002, 0.005, 0.01) for c2 in (0.02, 0.05, 0.10)
+       if (c1, c2) != (0.005, 0.05)},
+    "audit_100": dict(n_pos=100, n_neg=100),
+    "audit_500": dict(n_pos=500, n_neg=500),
 }
 CONFIG_DESCRIPTIONS = {
     "protocol_v0": "Inside PROTOCOL.md 10.2: v0 plateau timing and redraw tests.",
@@ -56,11 +62,21 @@ CONFIG_DESCRIPTIONS = {
        "PROTOCOL.md 10.2) below." for cut in (19, 50, 100, 200)},
     "protocol_single": "Inside PROTOCOL.md 10.2: v0 plateau timing, one test then full check.",
     "protocol_spend": "Inside PROTOCOL.md 10.2: v0 plateau timing, re-tests at halving levels.",
+    "protocol_cumulative": "Inside PROTOCOL.md 10.2: v0 plateau timing and cumulative tests.",
+    **{f"bounds_{c1!r}_{c2!r}":
+       f"PROTOCOL.md 10.2 strategies unchanged: v0 placeholder cutoffs c1={c1}, c2={c2} "
+       "from the PROTOCOL.md 10.1 grid."
+       for c1 in (0.002, 0.005, 0.01) for c2 in (0.02, 0.05, 0.10)
+       if (c1, c2) != (0.005, 0.05)},
+    **{f"audit_{size}":
+       f"PROTOCOL.md 10.2 strategies unchanged: v0 placeholder audit size {size} per stratum "
+       "(PROTOCOL.md 9.2 step 4)."
+       for size in (100, 500)},
 }
 COLUMNS = ("config", *runner.COLUMNS)
 STRATA = ("all", "1-18", "19-49", "50-99", "100-199", ">=200")
 SUMMARY_COLUMNS = (
-    "config", "arm", "stratum", "reviews", "pi95", "pi95_lcl", "pi90", "pi90_lcl",
+    "config", "arm", "stratum", "reviews", "reviews_final", "reviews_ta", "pi95", "pi95_lcl", "pi90", "pi90_lcl",
     "pooled_sensitivity", "pooled_lcl", "mean_workload", "weighted_workload",
     "mean_floor", "mean_excess", "mean_sensitivity", "stop_rate", "exhausted_rate",
     "guaranteed_rate", "pi95_ta", "pooled_sensitivity_ta", "advanced_share",
@@ -68,7 +84,7 @@ SUMMARY_COLUMNS = (
 CRITERIA_COLUMNS = ("pi95", "pi95_lcl", "pi90", "pi90_lcl",
                     "pooled_sensitivity", "pooled_lcl")
 PAIR_COLUMNS = (
-    "config", "arm", "stratum", "reviews", "mean_workload", "ref_workload",
+    "config", "arm", "stratum", "reviews", "reviews_final", "mean_workload", "ref_workload",
     "diff_workload", "diff_workload_lo", "diff_workload_hi",
     "records_saved", "records_saved_lo", "records_saved_hi",
     "mean_sensitivity", "ref_sensitivity", "diff_sensitivity",
@@ -77,7 +93,7 @@ PAIR_COLUMNS = (
 
 
 REPS_COLUMNS = (
-    "config", "arm", "reviews", "reps", "mean_workload", "mean_workload_lo",
+    "config", "arm", "reviews", "reviews_final", "reps", "mean_workload", "mean_workload_lo",
     "mean_workload_hi", "mean_sensitivity", "mean_sensitivity_lo",
     "mean_sensitivity_hi", "pooled_sensitivity", "miss_rate95", "miss_rate90",
     "advanced_share", "mean_calib_n", "median_calib_threshold",
@@ -87,6 +103,31 @@ REPS_COLUMNS = (
 
 PATH_COLUMNS = ("config", "arm", "procedure", "runs", "run_share", "mean_workload",
                 "pooled_sensitivity", "pi95")
+
+
+def _number(value):
+    return float(value) if value != "" else float("nan")
+
+
+def _mean(values, axis=None):
+    """Skip undefined review outcomes (PROTOCOL.md 12.1)."""
+    values = np.asarray(values, dtype=float)
+    if values.size and not np.isnan(values).any():
+        return values.mean(axis=axis)
+    count = np.sum(~np.isnan(values), axis=axis)
+    return np.divide(np.nansum(values, axis=axis), count,
+                     out=np.full(np.shape(count), np.nan), where=count != 0)
+
+
+def _percentile(values, q):
+    values = np.asarray(values)
+    values = values[~np.isnan(values)]
+    return np.percentile(values, q) if values.size else np.full(np.shape(q), np.nan)
+
+
+def _blank_undefined(row):
+    return {key: "" if isinstance(value, (float, np.floating)) and np.isnan(value)
+            else value for key, value in row.items()}
 
 
 def paths_rows(rows) -> list[dict]:
@@ -108,8 +149,9 @@ def paths_rows(rows) -> list[dict]:
                            run_share=len(runs) / totals[config, arm],
                            mean_workload=float(np.mean([float(r["workload_fraction"]) for r in runs])),
                            pooled_sensitivity=sum(int(r["tp_final"]) for r in runs) / total
-                           if total else float("nan"),
-                           pi95=float(np.mean([float(r["sensitivity_final"]) >= .95 for r in runs]))))
+                           if total else "",
+                           pi95=float(np.mean([float(r["sensitivity_final"]) >= .95 for r in runs
+                                               if int(r["r_final"]) >= 1])) if total else ""))
     return result
 
 
@@ -141,22 +183,24 @@ def reps_rows(rows) -> list[dict]:
     result = []
     for (config, arm), group in sorted(groups.items()):
         runs = [group[sid, rep] for sid in reviews for rep in reps]
-        row = dict(config=config, arm=arm, reviews=len(reviews), reps=len(reps))
+        row = dict(config=config, arm=arm, reviews=len(reviews), reps=len(reps),
+                   reviews_final=sum(int(group[sid, reps[0]]["r_final"]) >= 1 for sid in reviews))
 
         def cluster_mean(values):
-            return np.asarray(values).reshape(len(reviews), len(reps)).mean(axis=1)
+            return _mean(np.asarray(values).reshape(len(reviews), len(reps)), axis=1)
 
         for field, name in (("workload_fraction", "mean_workload"),
                             ("sensitivity_final", "mean_sensitivity")):
-            means = cluster_mean([float(r[field]) for r in runs])
-            row[name] = float(means.mean())
-            lo, hi = np.percentile(means[indices].mean(axis=1), [2.5, 97.5])
+            means = cluster_mean([_number(r[field]) for r in runs])
+            row[name] = float(_mean(means))
+            lo, hi = _percentile(_mean(means[indices], axis=1), [2.5, 97.5])
             row[name + "_lo"], row[name + "_hi"] = float(lo), float(hi)
         total = sum(int(r["r_final"]) for r in runs)
         row["pooled_sensitivity"] = (sum(int(r["tp_final"]) for r in runs) / total
                                      if total else float("nan"))
         for field, name in (("y_final", "miss_rate95"), ("y90_final", "miss_rate90")):
-            row[name] = float(cluster_mean([int(r[field]) == 0 for r in runs]).mean())
+            row[name] = float(_mean(cluster_mean([int(r[field]) == 0 if int(r["r_final"]) >= 1
+                                                   else np.nan for r in runs])))
         row["advanced_share"] = float(cluster_mean([
             int(r["advanced"]) / int(r["n"]) for r in runs]).mean())
         for field, name in (("calib_n", "mean_calib_n"),
@@ -168,7 +212,7 @@ def reps_rows(rows) -> list[dict]:
                                np.mean(values)) if values else "")
         filtered = [float(r["filtered_share"]) for r in runs if r.get("filtered_share", "") != ""]
         row["no_filter_rate"] = float(np.mean(np.asarray(filtered) == 0)) if filtered else ""
-        result.append({key: row[key] for key in REPS_COLUMNS})
+        result.append(_blank_undefined({key: row[key] for key in REPS_COLUMNS}))
     return result
 
 
@@ -307,7 +351,8 @@ def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, r
 
 
 def _freeze_replay(reviews, out_dir, scores_path, threshold, master_seed, draws,
-                   configs, arms, rep=0, reps=1, missing="forced"):
+                   configs, arms, rep=0, reps=1, missing="forced", reviews_file=None,
+                   scores=None):
     """Freeze replay source and invocation provenance (PROTOCOL.md 19)."""
     scores_path = Path(scores_path)
     with scores_path.open("rb") as handle:
@@ -320,6 +365,15 @@ def _freeze_replay(reviews, out_dir, scores_path, threshold, master_seed, draws,
     manifest["data"] = {key: getattr(reviews[0], key) for key in
                         ("h_se", "h_se_ta", "h_sp", "rho_hl", "rho_hh", "calib_batch")}
     manifest["data"]["missing"] = missing
+    if scores is None:
+        loaded = load_scores(scores_path)
+        scores = {key: value for key, value in loaded.items()
+                  if f"replay_{key}" in {r.scenario_id for r in reviews}}
+    manifest.update(reviews_file=Path(reviews_file).name if reviews_file else None,
+                    reviews_file_sha256=hashlib.sha256(Path(reviews_file).read_bytes()).hexdigest()
+                    if reviews_file else None,
+                    label_ta=any(value.label_ta is not None for value in scores.values()),
+                    records_no_output=sum(int(np.isnan(value.p).sum()) for value in scores.values()))
     _freeze_set(reviews, out_dir, manifest)
 
 
@@ -421,43 +475,50 @@ def _summarize_groups(groups, population, master_seed):
     summaries = []
     for stratum in STRATA:
         keys = sorted(key for key, (_, _, r) in population.items()
-                      if stratum == "all" or _stratum(r) == stratum)
+                      if stratum == "all" or (r >= 1 and _stratum(r) == stratum))
         count = len(keys)
         indices = rng.integers(count, size=(2000, count)) if count else None
         for (config, arm), group in groups.items():
-            result = dict(config=config, arm=arm, stratum=stratum, reviews=count)
+            result = dict(config=config, arm=arm, stratum=stratum, reviews=count,
+                          reviews_final=sum(population[key][2] >= 1 for key in keys))
+            result["reviews_ta"] = sum(population[key][1] >= 1 for key in keys)
             if not count:
                 summaries.append({**result, **dict.fromkeys(SUMMARY_COLUMNS[4:], "")})
                 continue
             selected = [group[key] for key in keys]
 
             def values(field):
-                return np.array([float(row[field]) for row in selected])
+                return np.array([_number(row[field]) for row in selected])
 
             r, tp, n = values("r_final"), values("tp_final"), values("n")
             floor = np.array([workload_floor(int(nn), int(rr)) for nn, rr in zip(n, values("r"))])
             workload = values("workload_fraction")
-            result.update(pi95=float(values("y_final").mean()),
-                          pi95_lcl=summarize.lower_limit(int(values("y_final").sum()), count),
-                          pi90=float(values("y90_final").mean()),
-                          pi90_lcl=summarize.lower_limit(int(values("y90_final").sum()), count),
-                          pooled_sensitivity=float(tp.sum() / r.sum()),
-                          pooled_lcl=float(np.percentile(tp[indices].sum(axis=1) /
-                                                        r[indices].sum(axis=1), 5)),
+            evaluable = result["reviews_final"]
+            with np.errstate(invalid="ignore", divide="ignore"):
+                pooled = tp[indices].sum(axis=1) / r[indices].sum(axis=1)
+            result.update(pi95=float(_mean(values("y_final"))),
+                          pi95_lcl=summarize.lower_limit(int(np.nansum(values("y_final"))), evaluable)
+                          if evaluable else "",
+                          pi90=float(_mean(values("y90_final"))),
+                          pi90_lcl=summarize.lower_limit(int(np.nansum(values("y90_final"))), evaluable)
+                          if evaluable else "",
+                          pooled_sensitivity=float(tp.sum() / r.sum()) if evaluable else "",
+                          pooled_lcl=float(_percentile(pooled, 5)),
                           mean_workload=float(workload.mean()),
                           weighted_workload=float((workload * n).sum() / n.sum()),
                           mean_floor=float(floor.mean()), mean_excess=float((workload - floor).mean()),
-                          mean_sensitivity=float(values("sensitivity_final").mean()),
+                          mean_sensitivity=float(_mean(values("sensitivity_final"))),
                           stop_rate=float(values("stopped_by_test").mean()),
                           exhausted_rate=float(values("exhausted").mean()),
                           guaranteed_rate=float(np.mean([
                               row.get("procedure") == "hybrid_cut_test" for row in selected]))
                           if any(row.get("procedure", "").startswith("hybrid_")
                                  for row in group.values()) else "")
-            result.update(pi95_ta=float(values("y").mean()),
-                          pooled_sensitivity_ta=float(values("tp").sum() / values("r").sum()),
+            result.update(pi95_ta=float(_mean(values("y"))),
+                          pooled_sensitivity_ta=float(values("tp").sum() / values("r").sum())
+                          if result["reviews_ta"] else "",
                           advanced_share=float((values("advanced") / n).mean()))
-            summaries.append(result)
+            summaries.append(_blank_undefined(result))
     return summaries
 
 
@@ -481,13 +542,14 @@ def pair_rows(rows, reference="all_human") -> list[dict]:
     results = []
     for stratum in STRATA:
         keys = sorted(key for key, (_, _, r) in population.items()
-                      if stratum == "all" or _stratum(r) == stratum)
+                      if stratum == "all" or (r >= 1 and _stratum(r) == stratum))
         count = len(keys)
         indices = rng.integers(count, size=(2000, count)) if count else None
         for (config, arm), group in groups.items():
             if arm == reference:
                 continue
-            result = dict(config=config, arm=arm, stratum=stratum, reviews=count)
+            result = dict(config=config, arm=arm, stratum=stratum, reviews=count,
+                          reviews_final=sum(population[key][2] >= 1 for key in keys))
             if not count:
                 results.append({**result, **dict.fromkeys(PAIR_COLUMNS[4:], "")})
                 continue
@@ -501,16 +563,17 @@ def pair_rows(rows, reference="all_human") -> list[dict]:
             for field, name, sign in (("workload_fraction", "diff_workload", 1),
                                       ("workload_fraction", "records_saved", -1),
                                       ("sensitivity_final", "diff_sensitivity", 1)):
-                delta = np.array([sign * (float(group[key][field]) - float(ref[key][field]))
+                delta = np.array([sign * (_number(group[key][field]) - _number(ref[key][field]))
                                   for key in keys])
                 if name == "records_saved":
                     delta *= np.array([float(group[key]["n"]) for key in keys])
-                lo, hi = np.percentile(delta[indices].mean(axis=1), [2.5, 97.5])
-                result.update({name: float(delta.mean()), f"{name}_lo": float(lo),
+                lo, hi = _percentile(_mean(delta[indices], axis=1), [2.5, 97.5])
+                result.update({name: float(_mean(delta)), f"{name}_lo": float(lo),
                                f"{name}_hi": float(hi)})
-            result["miss_rate90"] = float(np.mean([int(group[key]["y90_final"]) == 0 for key in keys]))
+            result["miss_rate90"] = float(_mean([int(group[key]["y90_final"]) == 0 for key in keys
+                                                       if population[key][2] >= 1]))
             result["advanced_share"] = summary["advanced_share"]
-            results.append(result)
+            results.append(_blank_undefined(result))
     return results
 
 
@@ -519,8 +582,11 @@ def _pairs_markdown(rows, summaries, reference):
                "records_saved [lo, hi]", "mean_sensitivity", "diff_sensitivity [lo, hi]",
                "pi95 (lcl)", "pi90", "miss_rate90", "advanced_share", "pooled_sensitivity (lcl)")
 
+    def fmt(value):
+        return f"{value:.3f}" if value != "" else ""
+
     def interval(row, name):
-        if name not in row:
+        if name not in row or row[name] == "":
             return ""
         digits = 1 if name == "records_saved" else 3
         return (f"{row[name]:.{digits}f} [{row[name + '_lo']:.{digits}f}, "
@@ -533,15 +599,15 @@ def _pairs_markdown(rows, summaries, reference):
         print(f"\n{config}\n")
         print("| " + " | ".join(columns) + " |")
         print("| " + " | ".join("---" for _ in columns) + " |")
-        selected = [dict(ref, miss_rate90=1 - ref["pi90"])]
+        selected = [dict(ref, miss_rate90=1 - ref["pi90"] if ref["pi90"] != "" else "")]
         selected.extend(row for row in rows if row["config"] == config and row["stratum"] == "all")
         for row in selected:
             record = (row["arm"], str(row["reviews"]), f"{row['mean_workload']:.3f}",
                       interval(row, "diff_workload"), interval(row, "records_saved"),
-                      f"{row['mean_sensitivity']:.3f}", interval(row, "diff_sensitivity"),
-                      f"{row['pi95']:.3f} ({row['pi95_lcl']:.3f})", f"{row['pi90']:.3f}",
-                      f"{row['miss_rate90']:.3f}", f"{row['advanced_share']:.3f}",
-                      f"{row['pooled_sensitivity']:.3f} ({row['pooled_lcl']:.3f})")
+                      fmt(row["mean_sensitivity"]), interval(row, "diff_sensitivity"),
+                      f"{fmt(row['pi95'])} ({fmt(row['pi95_lcl'])})", fmt(row["pi90"]),
+                      fmt(row["miss_rate90"]), fmt(row["advanced_share"]),
+                      f"{fmt(row['pooled_sensitivity'])} ({fmt(row['pooled_lcl'])})")
             print("| " + " | ".join(record) + " |")
 
 
@@ -553,7 +619,7 @@ def _markdown(rows):
             print("| " + " | ".join(f"{value:.3f}" if isinstance(value, float) else str(value)
                                     for value in record) + " |")
 
-    columns = (*tuple(key for key in SUMMARY_COLUMNS[:12] if key != "stratum"),
+    columns = (*tuple(key for key in SUMMARY_COLUMNS[:14] if key != "stratum"),
                "guaranteed_rate", "pi95_ta", "pooled_sensitivity_ta", "advanced_share")
     table(columns, [[row[key] for key in columns] for row in rows if row["stratum"] == "all"])
     lookup = {(r["config"], r["arm"], r["stratum"]): r for r in rows}
@@ -594,6 +660,7 @@ def main(argv=None):
     run.add_argument("--se-range", type=_se_range)
     replay = commands.add_parser("replay")
     replay.add_argument("--scores", required=True)
+    replay.add_argument("--reviews-file")
     replay.add_argument("--threshold", type=float, default=0.3)
     replay.add_argument("--missing", choices=("forced", "as_is"), default="forced")
     replay.add_argument("--out", required=True)
@@ -637,12 +704,22 @@ def main(argv=None):
         datasets = None
         if args.command == "replay":
             scores = load_scores(args.scores)
+            if args.reviews_file:
+                requested = {line.strip() for line in Path(args.reviews_file).read_text(
+                    encoding="utf-8").splitlines() if line.strip()}
+                unknown = requested - scores.keys()
+                if unknown:
+                    raise ValueError(f"unknown review ids: {sorted(unknown)}")
+                scores = {key: value for key, value in scores.items() if key in requested}
+                if not scores:
+                    raise ValueError("reviews-file selects no reviews")
             reviews, datasets = build_replay_set(scores, args.threshold,
                                                  args.master_seed, draws=args.draws, human=human,
                                                  missing=args.missing)
             reviews = [replace(review, calib_batch=args.calib_batch) for review in reviews]
             _freeze_replay(reviews, args.out, args.scores, args.threshold, args.master_seed,
-                           args.draws, configs, arms, reps=args.reps, missing=args.missing)
+                           args.draws, configs, arms, reps=args.reps, missing=args.missing,
+                           reviews_file=args.reviews_file, scores=scores)
         else:
             prior = dict(runner.DEV_PRIOR)
             if args.se_range is not None:
