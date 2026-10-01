@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-07-22T12:18:19.889163</dc:date>
+    <dc:date>2026-10-01T16:29:27.688221</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -32,122 +32,122 @@ z
    <g id="patch_2">
     <path d="M 403.2 126.126752 
 Q 403.2 141.839461 403.2 156.210528 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 406 150.610528 
 L 403.2 156.210528 
 L 400.4 150.610528 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_3">
     <path d="M 317.442782 266.985126 
 Q 269.912126 299.324509 213.79495 301.180937 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 219.484466 303.794252 
 L 213.79495 301.180937 
 L 219.299312 298.197314 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_4">
     <path d="M 488.886803 267.077175 
 Q 535.454922 302.878903 592.617583 308.075194 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 587.294063 304.779722 
 L 592.617583 308.075194 
 L 586.787093 310.356726 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_5">
     <path d="M 210.456637 381.232391 
 Q 210.456637 400.489381 210.456637 418.40473 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 213.256637 412.80473 
 L 210.456637 418.40473 
 L 207.656637 412.80473 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_6">
     <path d="M 210.456637 544.219384 
 Q 210.456637 577.651499 210.456637 609.741973 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 213.256637 604.141973 
 L 210.456637 609.741973 
 L 207.656637 604.141973 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_7">
     <path d="M 210.456637 721.377711 
 Q 210.456637 758.352031 210.456637 793.98471 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 213.256637 788.38471 
 L 210.456637 793.98471 
 L 207.656637 788.38471 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_8">
     <path d="M 387.675638 836.298947 
 Q 403.200467 836.298947 417.383656 836.298947 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 411.783656 833.498947 
 L 417.383656 836.298947 
 L 411.783656 839.098947 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_9">
     <path d="M 595.943363 877.274928 
 Q 595.943363 900.075482 595.943363 921.534396 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 598.743363 915.934396 
 L 595.943363 921.534396 
 L 593.143363 915.934396 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_10">
     <path d="M 595.943363 990.656197 
 Q 595.943363 1015.228647 595.943363 1038.459456 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 598.743363 1032.859456 
 L 595.943363 1038.459456 
 L 593.143363 1032.859456 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_11">
     <path d="M 595.943363 1114.666075 
 Q 595.943363 1133.923065 595.943363 1151.838414 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 598.743363 1146.238414 
 L 595.943363 1151.838414 
 L 593.143363 1146.238414 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_12">
     <path d="M 595.943363 1249.307805 
 Q 595.943363 1265.020513 595.943363 1279.391581 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 598.743363 1273.791581 
 L 595.943363 1279.391581 
 L 593.143363 1273.791581 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_13">
     <path d="M 433.63382 1202.907627 
 Q 400.752143 1252.843039 399.744287 1311.281541 
-" clip-path="url(#pfc580e5530)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: none; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
     <path d="M 402.640436 1305.730656 
 L 399.744287 1311.281541 
 L 397.041269 1305.63409 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #333333; stroke: #333333; stroke-width: 1.2; stroke-linecap: round"/>
    </g>
    <g id="patch_14">
     <path d="M 34.534513 129.793263 
@@ -160,7 +160,7 @@ Q 26.123894 26.333053 26.123894 34.836632
 L 26.123894 121.289684 
 Q 26.123894 129.793263 34.534513 129.793263 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #e8ecf3; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #e8ecf3; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_15">
     <path d="M 34.534513 271.519579 
@@ -173,7 +173,7 @@ Q 26.123894 153.886737 26.123894 162.390316
 L 26.123894 263.016 
 Q 26.123894 271.519579 34.534513 271.519579 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #e8ecf3; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #e8ecf3; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_16">
     <path d="M 38.038938 384.900632 
@@ -186,7 +186,7 @@ Q 29.628319 295.613053 29.628319 304.116632
 L 29.628319 376.397053 
 Q 29.628319 384.900632 38.038938 384.900632 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #dbe9f7; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #dbe9f7; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_17">
     <path d="M 423.525664 377.814316 
@@ -199,7 +199,7 @@ Q 415.115044 302.699368 415.115044 311.202947
 L 415.115044 369.310737 
 Q 415.115044 377.814316 423.525664 377.814316 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #dcefdc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #dcefdc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_18">
     <path d="M 38.038938 547.885895 
@@ -212,7 +212,7 @@ Q 29.628319 416.080421 29.628319 424.584
 L 29.628319 539.382316 
 Q 29.628319 547.885895 38.038938 547.885895 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #dbe9f7; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #dbe9f7; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_19">
     <path d="M 38.038938 725.043789 
@@ -225,7 +225,7 @@ Q 29.628319 607.410947 29.628319 615.914526
 L 29.628319 716.540211 
 Q 29.628319 725.043789 38.038938 725.043789 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #dbe9f7; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #dbe9f7; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_20">
     <path d="M 38.038938 880.942737 
@@ -238,7 +238,7 @@ Q 29.628319 791.655158 29.628319 800.158737
 L 29.628319 872.439158 
 Q 29.628319 880.942737 38.038938 880.942737 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #fbe7c6; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #fbe7c6; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_21">
     <path d="M 423.525664 880.942737 
@@ -251,7 +251,7 @@ Q 415.115044 791.655158 415.115044 800.158737
 L 415.115044 872.439158 
 Q 415.115044 880.942737 423.525664 880.942737 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #dcefdc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #dcefdc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_22">
     <path d="M 423.525664 994.323789 
@@ -264,7 +264,7 @@ Q 415.115044 919.208842 415.115044 927.712421
 L 415.115044 985.820211 
 Q 415.115044 994.323789 423.525664 994.323789 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #dcefdc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #dcefdc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_23">
     <path d="M 423.525664 1118.334316 
@@ -277,7 +277,7 @@ Q 415.115044 1036.133053 415.115044 1044.636632
 L 415.115044 1109.830737 
 Q 415.115044 1118.334316 423.525664 1118.334316 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #dcefdc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #dcefdc; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_24">
     <path d="M 595.943363 1155.183158 
@@ -285,7 +285,7 @@ L 757.146903 1201.244211
 L 595.943363 1247.305263 
 L 434.739823 1201.244211 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #f5f5f5; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #f5f5f5; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_25">
     <path d="M 479.59646 1352.182737 
@@ -298,7 +298,7 @@ Q 471.185841 1277.067789 471.185841 1285.571368
 L 471.185841 1343.679158 
 Q 471.185841 1352.182737 479.59646 1352.182737 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #d4edda; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #d4edda; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_26">
     <path d="M 52.056637 1355.725895 
@@ -311,7 +311,7 @@ Q 43.646018 1273.524632 43.646018 1282.028211
 L 43.646018 1347.222316 
 Q 43.646018 1355.725895 52.056637 1355.725895 
 z
-" clip-path="url(#pfc580e5530)" style="fill: #f4d6d6; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
+" clip-path="url(#p4e7f8bac77)" style="fill: #f4d6d6; stroke: #333333; stroke-width: 1.2; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <!-- データセットの収集・適格性確認・review-family同定（§6） -->
@@ -1371,8 +1371,8 @@ z
      <use xlink:href="#Meiryo-36" transform="translate(2622.074219 0)"/>
      <use xlink:href="#Meiryo-ff09" transform="translate(2684.183594 0)"/>
     </g>
-    <!-- DTA 13／CDSR 69／協力者提供 約50／Chen et al. 2025 8,630（開発データ限定・D-21） -->
-    <g transform="translate(202.759648 87.64992) scale(0.095 -0.095)">
+    <!-- DTA 13／CDSR 69／協力者提供 約50／Chan et al. 2025 8,630（開発データ限定・D-21） -->
+    <g transform="translate(202.745547 87.64992) scale(0.095 -0.095)">
      <defs>
       <path id="Meiryo-44" d="M 578 0 
 L 578 4709 
@@ -2348,40 +2348,40 @@ z
      <use xlink:href="#Meiryo-ff0f" transform="translate(1746.513672 0)"/>
      <use xlink:href="#Meiryo-43" transform="translate(1846.513672 0)"/>
      <use xlink:href="#Meiryo-68" transform="translate(1913.75 0)"/>
-     <use xlink:href="#Meiryo-65" transform="translate(1975.566406 0)"/>
-     <use xlink:href="#Meiryo-6e" transform="translate(2033.28125 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(2095.097656 0)"/>
-     <use xlink:href="#Meiryo-65" transform="translate(2129.082031 0)"/>
-     <use xlink:href="#Meiryo-74" transform="translate(2186.796875 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(2224.6875 0)"/>
-     <use xlink:href="#Meiryo-61" transform="translate(2258.671875 0)"/>
-     <use xlink:href="#Meiryo-6c" transform="translate(2316.679688 0)"/>
-     <use xlink:href="#Meiryo-2e" transform="translate(2342.070312 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(2376.982422 0)"/>
-     <use xlink:href="#Meiryo-32" transform="translate(2410.966797 0)"/>
-     <use xlink:href="#Meiryo-30" transform="translate(2473.076172 0)"/>
-     <use xlink:href="#Meiryo-32" transform="translate(2535.185547 0)"/>
-     <use xlink:href="#Meiryo-35" transform="translate(2597.294922 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(2659.404297 0)"/>
-     <use xlink:href="#Meiryo-38" transform="translate(2693.388672 0)"/>
-     <use xlink:href="#Meiryo-2c" transform="translate(2755.498047 0)"/>
-     <use xlink:href="#Meiryo-36" transform="translate(2790.410156 0)"/>
-     <use xlink:href="#Meiryo-33" transform="translate(2852.519531 0)"/>
-     <use xlink:href="#Meiryo-30" transform="translate(2914.628906 0)"/>
-     <use xlink:href="#Meiryo-ff08" transform="translate(2976.738281 0)"/>
-     <use xlink:href="#Meiryo-958b" transform="translate(3076.738281 0)"/>
-     <use xlink:href="#Meiryo-767a" transform="translate(3176.738281 0)"/>
-     <use xlink:href="#Meiryo-30c7" transform="translate(3276.738281 0)"/>
-     <use xlink:href="#Meiryo-30fc" transform="translate(3376.738281 0)"/>
-     <use xlink:href="#Meiryo-30bf" transform="translate(3476.738281 0)"/>
-     <use xlink:href="#Meiryo-9650" transform="translate(3576.738281 0)"/>
-     <use xlink:href="#Meiryo-5b9a" transform="translate(3676.738281 0)"/>
-     <use xlink:href="#Meiryo-30fb" transform="translate(3776.738281 0)"/>
-     <use xlink:href="#Meiryo-44" transform="translate(3876.738281 0)"/>
-     <use xlink:href="#Meiryo-2d" transform="translate(3951.591797 0)"/>
-     <use xlink:href="#Meiryo-32" transform="translate(3995.537109 0)"/>
-     <use xlink:href="#Meiryo-31" transform="translate(4057.646484 0)"/>
-     <use xlink:href="#Meiryo-ff09" transform="translate(4119.755859 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(1975.566406 0)"/>
+     <use xlink:href="#Meiryo-6e" transform="translate(2033.574219 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(2095.390625 0)"/>
+     <use xlink:href="#Meiryo-65" transform="translate(2129.375 0)"/>
+     <use xlink:href="#Meiryo-74" transform="translate(2187.089844 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(2224.980469 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(2258.964844 0)"/>
+     <use xlink:href="#Meiryo-6c" transform="translate(2316.972656 0)"/>
+     <use xlink:href="#Meiryo-2e" transform="translate(2342.363281 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(2377.275391 0)"/>
+     <use xlink:href="#Meiryo-32" transform="translate(2411.259766 0)"/>
+     <use xlink:href="#Meiryo-30" transform="translate(2473.369141 0)"/>
+     <use xlink:href="#Meiryo-32" transform="translate(2535.478516 0)"/>
+     <use xlink:href="#Meiryo-35" transform="translate(2597.587891 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(2659.697266 0)"/>
+     <use xlink:href="#Meiryo-38" transform="translate(2693.681641 0)"/>
+     <use xlink:href="#Meiryo-2c" transform="translate(2755.791016 0)"/>
+     <use xlink:href="#Meiryo-36" transform="translate(2790.703125 0)"/>
+     <use xlink:href="#Meiryo-33" transform="translate(2852.8125 0)"/>
+     <use xlink:href="#Meiryo-30" transform="translate(2914.921875 0)"/>
+     <use xlink:href="#Meiryo-ff08" transform="translate(2977.03125 0)"/>
+     <use xlink:href="#Meiryo-958b" transform="translate(3077.03125 0)"/>
+     <use xlink:href="#Meiryo-767a" transform="translate(3177.03125 0)"/>
+     <use xlink:href="#Meiryo-30c7" transform="translate(3277.03125 0)"/>
+     <use xlink:href="#Meiryo-30fc" transform="translate(3377.03125 0)"/>
+     <use xlink:href="#Meiryo-30bf" transform="translate(3477.03125 0)"/>
+     <use xlink:href="#Meiryo-9650" transform="translate(3577.03125 0)"/>
+     <use xlink:href="#Meiryo-5b9a" transform="translate(3677.03125 0)"/>
+     <use xlink:href="#Meiryo-30fb" transform="translate(3777.03125 0)"/>
+     <use xlink:href="#Meiryo-44" transform="translate(3877.03125 0)"/>
+     <use xlink:href="#Meiryo-2d" transform="translate(3951.884766 0)"/>
+     <use xlink:href="#Meiryo-32" transform="translate(3995.830078 0)"/>
+     <use xlink:href="#Meiryo-31" transform="translate(4057.939453 0)"/>
+     <use xlink:href="#Meiryo-ff09" transform="translate(4120.048828 0)"/>
     </g>
    </g>
    <g id="text_2">
@@ -3904,8 +3904,8 @@ z
      <use xlink:href="#Meiryo-3081" transform="translate(3387.822266 0)"/>
      <use xlink:href="#Meiryo-308b" transform="translate(3487.822266 0)"/>
     </g>
-    <!-- Chen et al. 2025由来familyは対象外化し開発データに固定配置（D-21） -->
-    <g transform="translate(244.036406 228.742683) scale(0.095 -0.095)">
+    <!-- Chan et al. 2025由来familyは対象外化し開発データに固定配置（D-21） -->
+    <g transform="translate(244.022305 228.742683) scale(0.095 -0.095)">
      <defs>
       <path id="Meiryo-7531" d="M 5334 28 
 L 1084 28 
@@ -4253,50 +4253,50 @@ z
      </defs>
      <use xlink:href="#Meiryo-43"/>
      <use xlink:href="#Meiryo-68" transform="translate(67.236328 0)"/>
-     <use xlink:href="#Meiryo-65" transform="translate(129.052734 0)"/>
-     <use xlink:href="#Meiryo-6e" transform="translate(186.767578 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(248.583984 0)"/>
-     <use xlink:href="#Meiryo-65" transform="translate(282.568359 0)"/>
-     <use xlink:href="#Meiryo-74" transform="translate(340.283203 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(378.173828 0)"/>
-     <use xlink:href="#Meiryo-61" transform="translate(412.158203 0)"/>
-     <use xlink:href="#Meiryo-6c" transform="translate(470.166016 0)"/>
-     <use xlink:href="#Meiryo-2e" transform="translate(495.556641 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(530.46875 0)"/>
-     <use xlink:href="#Meiryo-32" transform="translate(564.453125 0)"/>
-     <use xlink:href="#Meiryo-30" transform="translate(626.5625 0)"/>
-     <use xlink:href="#Meiryo-32" transform="translate(688.671875 0)"/>
-     <use xlink:href="#Meiryo-35" transform="translate(750.78125 0)"/>
-     <use xlink:href="#Meiryo-7531" transform="translate(812.890625 0)"/>
-     <use xlink:href="#Meiryo-6765" transform="translate(912.890625 0)"/>
-     <use xlink:href="#Meiryo-66" transform="translate(1012.890625 0)"/>
-     <use xlink:href="#Meiryo-61" transform="translate(1046.435547 0)"/>
-     <use xlink:href="#Meiryo-6d" transform="translate(1104.443359 0)"/>
-     <use xlink:href="#Meiryo-69" transform="translate(1200.390625 0)"/>
-     <use xlink:href="#Meiryo-6c" transform="translate(1225.78125 0)"/>
-     <use xlink:href="#Meiryo-79" transform="translate(1251.171875 0)"/>
-     <use xlink:href="#Meiryo-306f" transform="translate(1307.763672 0)"/>
-     <use xlink:href="#Meiryo-5bfe" transform="translate(1407.763672 0)"/>
-     <use xlink:href="#Meiryo-8c61" transform="translate(1507.763672 0)"/>
-     <use xlink:href="#Meiryo-5916" transform="translate(1607.763672 0)"/>
-     <use xlink:href="#Meiryo-5316" transform="translate(1707.763672 0)"/>
-     <use xlink:href="#Meiryo-3057" transform="translate(1807.763672 0)"/>
-     <use xlink:href="#Meiryo-958b" transform="translate(1907.763672 0)"/>
-     <use xlink:href="#Meiryo-767a" transform="translate(2007.763672 0)"/>
-     <use xlink:href="#Meiryo-30c7" transform="translate(2107.763672 0)"/>
-     <use xlink:href="#Meiryo-30fc" transform="translate(2207.763672 0)"/>
-     <use xlink:href="#Meiryo-30bf" transform="translate(2307.763672 0)"/>
-     <use xlink:href="#Meiryo-306b" transform="translate(2407.763672 0)"/>
-     <use xlink:href="#Meiryo-56fa" transform="translate(2507.763672 0)"/>
-     <use xlink:href="#Meiryo-5b9a" transform="translate(2607.763672 0)"/>
-     <use xlink:href="#Meiryo-914d" transform="translate(2707.763672 0)"/>
-     <use xlink:href="#Meiryo-7f6e" transform="translate(2807.763672 0)"/>
-     <use xlink:href="#Meiryo-ff08" transform="translate(2907.763672 0)"/>
-     <use xlink:href="#Meiryo-44" transform="translate(3007.763672 0)"/>
-     <use xlink:href="#Meiryo-2d" transform="translate(3082.617188 0)"/>
-     <use xlink:href="#Meiryo-32" transform="translate(3126.5625 0)"/>
-     <use xlink:href="#Meiryo-31" transform="translate(3188.671875 0)"/>
-     <use xlink:href="#Meiryo-ff09" transform="translate(3250.78125 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(129.052734 0)"/>
+     <use xlink:href="#Meiryo-6e" transform="translate(187.060547 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(248.876953 0)"/>
+     <use xlink:href="#Meiryo-65" transform="translate(282.861328 0)"/>
+     <use xlink:href="#Meiryo-74" transform="translate(340.576172 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(378.466797 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(412.451172 0)"/>
+     <use xlink:href="#Meiryo-6c" transform="translate(470.458984 0)"/>
+     <use xlink:href="#Meiryo-2e" transform="translate(495.849609 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(530.761719 0)"/>
+     <use xlink:href="#Meiryo-32" transform="translate(564.746094 0)"/>
+     <use xlink:href="#Meiryo-30" transform="translate(626.855469 0)"/>
+     <use xlink:href="#Meiryo-32" transform="translate(688.964844 0)"/>
+     <use xlink:href="#Meiryo-35" transform="translate(751.074219 0)"/>
+     <use xlink:href="#Meiryo-7531" transform="translate(813.183594 0)"/>
+     <use xlink:href="#Meiryo-6765" transform="translate(913.183594 0)"/>
+     <use xlink:href="#Meiryo-66" transform="translate(1013.183594 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(1046.728516 0)"/>
+     <use xlink:href="#Meiryo-6d" transform="translate(1104.736328 0)"/>
+     <use xlink:href="#Meiryo-69" transform="translate(1200.683594 0)"/>
+     <use xlink:href="#Meiryo-6c" transform="translate(1226.074219 0)"/>
+     <use xlink:href="#Meiryo-79" transform="translate(1251.464844 0)"/>
+     <use xlink:href="#Meiryo-306f" transform="translate(1308.056641 0)"/>
+     <use xlink:href="#Meiryo-5bfe" transform="translate(1408.056641 0)"/>
+     <use xlink:href="#Meiryo-8c61" transform="translate(1508.056641 0)"/>
+     <use xlink:href="#Meiryo-5916" transform="translate(1608.056641 0)"/>
+     <use xlink:href="#Meiryo-5316" transform="translate(1708.056641 0)"/>
+     <use xlink:href="#Meiryo-3057" transform="translate(1808.056641 0)"/>
+     <use xlink:href="#Meiryo-958b" transform="translate(1908.056641 0)"/>
+     <use xlink:href="#Meiryo-767a" transform="translate(2008.056641 0)"/>
+     <use xlink:href="#Meiryo-30c7" transform="translate(2108.056641 0)"/>
+     <use xlink:href="#Meiryo-30fc" transform="translate(2208.056641 0)"/>
+     <use xlink:href="#Meiryo-30bf" transform="translate(2308.056641 0)"/>
+     <use xlink:href="#Meiryo-306b" transform="translate(2408.056641 0)"/>
+     <use xlink:href="#Meiryo-56fa" transform="translate(2508.056641 0)"/>
+     <use xlink:href="#Meiryo-5b9a" transform="translate(2608.056641 0)"/>
+     <use xlink:href="#Meiryo-914d" transform="translate(2708.056641 0)"/>
+     <use xlink:href="#Meiryo-7f6e" transform="translate(2808.056641 0)"/>
+     <use xlink:href="#Meiryo-ff08" transform="translate(2908.056641 0)"/>
+     <use xlink:href="#Meiryo-44" transform="translate(3008.056641 0)"/>
+     <use xlink:href="#Meiryo-2d" transform="translate(3082.910156 0)"/>
+     <use xlink:href="#Meiryo-32" transform="translate(3126.855469 0)"/>
+     <use xlink:href="#Meiryo-31" transform="translate(3188.964844 0)"/>
+     <use xlink:href="#Meiryo-ff09" transform="translate(3251.074219 0)"/>
     </g>
    </g>
    <g id="text_3">
@@ -4515,8 +4515,8 @@ z
      <use xlink:href="#Meiryo-Bold-30fc" transform="translate(300 0)"/>
      <use xlink:href="#Meiryo-Bold-30bf" transform="translate(400 0)"/>
     </g>
-    <!-- 非Chen 33 family＋Chen 約8,630 family（開発限定） -->
-    <g transform="translate(84.079918 349.343258) scale(0.095 -0.095)">
+    <!-- 非Chan 33 family＋Chan 約8,630 family（開発限定） -->
+    <g transform="translate(83.987887 349.343258) scale(0.095 -0.095)">
      <defs>
       <path id="Meiryo-Bold-975e" d="M 4391 -291 
 L 3506 -291 
@@ -4599,24 +4599,33 @@ Q 3884 3719 3884 2378
 L 3884 0 
 z
 " transform="scale(0.015625)"/>
-      <path id="Meiryo-Bold-65" d="M 3756 1659 
-L 1191 1659 
-Q 1253 572 2425 572 
-Q 3038 572 3656 1016 
-L 3691 1016 
-L 3691 184 
-Q 2956 -97 2309 -97 
-Q 1291 -97 756 387 
-Q 222 872 222 1784 
-Q 222 2691 728 3211 
-Q 1234 3731 2125 3731 
-Q 3756 3731 3756 1997 
-L 3756 1659 
+      <path id="Meiryo-Bold-61" d="M 3566 0 
+L 2613 0 
+L 2613 472 
+Q 2172 94 1898 -1 
+Q 1625 -97 1316 -97 
+Q 841 -97 528 211 
+Q 216 519 216 1003 
+Q 216 1616 677 1931 
+Q 1138 2247 2622 2325 
+L 2622 2422 
+Q 2622 2763 2387 2916 
+Q 2153 3069 1613 3069 
+Q 1244 3069 556 2788 
+L 522 2788 
+L 522 3547 
+Q 1247 3722 1834 3722 
+Q 2750 3722 3158 3426 
+Q 3566 3131 3566 2488 
+L 3566 0 
 z
-M 2797 2203 
-Q 2784 3138 2038 3138 
-Q 1244 3138 1191 2203 
-L 2797 2203 
+M 2613 881 
+L 2613 1794 
+Q 1669 1716 1431 1552 
+Q 1194 1388 1194 1097 
+Q 1194 788 1359 666 
+Q 1525 544 1878 544 
+Q 2250 544 2613 881 
 z
 " transform="scale(0.015625)"/>
       <path id="Meiryo-Bold-6e" d="M 3884 0 
@@ -4689,35 +4698,6 @@ L 581 3744
 Q 581 4953 1913 4953 
 Q 2353 4953 2666 4900 
 L 2666 4228 
-z
-" transform="scale(0.015625)"/>
-      <path id="Meiryo-Bold-61" d="M 3566 0 
-L 2613 0 
-L 2613 472 
-Q 2172 94 1898 -1 
-Q 1625 -97 1316 -97 
-Q 841 -97 528 211 
-Q 216 519 216 1003 
-Q 216 1616 677 1931 
-Q 1138 2247 2622 2325 
-L 2622 2422 
-Q 2622 2763 2387 2916 
-Q 2153 3069 1613 3069 
-Q 1244 3069 556 2788 
-L 522 2788 
-L 522 3547 
-Q 1247 3722 1834 3722 
-Q 2750 3722 3158 3426 
-Q 3566 3131 3566 2488 
-L 3566 0 
-z
-M 2613 881 
-L 2613 1794 
-Q 1669 1716 1431 1552 
-Q 1194 1388 1194 1097 
-Q 1194 788 1359 666 
-Q 1525 544 1878 544 
-Q 2250 544 2613 881 
 z
 " transform="scale(0.015625)"/>
       <path id="Meiryo-Bold-6d" d="M 6100 0 
@@ -5101,43 +5081,43 @@ z
      <use xlink:href="#Meiryo-Bold-975e"/>
      <use xlink:href="#Meiryo-Bold-43" transform="translate(100 0)"/>
      <use xlink:href="#Meiryo-Bold-68" transform="translate(168.798828 0)"/>
-     <use xlink:href="#Meiryo-Bold-65" transform="translate(236.816406 0)"/>
-     <use xlink:href="#Meiryo-Bold-6e" transform="translate(298.828125 0)"/>
-     <use xlink:href="#Meiryo-Bold-20" transform="translate(366.845703 0)"/>
-     <use xlink:href="#Meiryo-Bold-33" transform="translate(400.048828 0)"/>
-     <use xlink:href="#Meiryo-Bold-33" transform="translate(467.724609 0)"/>
-     <use xlink:href="#Meiryo-Bold-20" transform="translate(535.400391 0)"/>
-     <use xlink:href="#Meiryo-Bold-66" transform="translate(568.603516 0)"/>
-     <use xlink:href="#Meiryo-Bold-61" transform="translate(607.666016 0)"/>
-     <use xlink:href="#Meiryo-Bold-6d" transform="translate(670.654297 0)"/>
-     <use xlink:href="#Meiryo-Bold-69" transform="translate(773.291016 0)"/>
-     <use xlink:href="#Meiryo-Bold-6c" transform="translate(803.808594 0)"/>
-     <use xlink:href="#Meiryo-Bold-79" transform="translate(834.326172 0)"/>
-     <use xlink:href="#Meiryo-Bold-ff0b" transform="translate(895.263672 0)"/>
-     <use xlink:href="#Meiryo-Bold-43" transform="translate(995.263672 0)"/>
-     <use xlink:href="#Meiryo-Bold-68" transform="translate(1064.0625 0)"/>
-     <use xlink:href="#Meiryo-Bold-65" transform="translate(1132.080078 0)"/>
-     <use xlink:href="#Meiryo-Bold-6e" transform="translate(1194.091797 0)"/>
-     <use xlink:href="#Meiryo-Bold-20" transform="translate(1262.109375 0)"/>
-     <use xlink:href="#Meiryo-Bold-7d04" transform="translate(1295.3125 0)"/>
-     <use xlink:href="#Meiryo-Bold-38" transform="translate(1395.3125 0)"/>
-     <use xlink:href="#Meiryo-Bold-2c" transform="translate(1462.988281 0)"/>
-     <use xlink:href="#Meiryo-Bold-36" transform="translate(1497.705078 0)"/>
-     <use xlink:href="#Meiryo-Bold-33" transform="translate(1565.380859 0)"/>
-     <use xlink:href="#Meiryo-Bold-30" transform="translate(1633.056641 0)"/>
-     <use xlink:href="#Meiryo-Bold-20" transform="translate(1700.732422 0)"/>
-     <use xlink:href="#Meiryo-Bold-66" transform="translate(1733.935547 0)"/>
-     <use xlink:href="#Meiryo-Bold-61" transform="translate(1772.998047 0)"/>
-     <use xlink:href="#Meiryo-Bold-6d" transform="translate(1835.986328 0)"/>
-     <use xlink:href="#Meiryo-Bold-69" transform="translate(1938.623047 0)"/>
-     <use xlink:href="#Meiryo-Bold-6c" transform="translate(1969.140625 0)"/>
-     <use xlink:href="#Meiryo-Bold-79" transform="translate(1999.658203 0)"/>
-     <use xlink:href="#Meiryo-Bold-ff08" transform="translate(2060.595703 0)"/>
-     <use xlink:href="#Meiryo-Bold-958b" transform="translate(2160.595703 0)"/>
-     <use xlink:href="#Meiryo-Bold-767a" transform="translate(2260.595703 0)"/>
-     <use xlink:href="#Meiryo-Bold-9650" transform="translate(2360.595703 0)"/>
-     <use xlink:href="#Meiryo-Bold-5b9a" transform="translate(2460.595703 0)"/>
-     <use xlink:href="#Meiryo-Bold-ff09" transform="translate(2560.595703 0)"/>
+     <use xlink:href="#Meiryo-Bold-61" transform="translate(236.816406 0)"/>
+     <use xlink:href="#Meiryo-Bold-6e" transform="translate(299.804688 0)"/>
+     <use xlink:href="#Meiryo-Bold-20" transform="translate(367.822266 0)"/>
+     <use xlink:href="#Meiryo-Bold-33" transform="translate(401.025391 0)"/>
+     <use xlink:href="#Meiryo-Bold-33" transform="translate(468.701172 0)"/>
+     <use xlink:href="#Meiryo-Bold-20" transform="translate(536.376953 0)"/>
+     <use xlink:href="#Meiryo-Bold-66" transform="translate(569.580078 0)"/>
+     <use xlink:href="#Meiryo-Bold-61" transform="translate(608.642578 0)"/>
+     <use xlink:href="#Meiryo-Bold-6d" transform="translate(671.630859 0)"/>
+     <use xlink:href="#Meiryo-Bold-69" transform="translate(774.267578 0)"/>
+     <use xlink:href="#Meiryo-Bold-6c" transform="translate(804.785156 0)"/>
+     <use xlink:href="#Meiryo-Bold-79" transform="translate(835.302734 0)"/>
+     <use xlink:href="#Meiryo-Bold-ff0b" transform="translate(896.240234 0)"/>
+     <use xlink:href="#Meiryo-Bold-43" transform="translate(996.240234 0)"/>
+     <use xlink:href="#Meiryo-Bold-68" transform="translate(1065.039062 0)"/>
+     <use xlink:href="#Meiryo-Bold-61" transform="translate(1133.056641 0)"/>
+     <use xlink:href="#Meiryo-Bold-6e" transform="translate(1196.044922 0)"/>
+     <use xlink:href="#Meiryo-Bold-20" transform="translate(1264.0625 0)"/>
+     <use xlink:href="#Meiryo-Bold-7d04" transform="translate(1297.265625 0)"/>
+     <use xlink:href="#Meiryo-Bold-38" transform="translate(1397.265625 0)"/>
+     <use xlink:href="#Meiryo-Bold-2c" transform="translate(1464.941406 0)"/>
+     <use xlink:href="#Meiryo-Bold-36" transform="translate(1499.658203 0)"/>
+     <use xlink:href="#Meiryo-Bold-33" transform="translate(1567.333984 0)"/>
+     <use xlink:href="#Meiryo-Bold-30" transform="translate(1635.009766 0)"/>
+     <use xlink:href="#Meiryo-Bold-20" transform="translate(1702.685547 0)"/>
+     <use xlink:href="#Meiryo-Bold-66" transform="translate(1735.888672 0)"/>
+     <use xlink:href="#Meiryo-Bold-61" transform="translate(1774.951172 0)"/>
+     <use xlink:href="#Meiryo-Bold-6d" transform="translate(1837.939453 0)"/>
+     <use xlink:href="#Meiryo-Bold-69" transform="translate(1940.576172 0)"/>
+     <use xlink:href="#Meiryo-Bold-6c" transform="translate(1971.09375 0)"/>
+     <use xlink:href="#Meiryo-Bold-79" transform="translate(2001.611328 0)"/>
+     <use xlink:href="#Meiryo-Bold-ff08" transform="translate(2062.548828 0)"/>
+     <use xlink:href="#Meiryo-Bold-958b" transform="translate(2162.548828 0)"/>
+     <use xlink:href="#Meiryo-Bold-767a" transform="translate(2262.548828 0)"/>
+     <use xlink:href="#Meiryo-Bold-9650" transform="translate(2362.548828 0)"/>
+     <use xlink:href="#Meiryo-Bold-5b9a" transform="translate(2462.548828 0)"/>
+     <use xlink:href="#Meiryo-Bold-ff09" transform="translate(2562.548828 0)"/>
     </g>
    </g>
    <g id="text_4">
@@ -5557,8 +5537,8 @@ z
     </g>
    </g>
    <g id="text_5">
-    <!-- Stage 1：Chenサブサンプルによる探索的選択（§10.4） -->
-    <g transform="translate(93.195075 462.209736) scale(0.09 -0.09)">
+    <!-- Stage 1：Chanサブサンプルによる探索的選択（§10.4） -->
+    <g transform="translate(93.181715 462.209736) scale(0.09 -0.09)">
      <defs>
       <path id="Meiryo-67" d="M 3353 400 
 Q 3353 -1338 1706 -1338 
@@ -6139,29 +6119,29 @@ z
      <use xlink:href="#Meiryo-ff1a" transform="translate(373.876953 0)"/>
      <use xlink:href="#Meiryo-43" transform="translate(473.876953 0)"/>
      <use xlink:href="#Meiryo-68" transform="translate(541.113281 0)"/>
-     <use xlink:href="#Meiryo-65" transform="translate(602.929688 0)"/>
-     <use xlink:href="#Meiryo-6e" transform="translate(660.644531 0)"/>
-     <use xlink:href="#Meiryo-30b5" transform="translate(722.460938 0)"/>
-     <use xlink:href="#Meiryo-30d6" transform="translate(822.460938 0)"/>
-     <use xlink:href="#Meiryo-30b5" transform="translate(922.460938 0)"/>
-     <use xlink:href="#Meiryo-30f3" transform="translate(1022.460938 0)"/>
-     <use xlink:href="#Meiryo-30d7" transform="translate(1122.460938 0)"/>
-     <use xlink:href="#Meiryo-30eb" transform="translate(1222.460938 0)"/>
-     <use xlink:href="#Meiryo-306b" transform="translate(1322.460938 0)"/>
-     <use xlink:href="#Meiryo-3088" transform="translate(1422.460938 0)"/>
-     <use xlink:href="#Meiryo-308b" transform="translate(1522.460938 0)"/>
-     <use xlink:href="#Meiryo-63a2" transform="translate(1622.460938 0)"/>
-     <use xlink:href="#Meiryo-7d22" transform="translate(1722.460938 0)"/>
-     <use xlink:href="#Meiryo-7684" transform="translate(1822.460938 0)"/>
-     <use xlink:href="#Meiryo-9078" transform="translate(1922.460938 0)"/>
-     <use xlink:href="#Meiryo-629e" transform="translate(2022.460938 0)"/>
-     <use xlink:href="#Meiryo-ff08" transform="translate(2122.460938 0)"/>
-     <use xlink:href="#Meiryo-a7" transform="translate(2222.460938 0)"/>
-     <use xlink:href="#Meiryo-31" transform="translate(2284.570312 0)"/>
-     <use xlink:href="#Meiryo-30" transform="translate(2346.679688 0)"/>
-     <use xlink:href="#Meiryo-2e" transform="translate(2408.789062 0)"/>
-     <use xlink:href="#Meiryo-34" transform="translate(2443.701172 0)"/>
-     <use xlink:href="#Meiryo-ff09" transform="translate(2505.810547 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(602.929688 0)"/>
+     <use xlink:href="#Meiryo-6e" transform="translate(660.9375 0)"/>
+     <use xlink:href="#Meiryo-30b5" transform="translate(722.753906 0)"/>
+     <use xlink:href="#Meiryo-30d6" transform="translate(822.753906 0)"/>
+     <use xlink:href="#Meiryo-30b5" transform="translate(922.753906 0)"/>
+     <use xlink:href="#Meiryo-30f3" transform="translate(1022.753906 0)"/>
+     <use xlink:href="#Meiryo-30d7" transform="translate(1122.753906 0)"/>
+     <use xlink:href="#Meiryo-30eb" transform="translate(1222.753906 0)"/>
+     <use xlink:href="#Meiryo-306b" transform="translate(1322.753906 0)"/>
+     <use xlink:href="#Meiryo-3088" transform="translate(1422.753906 0)"/>
+     <use xlink:href="#Meiryo-308b" transform="translate(1522.753906 0)"/>
+     <use xlink:href="#Meiryo-63a2" transform="translate(1622.753906 0)"/>
+     <use xlink:href="#Meiryo-7d22" transform="translate(1722.753906 0)"/>
+     <use xlink:href="#Meiryo-7684" transform="translate(1822.753906 0)"/>
+     <use xlink:href="#Meiryo-9078" transform="translate(1922.753906 0)"/>
+     <use xlink:href="#Meiryo-629e" transform="translate(2022.753906 0)"/>
+     <use xlink:href="#Meiryo-ff08" transform="translate(2122.753906 0)"/>
+     <use xlink:href="#Meiryo-a7" transform="translate(2222.753906 0)"/>
+     <use xlink:href="#Meiryo-31" transform="translate(2284.863281 0)"/>
+     <use xlink:href="#Meiryo-30" transform="translate(2346.972656 0)"/>
+     <use xlink:href="#Meiryo-2e" transform="translate(2409.082031 0)"/>
+     <use xlink:href="#Meiryo-34" transform="translate(2443.994141 0)"/>
+     <use xlink:href="#Meiryo-ff09" transform="translate(2506.103516 0)"/>
     </g>
     <!-- 領域層別抽出300 family（DTA45・その他60・介入195） -->
     <g transform="translate(91.293825 474.2954) scale(0.09 -0.09)">
@@ -8333,8 +8313,8 @@ z
     </g>
    </g>
    <g id="text_6">
-    <!-- Stage 2：非Chen 33 familyでablation確認（§10.4） -->
-    <g transform="translate(98.873512 651.436607) scale(0.09 -0.09)">
+    <!-- Stage 2：非Chan 33 familyでablation確認（§10.4） -->
+    <g transform="translate(98.860153 651.436607) scale(0.09 -0.09)">
      <defs>
       <path id="Meiryo-62" d="M 1084 188 
 L 1038 0 
@@ -8390,39 +8370,39 @@ z
      <use xlink:href="#Meiryo-975e" transform="translate(473.876953 0)"/>
      <use xlink:href="#Meiryo-43" transform="translate(573.876953 0)"/>
      <use xlink:href="#Meiryo-68" transform="translate(641.113281 0)"/>
-     <use xlink:href="#Meiryo-65" transform="translate(702.929688 0)"/>
-     <use xlink:href="#Meiryo-6e" transform="translate(760.644531 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(822.460938 0)"/>
-     <use xlink:href="#Meiryo-33" transform="translate(856.445312 0)"/>
-     <use xlink:href="#Meiryo-33" transform="translate(918.554688 0)"/>
-     <use xlink:href="#Meiryo-20" transform="translate(980.664062 0)"/>
-     <use xlink:href="#Meiryo-66" transform="translate(1014.648438 0)"/>
-     <use xlink:href="#Meiryo-61" transform="translate(1048.193359 0)"/>
-     <use xlink:href="#Meiryo-6d" transform="translate(1106.201172 0)"/>
-     <use xlink:href="#Meiryo-69" transform="translate(1202.148438 0)"/>
-     <use xlink:href="#Meiryo-6c" transform="translate(1227.539062 0)"/>
-     <use xlink:href="#Meiryo-79" transform="translate(1252.929688 0)"/>
-     <use xlink:href="#Meiryo-3067" transform="translate(1309.521484 0)"/>
-     <use xlink:href="#Meiryo-61" transform="translate(1409.521484 0)"/>
-     <use xlink:href="#Meiryo-62" transform="translate(1467.529297 0)"/>
-     <use xlink:href="#Meiryo-6c" transform="translate(1528.369141 0)"/>
-     <use xlink:href="#Meiryo-61" transform="translate(1553.759766 0)"/>
-     <use xlink:href="#Meiryo-74" transform="translate(1611.767578 0)"/>
-     <use xlink:href="#Meiryo-69" transform="translate(1649.658203 0)"/>
-     <use xlink:href="#Meiryo-6f" transform="translate(1675.048828 0)"/>
-     <use xlink:href="#Meiryo-6e" transform="translate(1734.423828 0)"/>
-     <use xlink:href="#Meiryo-78ba" transform="translate(1796.240234 0)"/>
-     <use xlink:href="#Meiryo-8a8d" transform="translate(1896.240234 0)"/>
-     <use xlink:href="#Meiryo-ff08" transform="translate(1996.240234 0)"/>
-     <use xlink:href="#Meiryo-a7" transform="translate(2096.240234 0)"/>
-     <use xlink:href="#Meiryo-31" transform="translate(2158.349609 0)"/>
-     <use xlink:href="#Meiryo-30" transform="translate(2220.458984 0)"/>
-     <use xlink:href="#Meiryo-2e" transform="translate(2282.568359 0)"/>
-     <use xlink:href="#Meiryo-34" transform="translate(2317.480469 0)"/>
-     <use xlink:href="#Meiryo-ff09" transform="translate(2379.589844 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(702.929688 0)"/>
+     <use xlink:href="#Meiryo-6e" transform="translate(760.9375 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(822.753906 0)"/>
+     <use xlink:href="#Meiryo-33" transform="translate(856.738281 0)"/>
+     <use xlink:href="#Meiryo-33" transform="translate(918.847656 0)"/>
+     <use xlink:href="#Meiryo-20" transform="translate(980.957031 0)"/>
+     <use xlink:href="#Meiryo-66" transform="translate(1014.941406 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(1048.486328 0)"/>
+     <use xlink:href="#Meiryo-6d" transform="translate(1106.494141 0)"/>
+     <use xlink:href="#Meiryo-69" transform="translate(1202.441406 0)"/>
+     <use xlink:href="#Meiryo-6c" transform="translate(1227.832031 0)"/>
+     <use xlink:href="#Meiryo-79" transform="translate(1253.222656 0)"/>
+     <use xlink:href="#Meiryo-3067" transform="translate(1309.814453 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(1409.814453 0)"/>
+     <use xlink:href="#Meiryo-62" transform="translate(1467.822266 0)"/>
+     <use xlink:href="#Meiryo-6c" transform="translate(1528.662109 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(1554.052734 0)"/>
+     <use xlink:href="#Meiryo-74" transform="translate(1612.060547 0)"/>
+     <use xlink:href="#Meiryo-69" transform="translate(1649.951172 0)"/>
+     <use xlink:href="#Meiryo-6f" transform="translate(1675.341797 0)"/>
+     <use xlink:href="#Meiryo-6e" transform="translate(1734.716797 0)"/>
+     <use xlink:href="#Meiryo-78ba" transform="translate(1796.533203 0)"/>
+     <use xlink:href="#Meiryo-8a8d" transform="translate(1896.533203 0)"/>
+     <use xlink:href="#Meiryo-ff08" transform="translate(1996.533203 0)"/>
+     <use xlink:href="#Meiryo-a7" transform="translate(2096.533203 0)"/>
+     <use xlink:href="#Meiryo-31" transform="translate(2158.642578 0)"/>
+     <use xlink:href="#Meiryo-30" transform="translate(2220.751953 0)"/>
+     <use xlink:href="#Meiryo-2e" transform="translate(2282.861328 0)"/>
+     <use xlink:href="#Meiryo-34" transform="translate(2317.773438 0)"/>
+     <use xlink:href="#Meiryo-ff09" transform="translate(2379.882812 0)"/>
     </g>
-    <!-- Stage 1上位5候補を非Chenのみで再評価 -->
-    <g transform="translate(125.650622 663.43874) scale(0.09 -0.09)">
+    <!-- Stage 1上位5候補を非Chanのみで再評価 -->
+    <g transform="translate(125.637262 663.43874) scale(0.09 -0.09)">
      <defs>
       <path id="Meiryo-4e0a" d="M 309 -225 
 L 309 184 
@@ -8637,14 +8617,14 @@ z
      <use xlink:href="#Meiryo-975e" transform="translate(935.986328 0)"/>
      <use xlink:href="#Meiryo-43" transform="translate(1035.986328 0)"/>
      <use xlink:href="#Meiryo-68" transform="translate(1103.222656 0)"/>
-     <use xlink:href="#Meiryo-65" transform="translate(1165.039062 0)"/>
-     <use xlink:href="#Meiryo-6e" transform="translate(1222.753906 0)"/>
-     <use xlink:href="#Meiryo-306e" transform="translate(1284.570312 0)"/>
-     <use xlink:href="#Meiryo-307f" transform="translate(1384.570312 0)"/>
-     <use xlink:href="#Meiryo-3067" transform="translate(1484.570312 0)"/>
-     <use xlink:href="#Meiryo-518d" transform="translate(1584.570312 0)"/>
-     <use xlink:href="#Meiryo-8a55" transform="translate(1684.570312 0)"/>
-     <use xlink:href="#Meiryo-4fa1" transform="translate(1784.570312 0)"/>
+     <use xlink:href="#Meiryo-61" transform="translate(1165.039062 0)"/>
+     <use xlink:href="#Meiryo-6e" transform="translate(1223.046875 0)"/>
+     <use xlink:href="#Meiryo-306e" transform="translate(1284.863281 0)"/>
+     <use xlink:href="#Meiryo-307f" transform="translate(1384.863281 0)"/>
+     <use xlink:href="#Meiryo-3067" transform="translate(1484.863281 0)"/>
+     <use xlink:href="#Meiryo-518d" transform="translate(1584.863281 0)"/>
+     <use xlink:href="#Meiryo-8a55" transform="translate(1684.863281 0)"/>
+     <use xlink:href="#Meiryo-4fa1" transform="translate(1784.863281 0)"/>
     </g>
     <!-- 基準を満たす中で作業量最小を採用 -->
     <g transform="translate(138.456637 674.658716) scale(0.09 -0.09)">
@@ -10183,6 +10163,26 @@ Q 3144 2947 3144 3306
 Q 3144 3625 2937 3797 
 Q 2731 3969 2125 3969 
 L 1584 3969 
+z
+" transform="scale(0.015625)"/>
+      <path id="Meiryo-Bold-65" d="M 3756 1659 
+L 1191 1659 
+Q 1253 572 2425 572 
+Q 3038 572 3656 1016 
+L 3691 1016 
+L 3691 184 
+Q 2956 -97 2309 -97 
+Q 1291 -97 756 387 
+Q 222 872 222 1784 
+Q 222 2691 728 3211 
+Q 1234 3731 2125 3731 
+Q 3756 3731 3756 1997 
+L 3756 1659 
+z
+M 2797 2203 
+Q 2784 3138 2038 3138 
+Q 1244 3138 1191 2203 
+L 2797 2203 
 z
 " transform="scale(0.015625)"/>
       <path id="Meiryo-Bold-76" d="M 3881 3619 
@@ -14078,7 +14078,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pfc580e5530">
+  <clipPath id="p4e7f8bac77">
    <rect x="7.2" y="7.2" width="792" height="1346.4"/>
   </clipPath>
  </defs>
