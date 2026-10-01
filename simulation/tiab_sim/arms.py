@@ -12,6 +12,7 @@ from .oracle import LabelView
 from .strategies import (
     Context, StrategyParams, StrategyResult, run_all_human, run_by_category,
     run_hybrid, run_llm_only, run_llm_spot, run_low, run_low_then_prioritized, run_prioritized,
+    run_sample_threshold, run_score_rank,
 )
 
 
@@ -47,7 +48,7 @@ class ArmResult:
 
 ARMS = ("all_human", "low_fixed", "priority_fixed", "adaptive_stratified",
         "adaptive_srs", "adaptive_oracle", "low_priority_fixed", "llm_spot_fixed",
-        "hybrid_fixed", "llm_only_fixed")
+        "hybrid_fixed", "llm_only_fixed", "score_rank_fixed", "sample_threshold_fixed")
 
 
 def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
@@ -59,6 +60,8 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
     Separate streams let candidates differing only in audit size share their
     stopping draws (PROTOCOL.md 19).
 
+    priority_fixed is the comparison without LLM (11 main comparison 2),
+    so section 18's LLM-related forced-check rule does not apply.
     priority_fixed omits initial-learning cost (14.1): fixed ranking is a
     v0 placeholder (10 item 4). adaptive_srs is a v0 placeholder comparison
     design for the estimation step, not a PROTOCOL.md item. It takes the
@@ -78,6 +81,10 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
         strategy = run_low(ctx, view, strat, strategy_rng)
     elif arm == "priority_fixed":
         strategy = run_prioritized(ctx, view, strat, strategy_rng)
+    elif arm == "score_rank_fixed":
+        strategy = run_score_rank(ctx, view, strat, strategy_rng)
+    elif arm == "sample_threshold_fixed":
+        strategy = run_sample_threshold(ctx, view, strat, strategy_rng)
     elif arm == "low_priority_fixed":
         strategy = run_low_then_prioritized(ctx, view, strat, strategy_rng)
     elif arm == "llm_spot_fixed":

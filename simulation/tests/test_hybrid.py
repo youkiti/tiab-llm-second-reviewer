@@ -30,7 +30,10 @@ def test_hybrid_llm_matches_spot(retest, spot_n, index):
         rng = np.random.default_rng(np.random.SeedSequence(runner.MASTER_SEED))
         result = procedure(ctx, view, params, rng)
         outputs.append((result, events(view), rng.random()))
-    assert outputs[1] == (replace(outputs[0][0], name="hybrid_llm"), *outputs[0][1:])
+    spot = outputs[0][0]
+    name = ("hybrid_all_checked" if spot.exhausted else
+            "hybrid_spot_test" if spot.stopped_by_test else "hybrid_spot_stop")
+    assert outputs[1] == (replace(spot, name=name), *outputs[0][1:])
 
 
 @pytest.mark.parametrize("index", [0, 1, 2])
@@ -40,13 +43,13 @@ def test_hybrid_zero_cut(index):
     result = run_hybrid(Context(ds.n, ds.llm_positive, ds.score), view,
                         StrategyParams(hybrid_cut=0), np.random.default_rng(runner.MASTER_SEED))
     tags = [tag for tag, _ in view.events]
-    assert result.name == "hybrid_guaranteed"
+    assert result.name == ("hybrid_all_checked" if result.exhausted else "hybrid_cut_test")
     assert tags[:2] == ["llm_positive", "spot_check"]
     assert tags[2:] and set(tags[2:]) <= {"priority", "stop_test"}
-    assert result.n_tests == 1 + tags.count("stop_test")
+    assert result.n_tests == tags.count("stop_test")
 
 
-@pytest.mark.parametrize("found,mode", [(2, "hybrid_llm"), (3, "hybrid_guaranteed")])
+@pytest.mark.parametrize("found,mode", [(2, "hybrid_all_checked"), (3, "hybrid_all_checked")])
 def test_hybrid_boundary_after_spot(found, mode):
     truth = np.arange(10) < found
     ctx = Context(10, np.arange(10) < 1, np.zeros(10))
@@ -54,7 +57,7 @@ def test_hybrid_boundary_after_spot(found, mode):
     result = run_hybrid(ctx, view, StrategyParams(hybrid_cut=3, spot_n=9),
                         np.random.default_rng(runner.MASTER_SEED))
     assert view.positives_found == found and result.name == mode
-    assert result.exhausted and result.n_tests == 1
+    assert result.exhausted and result.n_tests == 0
 
 
 @pytest.mark.parametrize("cut", [-1, 1.5, "50", True, np.bool_(False)])
@@ -144,7 +147,7 @@ def test_guaranteed_rate_and_markdown(capsys):
     for arm in ("hybrid_fixed", "all_human"):
         for i, r in enumerate((10, 20, 30, 100)):
             procedure = "all_human" if arm == "all_human" else (
-                "hybrid_guaranteed" if i in (1, 3) else "hybrid_llm")
+                "hybrid_cut_test" if i in (1, 3) else "hybrid_spot_stop")
             rows.append(dict(config="protocol_v0", arm=arm, scenario_id=str(i), rep=0,
                              master_seed=runner.MASTER_SEED, n=1000, r=r, tp=r,
                              y=1, y90=1, sensitivity=1, unique_human=500,

@@ -16,6 +16,7 @@ class Dataset:
     Higher scores indicate greater predicted eligibility.
     filter_score is the score a threshold filter cuts on; None means score
     (synthetic data has no ties to break).
+    forced marks human-check targets (PROTOCOL.md 18); None means none.
     """
 
     n: int
@@ -28,22 +29,24 @@ class Dataset:
     human1: np.ndarray
     human2: np.ndarray
     filter_score: np.ndarray | None = None
+    forced: np.ndarray | None = None
 
 
 
 @dataclass(frozen=True)
 class HumanParams:
-    """v0 placeholder reviewer parameters for PROTOCOL.md 14.2.
+    """Reviewer probabilities for the three groups in PROTOCOL.md 14.2.
 
-    Values are to be taken from single-reviewer screening literature:
-    0.87 from Gartlehner et al. 2020, J Clin Epidemiol 121:20-28,
-    measured against final inclusion. The Gaussian copula follows
-    PROTOCOL.md 14.2's treatment of correlated binary errors.
+    Final positives advance with h_se, screening-only positives with h_se_ta
+    (equal to h_se in the protocol), and negatives with 1 - h_sp.
+    Sensitivity 0.87 and specificity 0.80 are from Gartlehner et al. 2020,
+    J Clin Epidemiol 121:20-28. Correlation values are assumptions;
+    the Gaussian copula follows PROTOCOL.md 14.2.
     """
 
     h_se: float = 0.87
     h_se_ta: float = 0.87
-    h_sp: float = 0.95
+    h_sp: float = 0.80
     rho_hl: float = 0.0
     rho_hh: float = 0.0
 

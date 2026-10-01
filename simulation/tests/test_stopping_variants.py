@@ -27,15 +27,15 @@ GOLDEN = (
     ((20, 20, 2000, 0, 0, 1), (20, 20, 1606, 1, 1, 0),
      (20, 20, 2000, 1, 0, 1), (20, 19, 1665, 1, 1, 0),
      (20, 20, 1646, 1, 1, 0), (20, 20, 2000, 1, 0, 1),
-     (20, 20, 1629, 1, 1, 0), (20, 20, 339, 1, 1, 0)),
+     (20, 20, 1629, 1, 1, 0), (20, 20, 339, 0, 0, 0)),
     ((200, 200, 2000, 0, 0, 1), (200, 199, 1459, 4, 1, 0),
      (200, 198, 1390, 1, 1, 0), (200, 199, 1542, 1, 1, 0),
      (200, 200, 1727, 2, 1, 0), (200, 198, 1390, 1, 1, 0),
-     (200, 200, 1160, 1, 1, 0), (200, 194, 855, 2, 1, 0)),
+     (200, 200, 1160, 1, 1, 0), (200, 194, 855, 1, 1, 0)),
     ((600, 600, 2000, 0, 0, 1), (600, 597, 1616, 13, 1, 0),
      (600, 600, 2000, 0, 0, 1), (600, 600, 2000, 0, 0, 1),
      (600, 600, 2000, 0, 0, 1), (600, 600, 2000, 0, 0, 1),
-     (600, 597, 1628, 1, 1, 0), (600, 590, 1485, 10, 1, 0)),
+     (600, 597, 1628, 1, 1, 0), (600, 590, 1485, 9, 1, 0)),
 )
 
 
@@ -48,9 +48,9 @@ def test_default_golden(scenario, expected):
     keys = ("r", "tp", "unique_human", "n_tests", "stopped_by_test", "exhausted")
     assert tuple(tuple(row[k] for k in keys) for row in rows[:8]) == expected
     hybrid = {
-        "smoke_p0.01": (20, 20, 339, 1, 1, 0, "hybrid_llm"),
-        "smoke_p0.10": (200, 200, 1236, 2, 1, 0, "hybrid_guaranteed"),
-        "smoke_p0.30": (600, 594, 1263, 2, 1, 0, "hybrid_guaranteed"),
+        "smoke_p0.01": (20, 20, 339, 0, 0, 0, "hybrid_spot_stop"),
+        "smoke_p0.10": (200, 200, 1236, 1, 1, 0, "hybrid_cut_test"),
+        "smoke_p0.30": (600, 594, 1263, 1, 1, 0, "hybrid_cut_test"),
     }
     assert rows[8]["arm"] == "hybrid_fixed"
     assert tuple(rows[8][k] for k in (*keys, "procedure")) == hybrid[scenario.scenario_id]
@@ -138,11 +138,11 @@ def test_spot_perfect_llm(retest):
     view = Oracle(ds.labels).view()
     result = run_llm_spot(Context(ds.n, ds.llm_positive, ds.score), view,
                           StrategyParams(spot_n=37, retest=retest), np.random.default_rng(8))
-    assert result.name == "llm_spot" and result.stopped_by_test
-    assert result.n_tests == 1 and view.n_revealed == ds.llm_positive.sum() + 37
+    assert result.name == "llm_spot" and not result.stopped_by_test
+    assert result.n_tests == 0 and view.n_revealed == ds.llm_positive.sum() + 37
 
 
-@pytest.mark.parametrize("retest,tests,passed", [("redraw", 1, False), ("cumulative", 2, True)])
+@pytest.mark.parametrize("retest,tests,passed", [("redraw", 0, False), ("cumulative", 1, True)])
 def test_spot_census_false_negative(retest, tests, passed):
     ctx = Context(10, np.zeros(10, dtype=bool), np.zeros(10))
     view = Oracle(np.ones(10, dtype=bool)).view()

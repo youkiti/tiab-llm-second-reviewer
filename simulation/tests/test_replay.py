@@ -86,7 +86,7 @@ def test_duplicate_empty_and_malformed(tmp_path):
 
 def test_dataset_threshold_and_ties():
     s = scores()
-    ds = dataset_from_scores(s, 0.3, np.random.default_rng(42))
+    ds = dataset_from_scores(s, 0.3, np.random.default_rng(42), missing="as_is")
     assert ds.labels is s.label
     assert ds.n == 4 and ds.r == 2
     np.testing.assert_array_equal(ds.llm_positive, [True, True, False, False])
@@ -97,7 +97,8 @@ def test_dataset_threshold_and_ties():
     assert np.all((ds.score[:, None] < ds.score[None, :])[order])
     assert not np.array_equal(ds.score, dataset_from_scores(s, 0.3, np.random.default_rng(7)).score)
     for threshold in (0, 1):
-        np.testing.assert_array_equal(dataset_from_scores(s, threshold, np.random.default_rng(1)).llm_positive,
+        np.testing.assert_array_equal(dataset_from_scores(s, threshold, np.random.default_rng(1),
+                                                        missing="as_is").llm_positive,
                                       s.p >= threshold)
 
 
@@ -158,7 +159,7 @@ def test_replay_set_and_streams():
 
 def test_injected_dataset_and_arm_streams(monkeypatch):
     s = scores()
-    ds = dataset_from_scores(s, 0.3, np.random.default_rng(1))
+    ds = dataset_from_scores(s, 0.3, np.random.default_rng(1), missing="as_is")
     scenario = replace(runner.BASE, draws=20)
 
     def unexpected(*args):

@@ -4,7 +4,7 @@ PROTOCOL.md 14.2（ストレステスト）の枠組みを、実テキスト・�
 
 **プロトコル v1.9（D-25）への対応状況**：v1.9 は感度の参照基準を最終組み入れに変更し、戦略の実行中に人手確認が返す判定（スクリーニング判定ラベル）と区別した。本シミュレータは 2 種類のラベルを持ち、`compare` の採点は最終組み入れ（参照基準ラベル）で行う（「2 種類のラベルと、人のスクリーニングを模したアーム」の節）。既定（`--inc-share 1.0`）では 2 つのラベルが一致する。この節より前の説明（`runner`・`summarize`・`optimize`）と、ラベルを 1 種類で扱っていた時期の試算結果での「適格」「感度」「$R$」は、スクリーニング判定ラベル（v1.9 の $R^{TA}$）に対するもので、v1.9 の主要評価項目の値ではない。
 
-**プロトコル v1.11（D-27・D-28）との対応**：以下で「プロトコル外の参考アーム」と書いているアームの一部は、v1.11 で 11 章の副次比較（探索的）または 14.2 のストレステストに入った。対応は、`llm_only_fixed`＝11 章の a、`hybrid_fixed`（`hybrid_cut_19`、`spot_n` 100）＝11 章の b、Jev の再生での `priority_fixed`（出力値の順）＝11 章の c に相当、`calib_*` の 8 アーム＝14.2 の「11 章の d の変種」の表の全組み合わせ（`dual`／`llm`＝標本の判定方法、`exact`／`noisy`＝標本ラベル、`adj`／`union`＝絞り込み後の判定方法。絞り込み後を記録済みの判定で全件人手確認する 11 章の d そのものは未実装）、`single_human`・`dual_human`・`human_llm_union`・`human_llm_adjudicated`＝14.2 の人手判定の誤りを仮定したアーム。未対応の点：`hybrid_fixed` の経路は `hybrid_guaranteed`／`hybrid_llm` の 2 つにしか分かれず、抜き取り 0 件で検定せずに止めた場合も `stopped_by_test` が真になり、抜き取りを `n_tests` に 1 回として数えている（11 章の b は 4 経路の集計を求め、抜き取りを停止検定の回数に数えない）。`hybrid_fixed` の優先順位付けは固定の順位で、確認済みラベルでの学習（ASReview）は未接続。18 章の強制人手層は未実装。査読者の特異度の既定値は 0.95 で、14.2 の base case（0.80）と違う（`--h-sp` で指定する）。14.2 はスクリーニング判定ラベルでのみ陽性の文献の判定確率を査読者の感度と同じ値に固定しているが、実装では別のパラメータなので、`--h-se` を変えるときは `--h-se-ta` にも同じ値を指定する。
+**プロトコル v1.11（D-27・D-28）との対応**：以下で「プロトコル外の参考アーム」と書いているアームの一部は、v1.11 で 11 章の副次比較（探索的）または 14.2 のストレステストに入った。対応は次のとおり。`llm_only_fixed`＝11 章の a。`hybrid_fixed`（`hybrid_cut_19`、`spot_n` 100）＝11 章の b。`score_rank_fixed`＝11 章の c（再生では Jev の出力値の順。18 章の人手確認対象を先に確認する）。`sample_threshold_fixed`＝11 章の d（標本でしきい値を決め、絞り込み後を記録済みの判定で全件人手確認する）。`calib_*` の 8 アーム＝14.2 の「11 章の d の変種」の表の全組み合わせ（`dual`／`llm`＝標本の判定方法、`exact`／`noisy`＝標本ラベル、`adj`／`union`＝絞り込み後の判定方法）。`single_human`・`dual_human`・`human_llm_union`・`human_llm_adjudicated`＝14.2 の人手判定の誤りを仮定したアーム。18 章の人手確認対象は、再生では抄録の無いレコードとして実装している（`compare replay --missing forced` が既定。LLM-positive として扱い、絞り込みでは除外せず、しきい値の計算にも使わない。`--missing as_is` は 15.7 の 7 の感度分析）。合成データには人手確認対象を作っていない（14.2 の抄録欠損率のグリッドは未実装）。未対応の点：`hybrid_fixed` の優先順位付けは固定の順位で、確認済みラベルでの学習（ASReview）は未接続。`hybrid_cut`（既定 50）と `spot_n`（既定 100）はパラメータのままで、11 章の b の値は構成 `hybrid_cut_19` で指定する。
 
 本ディレクトリの追加はプロトコル本文の変更を伴わない（PROTOCOL.md・DECISIONS.md・CHANGELOG.md は変更していない）。プロトコルが開発段階で確定するとしている規則は、すべて**パラメータ化した v0 の仮置き**として実装し、コードの docstring に「v0 placeholder」と該当節を明記している。
 
@@ -26,7 +26,7 @@ simulation/
 │   ├── strategies.py  # 全件人手／LLM-positive 全件＋安全層（低）／ランキング＋安全層（中・高）。検定の時点・再検定・低カテゴリー手順は選択式
 │   ├── human_arms.py  # 査読者の判定誤りをモデル化した参考アーム 4 つ（1 人・2 人・1 人＋LLM）
 │   ├── calibrated_arms.py  # 無作為標本でしきい値を決めて絞り込む参考アーム 8 つ（下記「較正標本つきフィルター」）
-│   ├── arms.py        # 1 run で比較する 10 アーム（11章の主要・副次比較の v0 版と参考アーム）
+│   ├── arms.py        # 1 run で比較する 12 アーム（11章の主要・副次比較の v0 版と参考アーム）
 │   ├── runner.py      # シナリオグリッド（14.2）・seed（19章）・CSV 逐次追記・再開
 │   ├── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
 │   ├── optimize.py    # Optuna による v0 仮置きパラメータの多目的探索（下記「パラメータ探索」）
@@ -71,8 +71,10 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 | `llm_spot_fixed` | LLM-positive 全件→LLM-negative 層から固定件数（既定 100）を抜き取り、適格 0 件なら停止。出たら安全層に移る | **プロトコル外の参考アーム**（停止の根拠が LLM の感度に依存する。10.2 の 1・2 が採らない形） |
 | `hybrid_fixed` | LLM-positive 全件→LLM-negative 層から固定件数を抜き取り→ここまでに見つかった適格数で分岐。`hybrid_cut`（既定 50）以上なら残りをランキング順に確認＋安全層（個別のレビューに保証）。未満なら `llm_spot_fixed` と同じ止め方（保証は集団単位） | 保証する側は 10.2 の範囲内、止める側は**プロトコル外の参考**。境目を適格数で決めるのは v0 の仮置きで、プロトコルに対応する規則はない（10.1 は推定有病割合のカテゴリーで割り当てる） |
 | `llm_only_fixed` | LLM-positive だけを人手確認して停止（抜き取りも検定もしない）。感度は LLM の感度そのものになる | **プロトコル外の参考アーム**。11 章の診断的ベンチマーク「LLM 単独」に、LLM-positive の人手確認を付けた形 |
+| `score_rank_fixed` | 18 章の人手確認対象を先に全件確認し、残りをスコアの降順に確認＋安全層。人手確認対象が無いデータでは `priority_fixed` と同じ手順（乱数列は別） | 11 章の c（v1.11。再生ではスコア＝Jev の出力値） |
+| `sample_threshold_fixed` | 無作為順列の先頭 500 件（`calib_batch`）を確認し、標本内の適格（人手確認対象を除く）のスコアの最小値をしきい値にする。適格が無ければ 500 件ずつ追加。標本外は、人手確認対象と、スコアがしきい値以上の文献だけを確認して停止（安全層なし） | 11 章の d（v1.11） |
 
-新しいアームは `ARMS` の末尾に足してある。アームごとの乱数列は並び順で決まるので、既存 6 アームの結果は追加前と一致する（テストで固定値と照合している）。
+新しいアームは `ARMS` の末尾に足してある。アームごとの乱数列は並び順で決まるので、既存アームの結果は追加前と一致する（テストで固定値と照合している）。例外は v1.11 対応での `hybrid_fixed`・`llm_spot_fixed` の `procedure`・`n_tests`・`stopped_by_test` の数え方の変更（下の出力列の説明）で、確認した文献と感度・作業量は変わらない。
 
 ## v0 の仮置き（プロトコルが開発段階で確定するとしている事項）
 
@@ -104,7 +106,7 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 - `y`：感度 ≥ 0.95 なら 1（12.1）。`y90`：感度 ≥ 0.90 なら 1（参考）。どちらも評価の定義で、停止規則が使う `target_recall` には依存しない。`workload_fraction`：ユニーク人手確認数／$N$（監査・停止検定標本を含む。12.3）。
 - `r`・`tp`・`sensitivity`・`y`・`y90` はスクリーニング判定ラベル、`r_final`・`tp_final`・`sensitivity_final`・`y_final`・`y90_final` は参照基準ラベル（最終組み入れ）での値。`advanced` は全文確認に進めた件数。人のスクリーニングを模したアームでは `workload_fraction` の分母が $2N$ になる（後述）。
 - `audit_census`：監査が悉皆になった層の数（層別監査で 0〜2）。監査が LLM-positive 層の全件確認になっていないかを見るための列。
-- `procedure`：その run が実際に通った手順の名前（`low`・`prioritized`・`llm_spot` など）。`hybrid_fixed` では `hybrid_guaranteed`（保証する側）か `hybrid_llm`（止める側）。
+- `procedure`：その run が実際に通った手順の名前（`low`・`prioritized`・`llm_spot`・`sample_threshold` など）。`hybrid_fixed` では 11 章の b の 4 経路のどれか 1 つ：`hybrid_all_checked`（未確認の文献が残らずに終了。他の経路より優先して分類する）、`hybrid_cut_test`（境目以上で、停止検定により停止）、`hybrid_spot_test`（境目未満・抜き取りで適格を検出し、停止検定により停止）、`hybrid_spot_stop`（境目未満・抜き取り 0 件で、検定なしに停止）。抜き取りは `n_tests` に数えず、検定なしの停止は `stopped_by_test`＝0。`compare paths <出力先> --markdown` が経路別の件数・作業量・束ねた感度を出す（記述的な集計。経路は戦略が作る部分集団で、経路間の差を因果効果とは読まない）。`sample_threshold_fixed` は `calib_n`（標本の件数）・`calib_pos`（標本内の、しきい値に使える適格の数）・`calib_threshold`・`filtered_share`（確認せずに除外した割合）を出す。
 - `calib_n`・`calib_pos`・`calib_threshold`・`filtered_share`・`filter_sensitivity_final` は較正標本つきフィルターのアームだけが持つ（ほかのアームは空欄。意味は後述）。
 - 列を追加したので、追加前に書いた `runs.csv` への追記は見出しの不一致で拒否される。新しい出力先で実行する。
 
@@ -224,9 +226,9 @@ PYTHONUTF8=1 python -m tiab_sim.compare pairs results/compare_m1 --reference all
 | `human_llm_adjudicated` | 査読者 1 が進めた文献と、LLM が positive で査読者 1 が除外した文献のうち査読者 2 が進めた文献 | $N$＋食い違いの件数 |
 
 - **作業量の単位**：`workload_fraction`＝人の判定の延べ件数／$2N$。「2 人で全件を判定する」が 1.0 になる。既存のアームの値は、人手確認 1 件を 2 人の合議として数えた場合と一致する。
-- **査読者の判定**（`HumanParams`、v0 の仮置き）：1 人の査読者が「進める」と判定する確率を、最終組み入れ文献 `h_se`（既定 0.87）、スクリーニング判定ラベルのみ陽性の文献 `h_se_ta`（既定 0.87）、それ以外 `1 - h_sp`（既定 `h_sp`＝0.95）とする。0.87 は Gartlehner et al. 2020（J Clin Epidemiol 121:20-28）の単独スクリーニングの感度 86.6% に基づく（最終組み入れを参照基準とした値。原文との照合は `docs/factcheck-single-reviewer-20261001.md`）。査読者と LLM の誤りの相関 `rho_hl`、査読者どうしの相関 `rho_hh` は、ガウスコピュラの潜在相関として与える（14.2 の相関付き二値誤分類と同じ扱い）。
+- **査読者の判定**（`HumanParams`。14.2）：1 人の査読者が「進める」と判定する確率を、最終組み入れ文献 `h_se`（既定 0.87）、スクリーニング判定ラベルのみ陽性の文献 `h_se_ta`（14.2 は `h_se` と同じ値に固定。既定 0.87）、それ以外 `1 - h_sp`（既定 `h_sp`＝0.80）とする。既定値は 14.2 の base case で、0.87 と 0.80 は Gartlehner et al. 2020（J Clin Epidemiol 121:20-28）の単独スクリーニングの感度 86.6%・特異度 79.2% に基づく（原文との照合は `docs/factcheck-single-reviewer-20261001.md`）。査読者と LLM の誤りの相関 `rho_hl`、査読者どうしの相関 `rho_hh` は、ガウスコピュラの潜在相関として与える（14.2 の「相関あり」は 0.5・0.25）。2026-10-01 の v1.11 対応より前の結果は `h_sp`＝0.95 で作ったものである。
 - `dual_human` は `all_human` と異なる。`all_human` は記録済みの合議後判定を返すので、定義上感度 1 になる。
-- 指定は `compare run`・`compare replay` の `--h-se`・`--h-se-ta`・`--h-sp`・`--rho-hl`・`--rho-hh`。値は `set.csv` と `manifest.json` に残り、違う値での再開は拒否する。
+- 指定は `compare run`・`compare replay` の `--h-se`・`--h-se-ta`・`--h-sp`・`--rho-hl`・`--rho-hh`。`--h-se-ta` は省略すると `--h-se` と同じ値になる（違う値を指定すると 14.2 のグリッドの外になる）。値は `set.csv` と `manifest.json` に残り、違う値での再開は拒否する。
 
 ## 較正標本つきフィルター（`tiab_sim/calibrated_arms.py`）
 

@@ -20,6 +20,8 @@ class Context:
     n: int
     llm_positive: np.ndarray
     score: np.ndarray
+    forced: np.ndarray | None = None
+    filter_score: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,12 @@ class StrategyParams:
     low_procedure: str = "llm_positive"
     spot_n: int = 100
     hybrid_cut: int = 50
+    sample_batch: int = 500
+
+    def __post_init__(self):
+        if (isinstance(self.sample_batch, (bool, np.bool_)) or
+                not isinstance(self.sample_batch, (int, np.integer)) or self.sample_batch < 1):
+            raise ValueError("sample_batch must be an integer >= 1")
 
 
 @dataclass(frozen=True)
@@ -48,6 +56,9 @@ class StrategyResult:
     n_tests: int
     stopped_by_test: bool
     exhausted: bool
+    calib_n: int | None = None
+    calib_pos: int | None = None
+    calib_threshold: float | None = None
 
 
 def unrevealed_ids(view: LabelView) -> np.ndarray:
@@ -159,19 +170,16 @@ def _reveal_llm_spot(ctx, view, params, rng):
 def _finish_llm_spot(ctx, view, params, rng, found, name):
     """Shared LLM stop: a reference rule outside PROTOCOL.md 10.2."""
     if not found:
-        return StrategyResult(name, 1, True, view.n_revealed == ctx.n)
+        return StrategyResult(name, 0, False, view.n_revealed == ctx.n)
     result = _run_random_tests(ctx, view, params, rng)
-    return replace(result, name=name, n_tests=result.n_tests + 1)
+    return replace(result, name=name)
 
 
 def run_hybrid(ctx: Context, view: LabelView, params: StrategyParams,
                rng: np.random.Generator) -> StrategyResult:
-    """Use guaranteed mode inside PROTOCOL.md 10.2: LLM positives,
-    then prioritisation, then the item 1 test.
+    """Classify the four paths of PROTOCOL.md 11 arm b.
 
-    LLM mode is a reference rule outside PROTOCOL.md 10.2 because stopping
-    rests on LLM sensitivity. hybrid_cut is a v0 placeholder with no protocol
-    counterpart: 10.1 assigns strategies by estimated prevalence category.
+    hybrid_cut and spot_n are v0 placeholder parameters (PROTOCOL.md 11 arm b).
     """
     if (isinstance(params.hybrid_cut, (bool, np.bool_)) or
             not isinstance(params.hybrid_cut, (int, np.integer)) or params.hybrid_cut < 0):
@@ -179,8 +187,47 @@ def run_hybrid(ctx: Context, view: LabelView, params: StrategyParams,
     found = _reveal_llm_spot(ctx, view, params, rng)
     if view.positives_found >= params.hybrid_cut:
         result = run_prioritized(ctx, view, params, rng)
-        return replace(result, name="hybrid_guaranteed", n_tests=result.n_tests + 1)
-    return _finish_llm_spot(ctx, view, params, rng, found, "hybrid_llm")
+        result = replace(result, name="hybrid_cut_test")
+    else:
+        result = _finish_llm_spot(ctx, view, params, rng, found,
+                                  "hybrid_spot_test" if found else "hybrid_spot_stop")
+    return replace(result, name="hybrid_all_checked") if result.exhausted else result
+
+
+def run_score_rank(ctx: Context, view: LabelView, params: StrategyParams,
+                   rng: np.random.Generator) -> StrategyResult:
+    """PROTOCOL.md 11 arm c; in replay the score is the Jev output value"""
+    if ctx.forced is not None:
+        view.reveal(np.flatnonzero(ctx.forced & ~view.revealed_mask), tag="forced")
+    return run_prioritized(ctx, view, params, rng)
+
+
+def run_sample_threshold(ctx: Context, view: LabelView, params: StrategyParams,
+                         rng: np.random.Generator) -> StrategyResult:
+    """Sample and filter inclusively (PROTOCOL.md 11 arm d, 18).
+
+    sample_batch is a v0 placeholder sample size (PROTOCOL.md 11 arm d).
+    """
+    order = rng.permutation(ctx.n)
+    forced = np.zeros(ctx.n, dtype=bool) if ctx.forced is None else ctx.forced
+    cut = ctx.score if ctx.filter_score is None else ctx.filter_score
+    sampled_n = positives = 0
+    threshold = None
+    for start in range(0, ctx.n, params.sample_batch):
+        ids = order[start:start + params.sample_batch]
+        usable = view.reveal(ids, tag="threshold_sample") & ~forced[ids]
+        sampled_n += len(ids)
+        positives += int(usable.sum())
+        if usable.any():
+            threshold = float(cut[ids[usable]].min())
+            break
+    if view.n_revealed < ctx.n:
+        view.reveal(np.flatnonzero(forced & ~view.revealed_mask), tag="forced")
+        if threshold is not None:
+            view.reveal(np.flatnonzero(~forced & ~view.revealed_mask & (cut >= threshold)),
+                        tag="above_threshold")
+    return StrategyResult("sample_threshold", 0, False, view.n_revealed == ctx.n,
+                          sampled_n, positives, threshold)
 
 
 def run_prioritized(ctx: Context, view: LabelView, params: StrategyParams,
@@ -262,7 +309,7 @@ def run_by_category(ctx: Context, view: LabelView, category: int,
             return run_low_then_prioritized(ctx, view, params, rng)
         raise ValueError(f"unknown low_procedure: {params.low_procedure}")
     if category in (MID, HIGH):
-        return run_prioritized(ctx, view, params, rng)
+        return run_score_rank(ctx, view, params, rng)
     if category == ALL_HUMAN:
         return run_all_human(ctx, view, rng)
     raise ValueError(f"unknown category: {category}")
