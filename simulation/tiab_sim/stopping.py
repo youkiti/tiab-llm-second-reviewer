@@ -5,11 +5,86 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 import numpy as np
+from scipy.stats import hypergeom
 
 from .oracle import LabelView, _record_ids
 
 ALPHA = Fraction(1, 20)
 TARGET_RECALL = Fraction(19, 20)
+
+
+def k_target(r_seen: int, r_before: int, target_recall: Fraction) -> int:
+    """Urn null threshold for recall < target (PROTOCOL.md 10.2 item 1)."""
+    return math.floor(Fraction(r_seen) / Fraction(target_recall) - r_before) + 1
+
+
+def p_at_most(u: int, k: int, m: int, x: int) -> float:
+    """Hypergeometric lower tail for PROTOCOL.md 10.2 item 1 sampling."""
+    if k > u:
+        return 0.0
+    if x == 0:
+        return float(p_zero(u, k, m))
+    return float(hypergeom.cdf(x, u, k, m))
+
+
+def window_test(batches, r_seen: int, alpha: Fraction,
+                target_recall: Fraction) -> bool:
+    """Callaghan & Müller-Hansen (2020) ranked-order criterion.
+
+    A reference rule outside PROTOCOL.md 10.2: 10.2 item 1 unifies the
+    safety layer on random sampling. Validity rests on ranking no worse
+    than random. Batch-boundary starts and no multiplicity adjustment
+    across windows or checkpoints are both v0 placeholders.
+    """
+    m = x = 0
+    for u, size, positives in reversed(batches):
+        m += size
+        x += positives
+        k = k_target(r_seen, r_seen - x, target_recall)
+        if p_at_most(u, k, m, x) <= float(alpha):
+            return True
+    return False
+
+
+def cumulative_test(view: LabelView, candidate_ids: np.ndarray,
+                    rng: np.random.Generator, alpha: Fraction,
+                    target_recall: Fraction) -> tuple[bool, int]:
+    """v0 placeholder additional sampling rule (PROTOCOL.md 10.2 item 1).
+
+    Repeated looks are not adjusted for multiplicity. One permutation
+    fixes the urn; extensions never recheck a record.
+    """
+    candidates = _record_ids(candidate_ids, view.n)
+    if len(np.unique(candidates)) != len(candidates):
+        raise ValueError("candidate_ids must be a set of unique ids")
+    if np.any(view.revealed_mask[candidates]):
+        raise ValueError("candidate_ids must contain only unchecked records")
+    order = rng.permutation(candidates)
+    u0 = len(order)
+    r_before = view.positives_found
+    n = x = looks = 0
+    while True:
+        k = k_target(r_before + x, r_before, target_recall)
+        if k > u0:
+            return True, max(1, looks)
+        if n == u0:
+            return False, max(1, looks)
+        if x == 0:
+            n2 = max(n, m_min(u0, k, alpha))
+        else:
+            lo, hi = n, u0
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if p_at_most(u0, k, mid, x) <= float(alpha):
+                    hi = mid
+                else:
+                    lo = mid + 1
+            n2 = lo
+        found = int(view.reveal(order[n:n2], tag="stop_test").sum())
+        looks += 1
+        if found == 0:
+            return True, looks
+        n, x = n2, x + found
 
 
 def k0(r_found: int, target_recall: Fraction = TARGET_RECALL) -> int:

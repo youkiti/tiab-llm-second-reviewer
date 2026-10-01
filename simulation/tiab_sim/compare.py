@@ -1,0 +1,319 @@
+"""Paired stopping-rule comparisons on frozen reviews (PROTOCOL.md 14.2, 15.5).
+
+Criteria (b), pooled sensitivity, and (c), 90% review sensitivity, are reference
+criteria. PROTOCOL.md 12.1 states that the primary criterion is not the lower
+limit of a pooled sensitivity.
+"""
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import platform
+import zlib
+from dataclasses import asdict, fields, replace
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import scipy
+
+from . import runner, summarize
+from .runner import ARMS, BASE, MASTER_SEED, Scenario
+from .stopping import k0, m_min
+
+
+DATA_FILES = (Path(__file__).parent / "data" / "chen_r_counts.csv",
+              Path(__file__).parent / "data" / "chen_manual_search_n.csv")
+CONFIGS = {
+    "protocol_v0": {},
+    "protocol_window": dict(checkpoint_step=0.02, trigger="window"),
+    "protocol_window_cum": dict(checkpoint_step=0.02, trigger="window", retest="cumulative"),
+    "relaxed_90_05": dict(checkpoint_step=0.02, trigger="window", retest="cumulative",
+                          target_recall="0.90"),
+    "relaxed_95_10": dict(checkpoint_step=0.02, trigger="window", retest="cumulative",
+                          alpha="0.10"),
+    "relaxed_90_10": dict(checkpoint_step=0.02, trigger="window", retest="cumulative",
+                          target_recall="0.90", alpha="0.10"),
+    "ranked_window": dict(checkpoint_step=0.02, stop_rule="ranked_window", trigger="every"),
+}
+CONFIG_DESCRIPTIONS = {
+    "protocol_v0": "Inside PROTOCOL.md 10.2: v0 plateau timing and redraw tests.",
+    "protocol_window": "Inside PROTOCOL.md 10.2: v0 window timing and redraw tests.",
+    "protocol_window_cum": "Inside PROTOCOL.md 10.2: v0 window timing and cumulative tests.",
+    "relaxed_90_05": "A reference rule outside PROTOCOL.md 10.2: target 0.90, alpha 0.05.",
+    "relaxed_95_10": "A reference rule outside PROTOCOL.md 10.2: target 0.95, alpha 0.10.",
+    "relaxed_90_10": "A reference rule outside PROTOCOL.md 10.2: target 0.90, alpha 0.10.",
+    "ranked_window": "A reference rule outside PROTOCOL.md 10.2: ranked-window stopping.",
+}
+COLUMNS = ("config", *runner.COLUMNS)
+STRATA = ("all", "1-18", "19-49", "50-99", "100-199", ">=200")
+SUMMARY_COLUMNS = (
+    "config", "arm", "stratum", "reviews", "pi95", "pi95_lcl", "pi90", "pi90_lcl",
+    "pooled_sensitivity", "pooled_lcl", "mean_workload", "weighted_workload",
+    "mean_floor", "mean_excess", "mean_sensitivity", "stop_rate", "exhausted_rate",
+)
+
+
+def _read_csv(path):
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def build_realistic_set(k, master_seed=MASTER_SEED, r_multiplier=1,
+                        prior=runner.DEV_PRIOR, draws=10000) -> list[Scenario]:
+    """v0 placeholder review population for PROTOCOL.md 14.2.
+
+    R is reconstructed from Cochrane's listed studies and likely undercounts
+    records advanced to full text, hence the multiplier. N and R are drawn
+    independently before rejecting prevalence above 0.30. R=0 reviews are
+    omitted because sensitivity is undefined (PROTOCOL.md 12.1).
+    """
+    if (isinstance(r_multiplier, (bool, np.bool_)) or
+            not isinstance(r_multiplier, (int, np.integer)) or r_multiplier < 1):
+        raise ValueError("r_multiplier must be a positive integer")
+    if not isinstance(k, (int, np.integer)) or k < 1:
+        raise ValueError("k must be a positive integer")
+    counts = [row for row in _read_csv(DATA_FILES[0]) if int(row["r"]) >= 1]
+    values = np.array([int(row["r"]) for row in counts])
+    weights = np.array([int(row["reviews"]) for row in counts], dtype=float)
+    weights /= weights.sum()
+    ns = [int(row["n"]) for row in _read_csv(DATA_FILES[1])]
+    if int(values.min()) * r_multiplier / max(ns) > 0.30:
+        raise ValueError("r_multiplier leaves no admissible review")
+    rng = np.random.default_rng(np.random.SeedSequence(
+        master_seed, spawn_key=(zlib.crc32(b"realistic_set"), int(r_multiplier))))
+    reviews = []
+    for i in range(k):
+        while True:
+            r = int(rng.choice(values, p=weights)) * r_multiplier
+            n = int(rng.choice(ns))
+            if r / n <= 0.30:
+                break
+        se, sp, auc = (float(rng.uniform(*prior[key])) for key in ("se", "sp", "auc"))
+        reviews.append(replace(BASE, scenario_id=f"real_m{r_multiplier}_{i:04d}",
+                               n=n, p=r / n, se=se, sp=sp, auc=auc, draws=draws))
+    return reviews
+
+
+def _validate_names(configs, arms):
+    for name, values, choices in (("configs", configs, CONFIGS), ("arms", arms, ARMS)):
+        if not values or len(set(values)) != len(values) or any(v not in choices for v in values):
+            raise ValueError(f"{name} must be a nonempty unique subset")
+
+
+def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
+                progress=None) -> int:
+    """Append missing paired arms and flush each unit (PROTOCOL.md 15.5, 19).
+
+    Callers keep review definitions and streams fixed; the CLI verifies the
+    frozen experiment. progress receives (config, completed_reviews, total).
+    """
+    _validate_names(configs, arms)
+    reviews = list(reviews)
+    path = Path(out_dir) / "runs.csv"
+    seen = set()
+    if path.exists():
+        with path.open(newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            if reader.fieldnames != list(COLUMNS):
+                raise ValueError("existing CSV header does not match compare columns")
+            seen = {(r["config"], r["scenario_id"], int(r["rep"]), r["arm"]) for r in reader}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    has_header = path.exists()
+    written = 0
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        if not has_header:
+            writer.writeheader()
+            handle.flush()
+        for config in configs:
+            for i, review in enumerate(reviews, 1):
+                missing = tuple(arm for arm in arms
+                                if (config, review.scenario_id, rep, arm) not in seen)
+                if missing:
+                    rows = runner.run_one(replace(review, **CONFIGS[config]),
+                                          rep, master_seed, missing)
+                    for row in rows:
+                        writer.writerow(dict(config=config, **row))
+                        seen.add((config, review.scenario_id, rep, row["arm"]))
+                        written += 1
+                    handle.flush()
+                if progress is not None:
+                    progress(config, i, len(reviews))
+    print(f"Wrote {written} rows to {path}", flush=True)
+    return written
+
+
+def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, rep=0):
+    """Refuse changed experiments and retain invocation provenance (PROTOCOL.md 19)."""
+    stream = io.StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=[field.name for field in fields(Scenario)])
+    writer.writeheader()
+    for review in reviews:
+        record = asdict(review)
+        record["safety_order"] = "|".join(map(str, review.safety_order))
+        writer.writerow(record)
+    frozen = stream.getvalue().encode("utf-8")
+    manifest = dict(k=len(reviews), r_multiplier=r_multiplier, master_seed=master_seed,
+                    rep=rep, draws=draws, configs={name: dict(overrides=CONFIGS[name],
+                    description=CONFIG_DESCRIPTIONS[name]) for name in configs},
+                    arms=list(arms), data_sha256={path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                                                for path in DATA_FILES})
+    out_dir = Path(out_dir)
+    set_path, manifest_path = out_dir / "set.csv", out_dir / "manifest.json"
+    if set_path.exists() and set_path.read_bytes() != frozen:
+        raise ValueError("existing set.csv differs from requested experiment")
+    invocations = []
+    if manifest_path.exists():
+        old = json.loads(manifest_path.read_text(encoding="utf-8"))
+        invocations = old.pop("invocations", [])
+        if old != manifest:
+            raise ValueError("existing manifest.json differs from requested experiment")
+    invocations.append(dict(git_revision=runner.git_revision(), versions=dict(
+        python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__)))
+    manifest["invocations"] = invocations
+    out_dir.mkdir(parents=True, exist_ok=True)
+    set_path.write_bytes(frozen)
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+@lru_cache(maxsize=None)
+def workload_floor(n: int, r: int) -> float:
+    """Perfect-ranking one-test floor at 0.95/0.05 (PROTOCOL.md 10.2 item 1)."""
+    return (r + m_min(n - r, k0(r))) / n
+
+
+def _stratum(r):
+    return STRATA[1 + sum(r >= boundary for boundary in (19, 50, 100, 200))]
+
+
+def summarize_rows(rows):
+    """Summarize paired review outcomes (PROTOCOL.md 12.1, 15.5).
+
+    Criteria (b) and (c) are reference criteria, not the protocol's criterion:
+    PROTOCOL.md 12.1's primary criterion is not the lower limit of a pooled
+    sensitivity. The bootstrap resamples whole reviews, not individual records.
+    """
+    unique = {(r["config"], r["scenario_id"], int(r["rep"]), r["arm"]): r for r in rows}
+    if not unique:
+        return []
+    seeds = {int(r["master_seed"]) for r in unique.values()}
+    if len(seeds) != 1:
+        raise ValueError("summary requires a single master_seed")
+    if len({key[2] for key in unique}) != 1:
+        raise ValueError("summary requires one replication per review")
+    groups, population = {}, {}
+    for (config, sid, rep, arm), row in unique.items():
+        key = (sid, rep)
+        nr = (int(row["n"]), int(row["r"]))
+        if key in population and population[key] != nr:
+            raise ValueError("paired reviews have inconsistent n or r")
+        population[key] = nr
+        groups.setdefault((config, arm), {})[key] = row
+    if any(set(group) != set(population) for group in groups.values()):
+        raise ValueError("summary requires complete paired reviews across configs and arms")
+    rng = np.random.default_rng(np.random.SeedSequence(
+        seeds.pop(), spawn_key=(zlib.crc32(b"compare_bootstrap"),)))
+    summaries = []
+    for stratum in STRATA:
+        keys = sorted(key for key, (_, r) in population.items()
+                      if stratum == "all" or _stratum(r) == stratum)
+        count = len(keys)
+        indices = rng.integers(count, size=(2000, count)) if count else None
+        for (config, arm), group in groups.items():
+            result = dict(config=config, arm=arm, stratum=stratum, reviews=count)
+            if not count:
+                summaries.append({**result, **dict.fromkeys(SUMMARY_COLUMNS[4:], "")})
+                continue
+            selected = [group[key] for key in keys]
+
+            def values(field):
+                return np.array([float(row[field]) for row in selected])
+
+            r, tp, n = values("r"), values("tp"), values("n")
+            floor = np.array([workload_floor(int(nn), int(rr)) for nn, rr in zip(n, r)])
+            workload = values("workload_fraction")
+            result.update(pi95=float(values("y").mean()),
+                          pi95_lcl=summarize.lower_limit(int(values("y").sum()), count),
+                          pi90=float(values("y90").mean()),
+                          pi90_lcl=summarize.lower_limit(int(values("y90").sum()), count),
+                          pooled_sensitivity=float(tp.sum() / r.sum()),
+                          pooled_lcl=float(np.percentile(tp[indices].sum(axis=1) /
+                                                        r[indices].sum(axis=1), 5)),
+                          mean_workload=float(workload.mean()),
+                          weighted_workload=float(values("unique_human").sum() / n.sum()),
+                          mean_floor=float(floor.mean()), mean_excess=float((workload - floor).mean()),
+                          mean_sensitivity=float(values("sensitivity").mean()),
+                          stop_rate=float(values("stopped_by_test").mean()),
+                          exhausted_rate=float(values("exhausted").mean()))
+            summaries.append(result)
+    return summaries
+
+
+def _markdown(rows):
+    def table(columns, records):
+        print("| " + " | ".join(columns) + " |")
+        print("| " + " | ".join("---" for _ in columns) + " |")
+        for record in records:
+            print("| " + " | ".join(f"{value:.3f}" if isinstance(value, float) else str(value)
+                                    for value in record) + " |")
+
+    columns = tuple(key for key in SUMMARY_COLUMNS[:12] if key != "stratum")
+    table(columns, [[row[key] for key in columns] for row in rows if row["stratum"] == "all"])
+    lookup = {(r["config"], r["arm"], r["stratum"]): r for r in rows}
+    pairs = list(dict.fromkeys((r["config"], r["arm"]) for r in rows))
+    counts = [lookup[(*pairs[0], s)]["reviews"] if pairs else 0 for s in STRATA[1:]]
+    records, seen = [], set()
+    for config, arm in pairs:
+        if config not in seen:
+            records.append([config, "mean_floor", *[lookup[(config, arm, s)]["mean_floor"]
+                                                     for s in STRATA[1:]]])
+            seen.add(config)
+        records.append([config, arm, *[lookup[(config, arm, s)]["mean_workload"] for s in STRATA[1:]]])
+    print()
+    table(("config", "arm", *[f"{s} (n={n})" for s, n in zip(STRATA[1:], counts)]), records)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run")
+    run.add_argument("--k", type=int, default=200)
+    run.add_argument("--r-multiplier", type=int, default=1)
+    run.add_argument("--out", required=True)
+    run.add_argument("--configs", default=",".join(CONFIGS))
+    run.add_argument("--arms", default=",".join(ARMS))
+    run.add_argument("--master-seed", type=int, default=MASTER_SEED)
+    run.add_argument("--draws", type=int, default=10000)
+    summary = commands.add_parser("summarize")
+    summary.add_argument("out_dir")
+    summary.add_argument("--markdown", action="store_true")
+    args = parser.parse_args(argv)
+    if args.command == "run":
+        configs = tuple(name.strip() for name in args.configs.split(","))
+        arms = tuple(name.strip() for name in args.arms.split(","))
+        _validate_names(configs, arms)
+        reviews = build_realistic_set(args.k, args.master_seed, args.r_multiplier, draws=args.draws)
+        _freeze(reviews, args.out, args.r_multiplier, args.master_seed, args.draws, configs, arms)
+
+        def progress(config, completed, total):
+            if completed % 50 == 0 or completed == total:
+                print(f"{config}: {completed}/{total} reviews complete", flush=True)
+
+        run_compare(reviews, args.out, configs, arms, master_seed=args.master_seed, progress=progress)
+    else:
+        out = Path(args.out_dir)
+        rows = summarize_rows(_read_csv(out / "runs.csv"))
+        with (out / "summary.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=SUMMARY_COLUMNS)
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"Wrote {len(rows)} summary rows to {out / 'summary.csv'}", flush=True)
+        if args.markdown:
+            _markdown(rows)
+
+
+if __name__ == "__main__":
+    main()

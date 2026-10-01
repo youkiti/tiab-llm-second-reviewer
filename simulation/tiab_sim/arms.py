@@ -11,7 +11,7 @@ from .estimate import (
 from .oracle import LabelView
 from .strategies import (
     Context, StrategyParams, StrategyResult, run_all_human, run_by_category,
-    run_low, run_prioritized,
+    run_llm_spot, run_low, run_low_then_prioritized, run_prioritized,
 )
 
 
@@ -41,11 +41,12 @@ class ArmResult:
     sel_single: bool | None
     sel_spanned: tuple[int, ...] | None
     audit_n: int
+    audit_census: int
     strategy: StrategyResult
 
 
 ARMS = ("all_human", "low_fixed", "priority_fixed", "adaptive_stratified",
-        "adaptive_srs", "adaptive_oracle")
+        "adaptive_srs", "adaptive_oracle", "low_priority_fixed", "llm_spot_fixed")
 
 
 def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
@@ -69,13 +70,17 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
     if arm not in ARMS:
         raise ValueError(f"unknown arm: {arm}")
     lo = med = hi = category = single = spanned = None
-    audit_n = 0
+    audit_n = audit_census = 0
     if arm == "all_human":
         strategy = run_all_human(ctx, view, strategy_rng)
     elif arm == "low_fixed":
         strategy = run_low(ctx, view, strat, strategy_rng)
     elif arm == "priority_fixed":
         strategy = run_prioritized(ctx, view, strat, strategy_rng)
+    elif arm == "low_priority_fixed":
+        strategy = run_low_then_prioritized(ctx, view, strat, strategy_rng)
+    elif arm == "llm_spot_fixed":
+        strategy = run_llm_spot(ctx, view, strat, strategy_rng)
     elif arm == "adaptive_oracle":
         if true_category is None:
             raise ValueError("adaptive_oracle requires true_category")
@@ -90,8 +95,10 @@ def run_arm(arm: str, ctx: Context, view: LabelView, est: EstimateParams,
             budget = min(est.n_pos, n_llm_positive) + min(est.n_neg, n_llm_negative)
             audit = whole_set_audit(view, budget, audit_rng)
         audit_n = len(audit.audited_ids)
+        audit_census = sum(size == n for size, n in zip(audit.stratum_size, audit.n))
         lo, med, hi = beta_binomial_interval(audit, ctx.n, interval_rng, est.draws)
         selection = select_category(lo, hi, est.c1, est.c2, est.safety_order)
         category, single, spanned = selection.category, selection.single, selection.spanned
         strategy = run_by_category(ctx, view, category, strat, strategy_rng)
-    return ArmResult(arm, lo, med, hi, category, single, spanned, audit_n, strategy)
+    return ArmResult(arm, lo, med, hi, category, single, spanned, audit_n,
+                     audit_census, strategy)

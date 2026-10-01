@@ -19,7 +19,6 @@ import math
 import os
 import pickle
 import platform
-import subprocess
 import zlib
 from dataclasses import asdict, fields, replace
 from pathlib import Path
@@ -35,10 +34,8 @@ from .runner import ARMS, BASE, Scenario, run_one
 
 MASTER_SEED = runner.MASTER_SEED
 DEV_SET_KEY = zlib.crc32(b"dev_set")
-
-# PROTOCOL.md 14.2 ranges; log-uniform n/p, otherwise uniform: v0 placeholder prior.
-DEV_PRIOR = {"n": (500, 50000), "p": (0.001, 0.30), "se": (0.80, 0.99),
-             "sp": (0.80, 0.99), "auc": (0.75, 0.95)}
+DEV_PRIOR = runner.DEV_PRIOR
+_git_revision = runner.git_revision
 
 # v0 placeholder safety orders (PROTOCOL.md 10.2 item 3).
 SAFETY_ORDERS = {"low_first": (ALL_HUMAN, LOW, MID, HIGH),
@@ -201,15 +198,6 @@ def experiment_fingerprint(dev, holdout, master_seed, sampler_name, draws) -> st
                "SAFETY_ORDERS": {k: list(v) for k, v in SAFETY_ORDERS.items()},
                "GUARANTEE": GUARANTEE}
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-
-
-def _git_revision():
-    try:
-        result = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
-                                text=True, cwd=Path(__file__).resolve().parents[2])
-        return result.stdout.strip() if result.returncode == 0 else "unknown"
-    except Exception:
-        return "unknown"
 
 
 def _append_reviews(path, rows, phase, trial):
