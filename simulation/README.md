@@ -21,7 +21,8 @@ simulation/
 │   ├── strategies.py  # 全件人手／LLM-positive 全件＋安全層（低）／ランキング＋安全層（中・高）
 │   ├── arms.py        # 1 run で比較する 6 アーム（11章の主要・副次比較の v0 版）
 │   ├── runner.py      # シナリオグリッド（14.2）・seed（19章）・CSV 逐次追記・再開
-│   └── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
+│   ├── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
+│   └── optimize.py    # Optuna による v0 仮置きパラメータの多目的探索（下記「パラメータ探索」）
 └── tests/             # pytest
 ```
 
@@ -98,6 +99,42 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 
 パッケージの `stopping.k0`・`m_min` と `estimate.beta_binomial_interval` は、テストでこの試算の関数と一致することを確認している。
 
+## パラメータ探索（`tiab_sim/optimize.py`、Optuna）
+
+v0 の仮置きパラメータを総当たりでなく Optuna（TPE、多目的）で探索する。プロトコル 10.3 が「制約付き最適化により選択」とだけ定めている内側の探索手段に相当し、探索空間は 10.1 の事前登録グリッド（境界 3×3）と v0 の仮置き（監査件数・チェックポイント幅・plateau 回数・安全順序）に限る。合成レビュー上で回す分は「規則の形を探る予備研究」であり、プロトコルの選択そのもの（開発データ上、10.4）ではない。実データの選択に使う場合は、探索法（サンプラー・trial 数・seed・停止規則）を外部検証前に固定して記録する（17 章）。
+
+```bash
+cd simulation
+pip install optuna
+PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna
+```
+
+流れ：
+
+1. **開発集合の凍結**：14.2 の範囲（N 500〜50,000・p 0.1〜30% は対数一様、感度・特異度 0.80〜0.99・AUC 0.75〜0.95 は一様）から合成レビュー K 件を 1 回だけ抽出し、`results/optuna/dev_set.csv` に固定する（10.4 Stage 1 がサブサンプルを 1 回抽出して固定するのと同じ流儀）。先頭 (1−holdout) を探索用、残りを holdout にする。
+2. **1 trial**：探索空間から 1 組を選び、探索用レビュー全件で `adaptive_stratified` を走らせ、作業量平均と premature 率（1−π̂）を目的にする。seed は runner と同じ規則（scenario_id・反復番号）なので、全 trial が同じレビュー・同じ乱数で評価される（共通乱数。15.5 の対応比較）。
+3. **Pareto 前線**：`results/optuna/pareto.csv` と Markdown 表。「保証水準にどれだけ作業量を払うか」が見える。
+4. **選択**：完了 trial のうち片側 95% Clopper–Pearson 下限 > 0.90 を満たす中で作業量最小（同点は premature 率、次に trial 番号）。1 件も満たさなければ premature 率最小を選び、`feasible=false` と記録する（10.4 手順 6 は「上位候補のうち作業量最大」を選ぶ規則で、こちらは v0 の仮置き）。
+5. **holdout 再評価**：選ばれた 1 組を、探索に使っていないレビュー（holdout）と新しい乱数（rep=1）で再評価し、探索時の値と並べる（winner's curse の確認。10.3）。探索用レビューを新しい乱数で再評価した値も並べ、レビュー抽出の楽観と乱数の楽観を分ける。
+
+探索用レビューは **29 件以上**必要（全件成功でも片側下限は $0.05^{1/n}$ で、$n<29$ では 0.90 を超えられない。`docs/statistical_appendix.md` 2 節）。少ないと全 trial が実行不能になり、CLI が警告を出す。
+
+中断再開：study は `results/optuna/study.db`（sqlite）に、サンプラーの乱数状態は `results/optuna/sampler.pkl` に保存され、同じ `--out` と `--study-name` で再実行すると `--trials` 件を追加する。サンプラーを復元するので、中断して再開した探索は中断なしの探索と同じ trial 列になる（再開時は pickle が `--sampler-seed` より優先）。TPE が同じ組を再提案したときは再評価せず保存済みの値を返し、`trials.csv` の `duplicate_of` にもとの trial 番号を記録する（評価は決定的なので結果は同じ）。journal ファイル保存は Windows の権限（symlink）で失敗するため使わない。再開時は開発集合（k・seed・N の範囲）・holdout・探索空間を変えないこと。
+
+探索空間（v0）：
+
+| パラメータ | 候補 | 出所 |
+|---|---|---|
+| 監査件数 n_pos・n_neg | 50・100・200・300・500（層ごと） | 9.2 手順4 の仮置き |
+| 境界 c1 / c2 | 0.2%・0.5%・1% / 2%・5%・10% | 10.1 グリッド |
+| チェックポイント幅 | N の 2%・5%・10% | 10.2 の1 の仮置き |
+| plateau 回数 | 1・2・3 | 同上 |
+| 安全順序 | 全件人手>低>中>高、全件人手>中>低>高 | 10.2 の3 の仮置き |
+
+出力：`dev_set.csv`（凍結した開発集合）、`trials.csv`（全 trial のパラメータ・目的・π̂・下限・Pareto フラグ）、`pareto.csv`、`selected.json`（選択結果・holdout 再評価・探索用再評価）。
+
+留意点：目的は合成レビューの平均なので、開発集合の事前分布（上の範囲）を変えれば前線も変わる。実データでは 10.3 の nested CV の内側 fold に置き、外側 fold で「Optuna を含む選択手続き全体」を評価する。
+
 ## 今後（v0 の範囲外）
 
-複数 LLM 構成と FN 相関（ガウスコピュラ）、ランキングの early-recall 形状と LLM 誤りとの依存、監査規則・チェックポイント規則・再抽出規則のグリッド探索、欠損・強制人手層、実データ（14.1）への接続。
+複数 LLM 構成と FN 相関（ガウスコピュラ）、ランキングの early-recall 形状と LLM 誤りとの依存、再抽出規則の代替案、欠損・強制人手層、nested CV の外側 fold による探索手続きの評価、実データ（14.1）への接続。

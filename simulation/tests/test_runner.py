@@ -1,6 +1,7 @@
 """Grid, paired random streams, and durable CSV checks (14.2, 15.5, 19)."""
 
 import csv
+from dataclasses import replace
 
 import pytest
 
@@ -44,11 +45,12 @@ def test_csv_resume_and_streams(tmp_path):
     rows = read(path)
     assert len(rows) == 3 * 2 * len(ARMS)
     expected_header = ("scenario_id n p se sp auc n_pos n_neg c1 c2 draws checkpoint_step "
-                       "plateau_steps master_seed rep arm r true_cat est_lo est_med est_hi "
+                       "plateau_steps safety_order master_seed rep arm r true_cat est_lo est_med est_hi "
                        "sel_cat sel_single sel_spanned audit_n tp fn sensitivity y unique_human "
                        "workload_fraction n_tests stopped_by_test exhausted elapsed_ms").split()
     assert list(rows[0]) == expected_header
     for row in rows:
+        assert row["safety_order"] == "3|0|1|2"
         assert int(row["r"]) >= 1 and int(row["y"]) in (0, 1)
         assert 0 <= float(row["workload_fraction"]) <= 1
         assert int(row["unique_human"]) <= int(row["n"])
@@ -68,6 +70,14 @@ def test_csv_resume_and_streams(tmp_path):
     run_grid(grid, 2, subset)
     key = lambda r: (r["scenario_id"], r["rep"], r["arm"])
     assert sorted(without_time(read(subset)), key=key) == sorted(without_time(rows), key=key)
+
+
+def test_safety_order_csv(tmp_path):
+    scenario = replace(BASE, scenario_id="mid", n=2000, n_pos=100, n_neg=100,
+                       draws=2000, safety_order=(3, 1, 0, 2))
+    path = tmp_path / "mid.csv"
+    run_grid([scenario], 1, path)
+    assert all(row["safety_order"] == "3|1|0|2" for row in read(path))
 
 
 def test_scenario_filter_preserves_streams(tmp_path):

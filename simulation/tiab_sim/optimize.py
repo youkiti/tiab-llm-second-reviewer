@@ -1,0 +1,283 @@
+"""Multi-objective search on frozen synthetic reviews (PROTOCOL.md 14.2).
+
+Optuna TPE is the inner search of the constrained selection in 10.3,
+minimizing workload and premature stopping before a held-out optimism check.
+The search uses only the pre-registered grids (10.1) plus v0 placeholders.
+On synthetic reviews this is a pre-study of the rules' shape, not the
+protocol's selection on development data (10.4).
+"""
+
+import argparse
+import csv
+import json
+import math
+import os
+import pickle
+import zlib
+from dataclasses import asdict, fields, replace
+from pathlib import Path
+from statistics import mean
+
+import numpy as np
+import optuna
+
+from . import runner, summarize
+from .estimate import ALL_HUMAN, HIGH, LOW, MID
+from .runner import BASE, Scenario, run_one
+
+MASTER_SEED = runner.MASTER_SEED
+DEV_SET_KEY = zlib.crc32(b"dev_set")
+
+# PROTOCOL.md 14.2 ranges; log-uniform n/p, otherwise uniform: v0 placeholder prior.
+DEV_PRIOR = {"n": (500, 50000), "p": (0.001, 0.30), "se": (0.80, 0.99),
+             "sp": (0.80, 0.99), "auc": (0.75, 0.95)}
+
+# v0 placeholder safety orders (PROTOCOL.md 10.2 item 3).
+SAFETY_ORDERS = {"low_first": (ALL_HUMAN, LOW, MID, HIGH),
+                 "mid_first": (ALL_HUMAN, MID, LOW, HIGH)}
+SPACE = {
+    # v0 placeholder audit grid (PROTOCOL.md 9.2 step 4).
+    "n_pos": (50, 100, 200, 300, 500), "n_neg": (50, 100, 200, 300, 500),
+    "c1": (0.002, 0.005, 0.01), "c2": (0.02, 0.05, 0.10),  # 10.1 grid
+    # v0 placeholder checkpoints (PROTOCOL.md 10.2 item 1).
+    "checkpoint_step": (0.02, 0.05, 0.10), "plateau_steps": (1, 2, 3),
+    "safety_order": tuple(SAFETY_ORDERS),
+}
+GUARANTEE = 0.90  # PROTOCOL.md 12.1
+# Smallest number of reviews whose one-sided 95% lower limit can exceed GUARANTEE
+# even with zero failures: ceil(ln 0.05 / ln GUARANTEE) = 29 (docs/statistical_appendix.md 2).
+MIN_REVIEWS_FOR_GUARANTEE = math.ceil(math.log(0.05) / math.log(GUARANTEE))
+TRIAL_COLUMNS = ("number", "state", *SPACE, "mean_workload", "premature_rate",
+                 "pi_hat", "lcl95", "mean_sensitivity", "n_reviews", "is_pareto",
+                 "duplicate_of")
+
+
+def build_dev_set(k: int, master_seed: int = MASTER_SEED, prior: dict = DEV_PRIOR,
+                  draws: int = 10000) -> list[Scenario]:
+    """Freeze one draw of review characteristics (PROTOCOL.md 10.4, 14.2, 19)."""
+    rng = np.random.default_rng(np.random.SeedSequence(master_seed,
+                                                     spawn_key=(DEV_SET_KEY,)))
+    dev = []
+    for i in range(k):
+        n = int(round(np.exp(rng.uniform(*np.log(prior["n"])))))
+        p = float(np.exp(rng.uniform(*np.log(prior["p"]))))
+        se = float(rng.uniform(*prior["se"]))
+        sp = float(rng.uniform(*prior["sp"]))
+        auc = float(rng.uniform(*prior["auc"]))
+        dev.append(replace(BASE, scenario_id=f"dev_{i:04d}", n=n, p=p,
+                           se=se, sp=sp, auc=auc, draws=draws))
+    return dev
+
+
+def _write_csv(path, columns, records):
+    with Path(path).open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(records)
+
+
+def write_dev_set(dev: list[Scenario], path) -> None:
+    """Export the frozen review characteristics (PROTOCOL.md 10.4, 19)."""
+    records = []
+    for scenario in dev:
+        record = asdict(scenario)
+        record["safety_order"] = "|".join(map(str, scenario.safety_order))
+        records.append(record)
+    _write_csv(path, [field.name for field in fields(Scenario)], records)
+
+
+def suggest_params(trial) -> dict:
+    """Suggest only grid candidates (PROTOCOL.md 10.1, 10.2)."""
+    return {name: trial.suggest_categorical(name, list(choices))
+            for name, choices in SPACE.items()}
+
+
+def apply_params(scenario: Scenario, params: dict) -> Scenario:
+    """Apply candidate v0 placeholder rules (PROTOCOL.md 9.2, 10.1, 10.2)."""
+    return replace(scenario, n_pos=params["n_pos"], n_neg=params["n_neg"],
+                   c1=params["c1"], c2=params["c2"],
+                   checkpoint_step=params["checkpoint_step"],
+                   plateau_steps=params["plateau_steps"],
+                   safety_order=SAFETY_ORDERS[params["safety_order"]])
+
+
+def evaluate(dev: list[Scenario], params: dict, rep: int,
+             master_seed: int = MASTER_SEED) -> dict:
+    """Evaluate paired candidates with common random numbers (PROTOCOL.md 15.5).
+
+    run_one seeds depend on scenario_id and rep, not candidate parameters:
+    trials share reviews and audit/stopping random streams. Different rules
+    can consume different draws from those streams. rep=0 is the study stream;
+    rep=1 is reserved for re-evaluation, including regenerated datasets (19).
+    """
+    rows = [run_one(apply_params(review, params), rep, master_seed,
+                    arms=("adaptive_stratified",))[0] for review in dev]
+    n_reviews = len(rows)
+    if not n_reviews:
+        raise ValueError("evaluation requires at least one review")
+    successes = sum(int(row["y"]) for row in rows)
+    pi_hat = successes / n_reviews
+    return {"n_reviews": n_reviews,
+            "mean_workload": float(mean(row["workload_fraction"] for row in rows)),
+            "pi_hat": pi_hat, "premature_rate": 1 - pi_hat,
+            "lcl95": summarize.lower_limit(successes, n_reviews),
+            "mean_sensitivity": float(mean(row["sensitivity"] for row in rows))}
+
+
+def trial_record(trial) -> dict:
+    """Flatten an Optuna trial for the selection audit (PROTOCOL.md 10.3)."""
+    complete = trial.state == optuna.trial.TrialState.COMPLETE
+    return {"number": trial.number, "state": trial.state.name, **trial.params,
+            "mean_workload": float(trial.values[0]) if complete else "",
+            "premature_rate": float(trial.values[1]) if complete else "",
+            **trial.user_attrs}
+
+
+def select(records: list[dict], guarantee: float = GUARANTEE) -> dict:
+    """Apply 10.3's strict constraint, with deterministic ties (15.3).
+
+    The v0 placeholder fallback minimizes observed premature stopping; it
+    reports infeasibility in the spirit of PROTOCOL.md 10.4 step 6, whose
+    development-data fallback instead uses maximum workload.
+    """
+    complete = [r for r in records if r["state"] == "COMPLETE"]
+    feasible = [r for r in complete if r["lcl95"] > guarantee]
+    order = ("mean_workload", "premature_rate", "number") if feasible else (
+        "premature_rate", "mean_workload", "number")
+    chosen = min(feasible or complete, key=lambda r: tuple(r[k] for k in order),
+                 default=None)
+    return {"feasible": bool(feasible), "n_feasible": len(feasible), "record": chosen}
+
+
+def run_study(dev, n_trials: int, holdout: float, out_dir, master_seed=MASTER_SEED,
+              study_name: str = "v0", sampler_seed: int = MASTER_SEED) -> dict:
+    """Resume SQLite trials and check the selected candidate (PROTOCOL.md 10.3).
+
+    n_trials adds new trials. Callers must preserve dev, holdout, master_seed,
+    and the search space when resuming a study (19).
+    On resume, the pickled sampler takes precedence over sampler_seed. A study
+    interrupted between trials and resumed with its saved sampler yields the
+    same trial sequence as an uninterrupted one.
+    TPE can re-propose a configuration in this small discrete space; evaluation
+    is deterministic (15.5), so completed results are reused to avoid wasted time.
+    """
+    return _run_study(dev, n_trials, holdout, out_dir, master_seed, study_name,
+                      sampler_seed)
+
+
+def _run_study(dev, n_trials, holdout, out_dir, master_seed, study_name,
+               sampler_seed, callbacks=()):
+    if not 0 <= holdout < 1:
+        raise ValueError("holdout must lie in [0, 1)")
+    n_train = round(len(dev) * (1 - holdout))
+    if not 1 <= n_train <= len(dev) or (holdout > 0 and n_train == len(dev)):
+        raise ValueError("split must contain training and any requested holdout reviews")
+    train, hold = dev[:n_train], dev[n_train:]
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_dev_set(dev, out_dir / "dev_set.csv")
+    storage = "sqlite:///" + str(out_dir / "study.db").replace(os.sep, "/")
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    sampler_path = out_dir / "sampler.pkl"
+    if sampler_path.exists():
+        with sampler_path.open("rb") as handle:
+            sampler = pickle.load(handle)
+    else:
+        sampler = optuna.samplers.TPESampler(seed=sampler_seed)
+    study = optuna.create_study(
+        study_name=study_name, storage=storage, directions=["minimize", "minimize"],
+        sampler=sampler, load_if_exists=True)
+
+    def objective(trial):
+        params = suggest_params(trial)
+        for previous in study.trials:
+            if (previous.state == optuna.trial.TrialState.COMPLETE
+                    and {name: previous.params.get(name) for name in SPACE} == params):
+                for name, value in previous.user_attrs.items():
+                    trial.set_user_attr(name, value)
+                trial.set_user_attr("duplicate_of", previous.number)
+                return previous.values
+        ev = evaluate(train, params, rep=0, master_seed=master_seed)
+        for name in ("pi_hat", "lcl95", "mean_sensitivity", "n_reviews"):
+            trial.set_user_attr(name, ev[name])
+        return ev["mean_workload"], ev["premature_rate"]
+
+    try:
+        study.optimize(objective, n_trials=n_trials, callbacks=callbacks)
+    finally:
+        with sampler_path.open("wb") as handle:
+            pickle.dump(sampler, handle)
+    records = [trial_record(t) for t in study.trials]
+    pareto_numbers = {t.number for t in study.best_trials}
+    for record in records:
+        record["is_pareto"] = int(record["number"] in pareto_numbers)
+    pareto = sorted([r for r in records if r["is_pareto"]],
+                    key=lambda r: r["mean_workload"])
+    _write_csv(out_dir / "trials.csv", TRIAL_COLUMNS, records)
+    _write_csv(out_dir / "pareto.csv", TRIAL_COLUMNS, pareto)
+    sel = select(records)
+    holdout_eval = train_recheck = None
+    if sel["record"] is not None and hold:
+        params = {name: sel["record"][name] for name in SPACE}
+        holdout_eval = evaluate(hold, params, rep=1, master_seed=master_seed)
+        train_recheck = evaluate(train, params, rep=1, master_seed=master_seed)
+    result = {"guarantee": GUARANTEE, "n_train": n_train,
+              "min_train_for_guarantee": MIN_REVIEWS_FOR_GUARANTEE, "n_holdout": len(hold),
+              "n_trials_total": len(records), "selection": sel, "holdout": holdout_eval,
+              "train_recheck": train_recheck, "master_seed": master_seed,
+              "study_name": study_name}
+    with (out_dir / "selected.json").open("w", encoding="utf-8") as handle:
+        json.dump(result, handle, indent=2)
+    return {**result, "pareto": pareto}
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--k", type=int, default=200)
+    parser.add_argument("--trials", type=int, default=200, help="new trials this call")
+    parser.add_argument("--holdout", type=float, default=0.3)
+    parser.add_argument("--out", default="results/optuna")
+    parser.add_argument("--master-seed", type=int, default=MASTER_SEED)
+    parser.add_argument("--sampler-seed", type=int, default=MASTER_SEED)
+    parser.add_argument("--study-name", default="v0")
+    parser.add_argument("--n-min", type=int, default=500)
+    parser.add_argument("--n-max", type=int, default=50000)
+    parser.add_argument("--draws", type=int, default=10000)
+    args = parser.parse_args(argv)
+
+    def progress(study, trial):
+        if trial.state == optuna.trial.TrialState.COMPLETE:
+            duplicate = (f" (duplicate of {trial.user_attrs['duplicate_of']})"
+                         if "duplicate_of" in trial.user_attrs else "")
+            print(f"trial {trial.number}: mean_workload={trial.values[0]:.6f}, "
+                  f"premature_rate={trial.values[1]:.6f}, "
+                  f"lcl95={trial.user_attrs['lcl95']:.6f}{duplicate}", flush=True)
+
+    dev = build_dev_set(args.k, args.master_seed,
+                        {**DEV_PRIOR, "n": (args.n_min, args.n_max)}, args.draws)
+    n_train = round(args.k * (1 - args.holdout))
+    if n_train < MIN_REVIEWS_FOR_GUARANTEE:
+        print(f"warning: {n_train} training reviews cannot satisfy lcl95 > {GUARANTEE} "
+              f"even with zero failures; at least {MIN_REVIEWS_FOR_GUARANTEE} are needed "
+              f"(0.05 ** (1/n) > {GUARANTEE}). Every trial will be infeasible.", flush=True)
+    result = _run_study(dev, args.trials, args.holdout, args.out, args.master_seed,
+                        args.study_name, args.sampler_seed, callbacks=(progress,))
+    columns = ("number", *SPACE, "mean_workload", "premature_rate", "lcl95")
+    print("| " + " | ".join(columns) + " |")
+    print("| " + " | ".join("---" for _ in columns) + " |")
+    for record in result["pareto"]:
+        print("| " + " | ".join(str(record[key]) for key in columns) + " |")
+    selection = result["selection"]
+    if selection["record"] is None:
+        print("No selected configuration: no COMPLETE trial.")
+    else:
+        print(f"selected adaptive configuration (feasible={selection['feasible']}, "
+              f"n_feasible={selection['n_feasible']}): "
+              + json.dumps(selection["record"]))
+        print("train_recheck: " + json.dumps(result["train_recheck"]))
+        print("holdout: " + json.dumps(result["holdout"]))
+    print(f"Output directory: {args.out}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
