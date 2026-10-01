@@ -26,8 +26,8 @@ PYTHONUTF8=1 python -m pytest tests -q -p no:cacheprovider                      
 PYTHONUTF8=1 python -m tiab_sim.runner --grid smoke --reps 20 --out results/runs.csv  # 動作確認
 PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown              # 集計
 pip install optuna                                                                  # 探索にだけ必要
-PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna  # 仮置きパラメータの多目的探索（TPE）
-PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna_grid --sampler grid  # 同、グリッドを無作為順で（重複なし）
+PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna  # 仮置きパラメータの探索（既定：グリッド無作為順）
+PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna_tpe --sampler tpe  # 同、多目的 TPE
 ```
 
 このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。

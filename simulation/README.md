@@ -106,8 +106,8 @@ v0 の仮置きパラメータを総当たりでなく Optuna で探索する。
 ```bash
 cd simulation
 pip install optuna
-PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna                 # TPE（多目的）
-PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna_grid --sampler grid  # グリッドを無作為順で前から（重複なし）
+PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna                  # 既定：グリッドを無作為順で前から（重複なし）
+PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --out results/optuna_tpe --sampler tpe  # TPE（多目的ベイズ最適化。小さな離散空間では重複が多い）
 ```
 
 流れ：
@@ -120,7 +120,7 @@ PYTHONUTF8=1 python -m tiab_sim.optimize --k 200 --trials 200 --holdout 0.3 --ou
 
 探索用レビューは **29 件以上**必要（全件成功でも片側下限は $0.05^{1/n}$ で、$n<29$ では 0.90 を超えられない。`docs/statistical_appendix.md` 2 節）。holdout 60 件なら許容失敗は 1 件で、58/60 でも基準を満たさない。holdout の合否だけで過学習を断じず、差と不確実性を見る。
 
-中断再開：study は `study.db`（sqlite）に、サンプラーの状態は trial ごとに `sampler-<study名>.pkl` に原子的に保存され、同じ `--out` と `--study-name` で再実行すると `--trials` 件を追加する。実験の指紋（開発集合・holdout・seed・探索空間・サンプラー）を study に記録し、違う条件での再開は拒否する。サンプラーの保存が trial 数や Optuna の版と合わないときも拒否し、`--fresh-sampler` で新しいサンプラー（seed をずらす）から続けられる。TPE が同じ構成を再提案したときは再評価せず保存済みの値を返し、`duplicate_of` に記録する（提案数と実評価数・異なる構成数は `selected.json` に分けて出す。中断なし 40 trial の試行では提案の 3 割が重複だった）。`--sampler grid` は重複が出ない。journal ファイル保存は Windows の権限（symlink）で失敗するため使わない。
+中断再開：study は `study.db`（sqlite）に、サンプラーの状態は trial ごとに `sampler-<study名>.pkl` に原子的に保存され、同じ `--out` と `--study-name` で再実行すると `--trials` 件を追加する。実験の指紋（開発集合・holdout・seed・探索空間・サンプラー）を study に記録し、違う条件での再開は拒否する。サンプラーの保存が trial 数や Optuna の版と合わないときも拒否し、`--fresh-sampler` で新しいサンプラー（seed をずらす）から続けられる。`--sampler tpe` では同じ構成が再提案されることがあり（2026-10-01 の 200 trial では 134 件、67% が重複）、そのときは再評価せず保存済みの値を返して `duplicate_of` に記録する（提案数と実評価数・異なる構成数は `selected.json` に分けて出す）。既定のグリッド無作為順では重複は出ず、同じ 200 trial で TPE と同等の選択に着いたので既定にした。journal ファイル保存は Windows の権限（symlink）で失敗するため使わない。
 
 探索空間（v0）：
 

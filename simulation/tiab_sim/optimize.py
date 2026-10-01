@@ -1,8 +1,10 @@
 """Multi-objective search on frozen synthetic reviews (PROTOCOL.md 14.2).
 
-An Optuna sampler (TPE, or a seeded shuffled grid without replacement) is the
-inner search of the constrained selection in 10.3, minimizing workload and
-premature stopping before held-out and re-drawn checks. The search uses only
+An Optuna sampler (a seeded shuffled grid without replacement by default, or
+multi-objective TPE, which re-proposed two thirds of its 200 trials in this
+1350-cell space on 2026-10-01) is the inner search of the constrained selection
+in 10.3, minimizing workload and premature stopping before held-out and
+re-drawn checks. The search uses only
 the pre-registered grids (10.1) plus v0 placeholders. On synthetic reviews this
 is a pre-study of the rules' shape, not the protocol's selection on development
 data (10.4) and not the nested-CV evaluation of the selection procedure (10.3):
@@ -224,7 +226,7 @@ def _append_reviews(path, rows, phase, trial):
 
 def run_study(dev, n_trials: int, holdout: float, out_dir, master_seed=MASTER_SEED,
               study_name: str = "v0", sampler_seed: int = MASTER_SEED,
-              sampler: str = "tpe", fresh_sampler: bool = False) -> dict:
+              sampler: str = "grid", fresh_sampler: bool = False) -> dict:
     """Resume fingerprinted SQLite trials (PROTOCOL.md 10.3, 19).
 
     n_trials adds proposals; duplicate completed configurations reuse evaluations.
@@ -236,7 +238,7 @@ def run_study(dev, n_trials: int, holdout: float, out_dir, master_seed=MASTER_SE
 
 
 def _run_study(dev, n_trials, holdout, out_dir, master_seed, study_name,
-               sampler_seed, callbacks=(), sampler="tpe", fresh_sampler=False):
+               sampler_seed, callbacks=(), sampler="grid", fresh_sampler=False):
     draws = sorted({s.draws for s in dev})
     draws = draws[0] if len(draws) == 1 else draws
     fp = experiment_fingerprint(dev, holdout, master_seed, sampler, draws)
@@ -374,7 +376,10 @@ def main(argv=None) -> None:
     parser.add_argument("--master-seed", type=int, default=MASTER_SEED)
     parser.add_argument("--sampler-seed", type=int, default=MASTER_SEED)
     parser.add_argument("--study-name", default="v0")
-    parser.add_argument("--sampler", choices=("tpe", "grid"), default="tpe")
+    parser.add_argument("--sampler", choices=("tpe", "grid"), default="grid",
+                        help="grid: seeded shuffled enumeration without replacement (default); "
+                             "tpe: multi-objective TPE, which re-proposes configurations in a "
+                             "small discrete space")
     parser.add_argument("--fresh-sampler", action="store_true")
     parser.add_argument("--n-min", type=int, default=500)
     parser.add_argument("--n-max", type=int, default=50000)

@@ -226,7 +226,7 @@ def test_fingerprint_mismatch(dev_small, tmp_path, change):
     if change == "dev":
         kwargs["dev"] = dev_small[:5]
     elif change == "sampler":
-        kwargs["sampler"] = "grid"
+        kwargs["sampler"] = "tpe"
     elif change == "seed":
         kwargs["master_seed"] = 42
     elif change == "draws":
