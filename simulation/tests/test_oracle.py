@@ -36,7 +36,8 @@ def test_evaluation():
     view = oracle.view()
     view.reveal([0, 1])
     assert oracle.evaluate(view) == dict(r=2, tp=1, fn=1, sensitivity=0.5,
-                                         unique_human=2, workload_fraction=0.5)
+                                         unique_human=2, workload_fraction=0.5,
+                                         r_final=2, tp_final=1, sensitivity_final=0.5, advanced=1)
     empty = Oracle(np.zeros(4, dtype=bool))
     assert math.isnan(empty.evaluate(empty.view())["sensitivity"])
 

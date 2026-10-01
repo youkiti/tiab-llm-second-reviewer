@@ -60,10 +60,15 @@ class LabelView:
 class Oracle:
     """Runner-held labels and evaluation under PROTOCOL.md 14.1."""
 
-    def __init__(self, labels: np.ndarray) -> None:
+    def __init__(self, labels: np.ndarray, final: np.ndarray | None = None) -> None:
         self.__labels = np.array(labels, dtype=bool, copy=True)
         if self.__labels.ndim != 1 or not self.__labels.size:
             raise ValueError("labels must be a nonempty one-dimensional array")
+
+        self.__final = np.array(labels if final is None else final, dtype=bool, copy=True)
+        if (self.__final.shape != self.__labels.shape or
+                np.any(self.__final & ~self.__labels)):
+            raise ValueError("final must be a subset of labels")
 
     def view(self) -> LabelView:
         """Create independent revealed state with a label lookup closure."""
@@ -75,9 +80,15 @@ class Oracle:
         return LabelView(len(labels), lookup)
 
     def evaluate(self, view: LabelView) -> dict:
+        """Score screening and final inclusion outcomes (PROTOCOL.md 7, 12.1)."""
         r = int(self.__labels.sum())
         tp = int(self.__labels[view.revealed_mask].sum())
+        r_final = int(self.__final.sum())
+        tp_final = int(self.__final[view.revealed_mask].sum())
         return {
+            "r_final": r_final, "tp_final": tp_final,
+            "sensitivity_final": tp_final / r_final if r_final else float("nan"),
+            "advanced": tp,
             "r": r, "tp": tp, "fn": r - tp,
             "sensitivity": tp / r if r else float("nan"),
             "unique_human": view.n_revealed,

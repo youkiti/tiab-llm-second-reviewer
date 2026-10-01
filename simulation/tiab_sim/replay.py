@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.stats import rankdata
 
-from .synth import Dataset
+from .synth import Dataset, HumanParams, draw_humans
 
 
 @dataclass(frozen=True)
@@ -59,16 +59,27 @@ def load_scores(path) -> dict[str, ReviewScores]:
         for review, records in groups.items()}
 
 
-def dataset_from_scores(scores: ReviewScores, threshold: float, rng) -> Dataset:
-    """Replay decisions with random ranking ties (PROTOCOL.md 14.1 in spirit)."""
+def dataset_from_scores(scores: ReviewScores, threshold: float, rng,
+                        human: HumanParams = HumanParams()) -> Dataset:
+    """Replay decisions with random ranking ties (PROTOCOL.md 14.1 in spirit).
+
+    The within-class rank transform is randomized within slices so reviewer
+    marginals match HumanParams in classes of any size.
+    """
     if not 0 <= threshold <= 1:
         raise ValueError("threshold must lie in [0, 1]")
     labels = scores.label
     n, r = len(labels), int(labels.sum())
     if not r:
         raise ValueError(f"review {scores.review}: at least one positive label required")
-    return Dataset(n, labels, scores.p >= threshold,
-                   scores.p + rng.random(n) * 1e-9, r)
+    score = scores.p + rng.random(n) * 1e-9
+    u_llm = np.empty(n)
+    for mask in (labels, ~labels):
+        size = int(mask.sum())
+        if size:
+            u_llm[mask] = 1 - (rankdata(score[mask], method="ordinal") - rng.random(size)) / size
+    human1, human2 = draw_humans(labels, labels, u_llm, human, rng)
+    return Dataset(n, labels, scores.p >= threshold, score, r, labels, r, human1, human2)
 
 
 def observed(scores: ReviewScores, threshold: float) -> dict:

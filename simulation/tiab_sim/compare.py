@@ -21,9 +21,9 @@ import scipy
 
 from . import runner, summarize
 from .replay import dataset_from_scores, load_scores, observed
-from .runner import ARMS, BASE, MASTER_SEED, Scenario
+from .runner import ALL_ARMS, BASE, MASTER_SEED, Scenario
 from .stopping import k0, m_min
-from .synth import Dataset
+from .synth import Dataset, HumanParams
 
 
 DATA_FILES = (Path(__file__).parent / "data" / "chen_r_counts.csv",
@@ -59,7 +59,7 @@ SUMMARY_COLUMNS = (
     "config", "arm", "stratum", "reviews", "pi95", "pi95_lcl", "pi90", "pi90_lcl",
     "pooled_sensitivity", "pooled_lcl", "mean_workload", "weighted_workload",
     "mean_floor", "mean_excess", "mean_sensitivity", "stop_rate", "exhausted_rate",
-    "guaranteed_rate",
+    "guaranteed_rate", "pi95_ta", "pooled_sensitivity_ta", "advanced_share",
 )
 CRITERIA_COLUMNS = ("pi95", "pi95_lcl", "pi90", "pi90_lcl",
                     "pooled_sensitivity", "pooled_lcl")
@@ -68,7 +68,7 @@ PAIR_COLUMNS = (
     "diff_workload", "diff_workload_lo", "diff_workload_hi",
     "records_saved", "records_saved_lo", "records_saved_hi",
     "mean_sensitivity", "ref_sensitivity", "diff_sensitivity",
-    "diff_sensitivity_lo", "diff_sensitivity_hi", *CRITERIA_COLUMNS, "miss_rate90",
+    "diff_sensitivity_lo", "diff_sensitivity_hi", *CRITERIA_COLUMNS, "miss_rate90", "advanced_share",
 )
 
 
@@ -114,24 +114,24 @@ def build_realistic_set(k, master_seed=MASTER_SEED, r_multiplier=1,
 
 
 def build_replay_set(scores_by_review, threshold, master_seed=MASTER_SEED, rep=0,
-                     draws=10000) -> tuple[list[Scenario], dict[str, Dataset]]:
+                     draws=10000, human=HumanParams()) -> tuple[list[Scenario], dict[str, Dataset]]:
     """Pair real reviews with fixed replay streams (PROTOCOL.md 14.1, 19)."""
     reviews, datasets = [], {}
     for review, scores in scores_by_review.items():
         sid = f"replay_{review}"
         dataset = dataset_from_scores(scores, threshold,
-                                      runner.replay_dataset_rng(sid, rep, master_seed))
+                                      runner.replay_dataset_rng(sid, rep, master_seed), human)
         metrics = observed(scores, threshold)
         if np.isnan(metrics["auc"]):
             metrics["auc"] = 0.5
         reviews.append(replace(BASE, scenario_id=sid, n=dataset.n,
-                               p=dataset.r / dataset.n, draws=draws, **metrics))
+                               p=dataset.r / dataset.n, draws=draws, **asdict(human), **metrics))
         datasets[sid] = dataset
     return reviews, datasets
 
 
 def _validate_names(configs, arms):
-    for name, values, choices in (("configs", configs, CONFIGS), ("arms", arms, ARMS)):
+    for name, values, choices in (("configs", configs, CONFIGS), ("arms", arms, ALL_ARMS)):
         if not values or len(set(values)) != len(values) or any(v not in choices for v in values):
             raise ValueError(f"{name} must be a nonempty unique subset")
 
@@ -201,6 +201,8 @@ def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, r
                     prior={key: list(value) for key, value in prior.items()},
                     arms=list(arms), data_sha256={path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                                 for path in DATA_FILES})
+    manifest["data"] = {key: getattr(reviews[0], key) for key in
+                        ("inc_share", "se_final", "h_se", "h_se_ta", "h_sp", "rho_hl", "rho_hh")}
     _freeze_set(reviews, out_dir, manifest)
 
 
@@ -215,6 +217,8 @@ def _freeze_replay(reviews, out_dir, scores_path, threshold, master_seed, draws,
                     master_seed=master_seed, rep=rep, draws=draws,
                     configs={name: dict(overrides=CONFIGS[name],
                     description=CONFIG_DESCRIPTIONS[name]) for name in configs}, arms=list(arms))
+    manifest["data"] = {key: getattr(reviews[0], key) for key in
+                        ("h_se", "h_se_ta", "h_sp", "rho_hl", "rho_hh")}
     _freeze_set(reviews, out_dir, manifest)
 
 
@@ -257,7 +261,10 @@ def _stratum(r):
 
 
 def _paired_groups(rows):
-    """Deduplicate and validate paired review inputs (PROTOCOL.md 15.5)."""
+    """Deduplicate and validate paired review inputs (PROTOCOL.md 15.5).
+
+    Legacy rows without final outcomes treat screening as the reference label.
+    """
     unique = {(r["config"], r["scenario_id"], int(r["rep"]), r["arm"]): r for r in rows}
     if not unique:
         return {}, {}, None
@@ -269,9 +276,14 @@ def _paired_groups(rows):
     groups, population = {}, {}
     for (config, sid, rep, arm), row in unique.items():
         key = (sid, rep)
-        nr = (int(row["n"]), int(row["r"]))
+        row = dict(row)
+        for new, old in (("r_final", "r"), ("tp_final", "tp"),
+                         ("sensitivity_final", "sensitivity"), ("y_final", "y"),
+                         ("y90_final", "y90"), ("advanced", "tp")):
+            row.setdefault(new, row[old])
+        nr = (int(row["n"]), int(row["r"]), int(row["r_final"]))
         if key in population and population[key] != nr:
-            raise ValueError("paired reviews have inconsistent n or r")
+            raise ValueError("paired reviews have inconsistent n, r, or r_final")
         population[key] = nr
         groups.setdefault((config, arm), {})[key] = row
     if any(set(group) != set(population) for group in groups.values()):
@@ -296,7 +308,7 @@ def _summarize_groups(groups, population, master_seed):
         master_seed, spawn_key=(zlib.crc32(b"compare_bootstrap"),)))
     summaries = []
     for stratum in STRATA:
-        keys = sorted(key for key, (_, r) in population.items()
+        keys = sorted(key for key, (_, _, r) in population.items()
                       if stratum == "all" or _stratum(r) == stratum)
         count = len(keys)
         indices = rng.integers(count, size=(2000, count)) if count else None
@@ -310,26 +322,29 @@ def _summarize_groups(groups, population, master_seed):
             def values(field):
                 return np.array([float(row[field]) for row in selected])
 
-            r, tp, n = values("r"), values("tp"), values("n")
-            floor = np.array([workload_floor(int(nn), int(rr)) for nn, rr in zip(n, r)])
+            r, tp, n = values("r_final"), values("tp_final"), values("n")
+            floor = np.array([workload_floor(int(nn), int(rr)) for nn, rr in zip(n, values("r"))])
             workload = values("workload_fraction")
-            result.update(pi95=float(values("y").mean()),
-                          pi95_lcl=summarize.lower_limit(int(values("y").sum()), count),
-                          pi90=float(values("y90").mean()),
-                          pi90_lcl=summarize.lower_limit(int(values("y90").sum()), count),
+            result.update(pi95=float(values("y_final").mean()),
+                          pi95_lcl=summarize.lower_limit(int(values("y_final").sum()), count),
+                          pi90=float(values("y90_final").mean()),
+                          pi90_lcl=summarize.lower_limit(int(values("y90_final").sum()), count),
                           pooled_sensitivity=float(tp.sum() / r.sum()),
                           pooled_lcl=float(np.percentile(tp[indices].sum(axis=1) /
                                                         r[indices].sum(axis=1), 5)),
                           mean_workload=float(workload.mean()),
-                          weighted_workload=float(values("unique_human").sum() / n.sum()),
+                          weighted_workload=float((workload * n).sum() / n.sum()),
                           mean_floor=float(floor.mean()), mean_excess=float((workload - floor).mean()),
-                          mean_sensitivity=float(values("sensitivity").mean()),
+                          mean_sensitivity=float(values("sensitivity_final").mean()),
                           stop_rate=float(values("stopped_by_test").mean()),
                           exhausted_rate=float(values("exhausted").mean()),
                           guaranteed_rate=float(np.mean([
                               row.get("procedure") == "hybrid_guaranteed" for row in selected]))
                           if any(row.get("procedure", "").startswith("hybrid_")
                                  for row in group.values()) else "")
+            result.update(pi95_ta=float(values("y").mean()),
+                          pooled_sensitivity_ta=float(values("tp").sum() / values("r").sum()),
+                          advanced_share=float((values("advanced") / n).mean()))
             summaries.append(result)
     return summaries
 
@@ -353,7 +368,7 @@ def pair_rows(rows, reference="all_human") -> list[dict]:
         master_seed, spawn_key=(zlib.crc32(b"compare_pairs"),)))
     results = []
     for stratum in STRATA:
-        keys = sorted(key for key, (_, r) in population.items()
+        keys = sorted(key for key, (_, _, r) in population.items()
                       if stratum == "all" or _stratum(r) == stratum)
         count = len(keys)
         indices = rng.integers(count, size=(2000, count)) if count else None
@@ -372,14 +387,17 @@ def pair_rows(rows, reference="all_human") -> list[dict]:
                 result[f"mean_{suffix}"] = summary[f"mean_{suffix}"]
                 result[f"ref_{suffix}"] = ref_summary[f"mean_{suffix}"]
             for field, name, sign in (("workload_fraction", "diff_workload", 1),
-                                      ("unique_human", "records_saved", -1),
-                                      ("sensitivity", "diff_sensitivity", 1)):
+                                      ("workload_fraction", "records_saved", -1),
+                                      ("sensitivity_final", "diff_sensitivity", 1)):
                 delta = np.array([sign * (float(group[key][field]) - float(ref[key][field]))
                                   for key in keys])
+                if name == "records_saved":
+                    delta *= np.array([float(group[key]["n"]) for key in keys])
                 lo, hi = np.percentile(delta[indices].mean(axis=1), [2.5, 97.5])
                 result.update({name: float(delta.mean()), f"{name}_lo": float(lo),
                                f"{name}_hi": float(hi)})
-            result["miss_rate90"] = float(np.mean([int(group[key]["y90"]) == 0 for key in keys]))
+            result["miss_rate90"] = float(np.mean([int(group[key]["y90_final"]) == 0 for key in keys]))
+            result["advanced_share"] = summary["advanced_share"]
             results.append(result)
     return results
 
@@ -387,7 +405,7 @@ def pair_rows(rows, reference="all_human") -> list[dict]:
 def _pairs_markdown(rows, summaries, reference):
     columns = ("arm", "reviews", "mean_workload", "diff_workload [lo, hi]",
                "records_saved [lo, hi]", "mean_sensitivity", "diff_sensitivity [lo, hi]",
-               "pi95 (lcl)", "pi90", "miss_rate90", "pooled_sensitivity (lcl)")
+               "pi95 (lcl)", "pi90", "miss_rate90", "advanced_share", "pooled_sensitivity (lcl)")
 
     def interval(row, name):
         if name not in row:
@@ -410,7 +428,7 @@ def _pairs_markdown(rows, summaries, reference):
                       interval(row, "diff_workload"), interval(row, "records_saved"),
                       f"{row['mean_sensitivity']:.3f}", interval(row, "diff_sensitivity"),
                       f"{row['pi95']:.3f} ({row['pi95_lcl']:.3f})", f"{row['pi90']:.3f}",
-                      f"{row['miss_rate90']:.3f}",
+                      f"{row['miss_rate90']:.3f}", f"{row['advanced_share']:.3f}",
                       f"{row['pooled_sensitivity']:.3f} ({row['pooled_lcl']:.3f})")
             print("| " + " | ".join(record) + " |")
 
@@ -423,7 +441,8 @@ def _markdown(rows):
             print("| " + " | ".join(f"{value:.3f}" if isinstance(value, float) else str(value)
                                     for value in record) + " |")
 
-    columns = (*tuple(key for key in SUMMARY_COLUMNS[:12] if key != "stratum"), "guaranteed_rate")
+    columns = (*tuple(key for key in SUMMARY_COLUMNS[:12] if key != "stratum"),
+               "guaranteed_rate", "pi95_ta", "pooled_sensitivity_ta", "advanced_share")
     table(columns, [[row[key] for key in columns] for row in rows if row["stratum"] == "all"])
     lookup = {(r["config"], r["arm"], r["stratum"]): r for r in rows}
     pairs = list(dict.fromkeys((r["config"], r["arm"]) for r in rows))
@@ -457,7 +476,7 @@ def main(argv=None):
     run.add_argument("--r-multiplier", type=int, default=1)
     run.add_argument("--out", required=True)
     run.add_argument("--configs", default=",".join(CONFIGS))
-    run.add_argument("--arms", default=",".join(ARMS))
+    run.add_argument("--arms", default=",".join(ALL_ARMS))
     run.add_argument("--master-seed", type=int, default=MASTER_SEED)
     run.add_argument("--draws", type=int, default=10000)
     run.add_argument("--se-range", type=_se_range)
@@ -466,9 +485,14 @@ def main(argv=None):
     replay.add_argument("--threshold", type=float, default=0.3)
     replay.add_argument("--out", required=True)
     replay.add_argument("--configs", default=",".join(CONFIGS))
-    replay.add_argument("--arms", default=",".join(ARMS))
+    replay.add_argument("--arms", default=",".join(ALL_ARMS))
     replay.add_argument("--master-seed", type=int, default=MASTER_SEED)
     replay.add_argument("--draws", type=int, default=10000)
+    run.add_argument("--inc-share", type=float, default=1.0)
+    run.add_argument("--se-final", type=float)
+    for command in (run, replay):
+        for name, default in asdict(HumanParams()).items():
+            command.add_argument("--" + name.replace("_", "-"), type=float, default=default)
     summary = commands.add_parser("summarize")
     summary.add_argument("out_dir")
     summary.add_argument("--markdown", action="store_true")
@@ -481,10 +505,11 @@ def main(argv=None):
         configs = tuple(name.strip() for name in args.configs.split(","))
         arms = tuple(name.strip() for name in args.arms.split(","))
         _validate_names(configs, arms)
+        human = HumanParams(**{key: getattr(args, key) for key in asdict(HumanParams())})
         datasets = None
         if args.command == "replay":
             reviews, datasets = build_replay_set(load_scores(args.scores), args.threshold,
-                                                 args.master_seed, draws=args.draws)
+                                                 args.master_seed, draws=args.draws, human=human)
             _freeze_replay(reviews, args.out, args.scores, args.threshold, args.master_seed,
                            args.draws, configs, arms)
         else:
@@ -493,6 +518,12 @@ def main(argv=None):
                 prior["se"] = args.se_range
             reviews = build_realistic_set(args.k, args.master_seed, args.r_multiplier,
                                           prior=prior, draws=args.draws)
+            if not 0 < args.inc_share <= 1:
+                raise ValueError("inc_share must lie in (0, 1]")
+            if args.se_final is not None and not 0 <= args.se_final <= 1:
+                raise ValueError("se_final must lie in [0, 1]")
+            reviews = [replace(review, inc_share=args.inc_share, se_final=args.se_final,
+                               **asdict(human)) for review in reviews]
             _freeze(reviews, args.out, args.r_multiplier, args.master_seed, args.draws, configs, arms,
                     prior=prior)
 

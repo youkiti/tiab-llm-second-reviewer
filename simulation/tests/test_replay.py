@@ -13,6 +13,7 @@ import pytest
 from tiab_sim import compare, runner
 from tiab_sim.estimate import category_of
 from tiab_sim.replay import ReviewScores, dataset_from_scores, load_scores, observed
+from tiab_sim.synth import HumanParams
 
 
 def record(id="a:0", review="a", label=1, p=0.3, has_abstract=True):
@@ -98,6 +99,30 @@ def test_dataset_threshold_and_ties():
     for threshold in (0, 1):
         np.testing.assert_array_equal(dataset_from_scores(s, threshold, np.random.default_rng(1)).llm_positive,
                                       s.p >= threshold)
+
+
+@pytest.mark.parametrize("size", [1, 3])
+def test_small_class_reviewer_marginals(size):
+    s = scores((1,) * size + (0,), np.linspace(0.1, 0.9, size + 1))
+    human = HumanParams(h_se=0.87, h_se_ta=0.87, h_sp=0.95,
+                        rho_hl=0.8, rho_hh=0.8)
+    rng = np.random.default_rng(20260719)
+    included = np.zeros(size + 1)
+    for _ in range(20_000):
+        included += dataset_from_scores(s, 0.3, rng, human).human1
+    rates = included / 20_000
+    assert rates[:size].mean() == pytest.approx(0.87, abs=0.01)
+    assert rates[size] == pytest.approx(0.05, abs=0.01)
+
+
+def test_reviewer_correlation_score_direction():
+    s = scores((1,) * 50, np.linspace(0.1, 0.9, 50))
+    human = HumanParams(rho_hl=0.8, rho_hh=0.8)
+    rng = np.random.default_rng(20260719)
+    included = np.zeros(50)
+    for _ in range(1_000):
+        included += dataset_from_scores(s, 0.3, rng, human).human1
+    assert included[25:].mean() > included[:25].mean()
 
 
 @pytest.mark.parametrize("threshold", [-0.1, 1.1, float("nan")])
