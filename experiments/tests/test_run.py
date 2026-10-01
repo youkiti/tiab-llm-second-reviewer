@@ -46,6 +46,9 @@ def setup(tmp_path, n=3, backend="typesafe", secondary=False, criteria="short", 
     data = make_data(tmp_path / "data", n, reviews)
     registry = backends.load_registry()
     config = registry["jev-1.13.0" if backend == "typesafe" else "qwen3.8-27b"]
+    if backend == "openrouter":
+        # The tests pin their own providers so a change of the registered ones does not move them.
+        config["providers"] = {"primary": {"name": "CoreWeave", "quantization": "fp8"}, "secondary": None}
     if secondary:
         config["providers"]["secondary"] = {"name": "Second", "quantization": "fp8"}
     dataset.json_write(tmp_path / "registry.json", {"model": config})
