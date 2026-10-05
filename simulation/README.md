@@ -30,6 +30,7 @@ simulation/
 │   ├── runner.py      # シナリオグリッド（14.2）・seed（19章）・CSV 逐次追記・再開
 │   ├── summarize.py   # シナリオ×アーム別の π̂・片側95%下限（Clopper–Pearson）・作業量
 │   ├── optimize.py    # Optuna による v0 仮置きパラメータの多目的探索（下記「パラメータ探索」）
+│   ├── readdepth.py   # 過去レビューから読了量を学習・校正する参考手順と、3 モデルによる順位の比較
 │   └── compare.py     # 現実寄りの集合の上で停止規則の構成を対応比較し、R の層別に 3 つの基準で採点（下記「停止規則の比較」）
 └── tests/             # pytest
 ```
@@ -93,6 +94,20 @@ PYTHONUTF8=1 python -m tiab_sim.summarize results/runs.csv --markdown  # 集計�
 | base case | $N=10{,}000$、$p=1\%$、$Se=0.95$、$Sp=0.90$、AUC 0.90、監査 200/200 | 14.2（開発データの中央値） |
 | $R$ の丸め | 半分切り上げ（`round_half_up`）。プロトコルは丸め規則未定義 | 14.2 |
 | 欠損・強制人手層 | 再生では出力なしは人手確認。抄録なしは既定 `as_is`（タイトルのみの判定）、`forced` は人手確認に回す感度分析。合成データの欠損グリッドは未実装 | 18章の1・15.7の7 |
+| 読了量の候補・格子・特徴・延長 | A0・A1・A2、6 特徴、延長幅 100 は計画で固定し、調整する v0 の仮置きではない。`run_read_depth` は安全層を持たない reference rule outside PROTOCOL.md 10.2。他のレビューから与える読了量が必要なので、意図的に `ARMS` に加えず `readdepth` から実行する | `docs/experiment_plan_read_depth.md` 3 節 |
+
+## 過去レビューによる読了量の校正
+
+`python -m tiab_sim.readdepth <command>` は `docs/experiment_plan_read_depth.md` 3・4.1・7・10 節の固定手順を実行する。延長なし（window 0）が主、延長 100 件は補足。既存のアーム・構成には追加しない。
+
+| コマンド | 入力・処理 | 出力 |
+|---|---|---|
+| `depth` | `--scores`、`--criteria-lengths`（`review,chars` CSV）、`--baseline-runs`、`--baseline-config`、`--baseline-arm`。必要読了量の計算より先に分割を固定 | `split.json`、`depths.csv`、`gate.json` |
+| `fit` | 同じ `--scores`、`--out` と baseline の 3 引数。保存した分割と特徴を使い、主分割と別の 20 分割で学習・校正・評価。`--margin 0.05`、`--allowed-failures 11`、`--boot 2000`。`--ids` は未確認を数えるレコード ID の JSON リスト | `rounds.csv`、`reviews.csv`（主分割のみ）、`splits.csv`、`summary.json`、`manifest.json` |
+| `tango` | `--n`、`--max-b`、`--max-c`、`--margin`。対応のある未達割合の差の片側 95% スコア上限 | 表示、`--out` 指定時は `tango_table.csv` |
+| `rerank` | Jev の `--scores` と 2 つの `--other name=path`。共通レビューの ID を揃え、最大値・救済の順位を比較 | `rerank.csv`、`rerank_summary.json` |
+
+共通の `--reviews-file` はレビュー ID のリスト、`--out` は出力ディレクトリ、`--markdown` は表の表示。master seed の既定は 20260719、`--threshold` は計画どおり 0.3 に固定する。`fit` は `depth` の凍結ファイルを上書きしない。基準文章のハッシュは `gate.json` から引き継ぎ、同ファイルがない場合は `--criteria-lengths` が必要。`gate.json` の `proceed` を確認してから `fit` を実行する。
 
 ## 留意点
 
