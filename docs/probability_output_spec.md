@@ -21,9 +21,9 @@ Include studies that meet the inclusion criteria.
 Exclude studies that do not meet the criteria or are clearly irrelevant.
 ```
 
-文献ごとにタイトルと抄録を、切り詰めずに与える。抄録が無い文献は、抄録の位置に `(no abstract)` と入れて送る。ただし抄録の無い文献は、出力値にかかわらず PROTOCOL.md 18 章の人手確認対象（Include 相当）であり、**出力値によって除外されることはない**（タイトルも無い文献は送らない）。
+文献ごとにタイトルと抄録を、切り詰めずに与える。抄録が無い文献は、抄録の位置に `(no abstract)` と入れて送る。抄録の無い文献も、出力値をそのまま判定に用いる（v1.15、D-32。v1.14 までは、出力値にかかわらず PROTOCOL.md 18 章の人手確認対象としていた。この扱いは 15.7 の 7 の感度分析に用いる）。タイトルも無い文献は送らず、18 章の人手確認対象とする。
 
-開発段階の試算（22 レビュー）では、`{{CRITERIA}}` に Chan et al. 2025 のデータセットの `selection_criteria`（Cochrane レビューの抄録の Selection criteria の欄）をそのまま入れた。この試算の指示文には、v1.13 で加えた 1 文は入っていない。
+公表されたレビューから再構成したデータセットでは、`{{CRITERIA}}` に、レビュー本文の Objectives と、Types of studies・Types of participants・Types of interventions の節を、この順に機械的に並べたものを入れ、手で直さない（v1.15、D-32。PROTOCOL.md 8.2）。原スクリーニング記録のあるレビューでは、スクリーニングに使われた適格基準の文書を入れる。開発段階の試算（22 レビュー）では、`{{CRITERIA}}` に Chan et al. 2025 のデータセットの `selection_criteria`（Cochrane レビューの抄録の Selection criteria の欄）をそのまま入れた。この試算の指示文には、v1.13 で加えた 1 文は入っていない。
 
 ## 2. Jev（構成 7）
 
@@ -57,7 +57,7 @@ Exclude studies that do not meet the criteria or are clearly irrelevant.
 
 ## 4. 判定
 
-出力値がしきい値 **0.3** 以上なら positive、未満なら negative（3 モデル共通）。PROTOCOL.md 18 章の人手確認対象は、出力値にかかわらず positive として扱う。
+出力値がしきい値 **0.3** 以上なら positive、未満なら negative（3 モデル共通）。PROTOCOL.md 18 章の人手確認対象（タイトルの無い文献、再試行しても出力値を得られない文献）は positive として扱う。抄録の無い文献は、v1.15 から人手確認対象に含めない。
 
 ## 5. 試算で用いた実装
 
