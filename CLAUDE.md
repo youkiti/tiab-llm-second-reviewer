@@ -62,7 +62,7 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 ## simulation/ の編集ルール
 
 - `simulation/` はプロトコルの実装であってプロトコルの改訂ではない。ここを変えても PROTOCOL.md・DECISIONS.md・CHANGELOG.md は変更しない。逆に、プロトコルの規則を実装するときは docstring に該当節（例：`PROTOCOL.md 9.2 step 3`）を書く
-- プロトコルが「開発データで確定する」としている規則（監査標本数・カテゴリー境界・安全順序・チェックポイント・再抽出規則など）は、決め打ちせずパラメータにし、docstring に「v0 placeholder」と該当節を明記する。一覧は `simulation/README.md` の表で管理する
+- プロトコルが「開発データで確定する」としている規則（監査標本数・カテゴリー境界・安全順序・チェックポイント・停止検定の標本サイズなど。再抽出規則は v1.15＝D-32 で水準の配分に固定したので、候補選択の対象にしない。以前の規則は、過去の探索を再現するために区別して残す）は、決め打ちせずパラメータにし、docstring に「v0 placeholder」と該当節を明記する。一覧は `simulation/README.md` の表で管理する
 - 戦略コードは人手判定のラベルを `LabelView.reveal()` 経由でしか読めない（PROTOCOL.md 14.1 の event-log 型設計）。v1.9（D-25）では、開示されるのはスクリーニング判定ラベル（抄録段階の判定）で、感度の正解である最終組み入れは戦略に開示しない。実データの再生は、入力に label_ta があればこの 2 種類を区別する（無ければ 1 種類として扱う）。`strategies.py`・`arms.py` に `labels`・`Oracle`・`evaluate(` を書かない（テストで検査している）
 - プロトコル 10.2 の外にある停止規則・アーム（`ranked_window`、目標を緩めた検定、`llm_spot_fixed`）は参考の比較対象で、docstring に「reference rule outside PROTOCOL.md 10.2」と書く。プロトコルの基準（12.1）以外の採点（束ねた感度、感度 90%）も参考と明記する
 - アームを足すときは `ARMS` の末尾に足す（アームごとの乱数列が並び順で決まるため、途中に入れると既存アームの結果が変わる）
