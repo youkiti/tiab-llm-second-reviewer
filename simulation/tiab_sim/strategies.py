@@ -28,7 +28,8 @@ class Context:
 class StrategyParams:
     """v0 placeholder checkpoint and plateau rules (PROTOCOL.md 10.2 item 1).
 
-    single and spend are v0 placeholder re-test candidates (10.2 item 1).
+    spend is fixed by PROTOCOL.md 10.2 item 1 (v1.15).
+    redraw, cumulative and single reproduce earlier explorations.
     single exhausts after failure; spend uses alpha / 2**j at test j >= 1.
     With ranked_window both behave as redraw, without level spending.
     Relaxed target/alpha pairs such as 0.90/0.10 are a reference rule
@@ -41,10 +42,10 @@ class StrategyParams:
     plateau_steps: int = 1
     stop_rule: str = "random"
     trigger: str = "plateau"
-    retest: str = "redraw"
+    retest: str = "spend"
     low_procedure: str = "llm_positive"
     spot_n: int = 100
-    hybrid_cut: int = 50
+    hybrid_cut: int = 19
     sample_batch: int = 500
 
     def __post_init__(self):
@@ -79,8 +80,8 @@ def run_low(ctx: Context, view: LabelView, params: StrategyParams,
             rng: np.random.Generator) -> StrategyResult:
     """Check LLM positives, then test remaining records (10.2, 11).
 
-    Re-drawing after each failed test is a v0 placeholder (PROTOCOL.md
-    10.2 item 1). This terminates: each test with m >= 1 reveals records;
+    Fresh samples use halving levels by default (PROTOCOL.md 10.2 item 1).
+    This terminates: each test with m >= 1 reveals records;
     m == 0 occurs only when H0 is impossible and the test passes.
     ranked_window delegates to run_low_then_prioritized because this
     procedure has no ranked sequence.
@@ -102,7 +103,7 @@ def _validate_test_params(params: StrategyParams) -> None:
 
 def _run_random_tests(ctx: Context, view: LabelView, params: StrategyParams,
                       rng: np.random.Generator) -> StrategyResult:
-    """Shared v0 placeholder re-test loop (PROTOCOL.md 10.2 item 1)."""
+    """Re-test loop with historical alternatives (PROTOCOL.md 10.2 item 1)."""
     if params.retest == "cumulative":
         passed, n_tests = cumulative_test(view, unrevealed_ids(view), rng,
                                           params.alpha, params.target_recall)
@@ -163,7 +164,7 @@ def run_llm_spot(ctx: Context, view: LabelView, params: StrategyParams,
 
 
 def _reveal_llm_spot(ctx, view, params, rng):
-    """Shared initial checks for a reference rule outside PROTOCOL.md 10.2."""
+    """Initial checks shared by hybrid (PROTOCOL.md 10.2, 11 b) and llm_spot."""
     _validate_test_params(params)
     if not isinstance(params.spot_n, (int, np.integer)) or params.spot_n < 0:
         raise ValueError("spot_n must be a nonnegative integer")
@@ -175,7 +176,7 @@ def _reveal_llm_spot(ctx, view, params, rng):
 
 
 def _finish_llm_spot(ctx, view, params, rng, found, name):
-    """Shared LLM stop: a reference rule outside PROTOCOL.md 10.2."""
+    """Shared stop without an individual statistical guarantee (PROTOCOL.md 10.2)."""
     if not found:
         return StrategyResult(name, 0, False, view.n_revealed == ctx.n)
     result = _run_random_tests(ctx, view, params, rng)
@@ -184,9 +185,10 @@ def _finish_llm_spot(ctx, view, params, rng, found, name):
 
 def run_hybrid(ctx: Context, view: LabelView, params: StrategyParams,
                rng: np.random.Generator) -> StrategyResult:
-    """Classify the four paths of PROTOCOL.md 11 arm b.
+    """Candidate under PROTOCOL.md 10.2, with the steps of PROTOCOL.md 11 arm b.
 
-    hybrid_cut and spot_n are v0 placeholder parameters (PROTOCOL.md 11 arm b).
+    The defaults are cut 19 and spot sample 100. The stop-without-test path
+    has no individual statistical guarantee. Other cuts reproduce explorations.
     """
     if (isinstance(params.hybrid_cut, (bool, np.bool_)) or
             not isinstance(params.hybrid_cut, (int, np.integer)) or params.hybrid_cut < 0):
@@ -244,8 +246,8 @@ def run_prioritized(ctx: Context, view: LabelView, params: StrategyParams,
     This is a v0 placeholder for ASReview (PROTOCOL.md 10 item 4).
     Mid and high share this procedure: their distinct candidate sets in
     10.2 are not yet modeled. Stable input order resolves score ties, a
-    v0 placeholder (10 item 4). Checkpoints, plateau timing, and resetting
-    after failed tests are v0 placeholders (10.2 item 1).
+    v0 placeholder (10 item 4). Checkpoints and plateau timing are v0
+    placeholders (10.2 item 1); re-tests use spend by default (v1.15).
     ranked_window is a reference rule outside PROTOCOL.md 10.2; it draws
     no extra sample. Every-checkpoint and cheap-sample triggers are v0
     placeholders for checkpoint timing (PROTOCOL.md 10.2 item 1).

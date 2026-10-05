@@ -51,7 +51,7 @@ def test_replay_missing_modes_and_legacy_draws():
     legacy = Dataset(4, source.label, source.p >= .5, score, 2, source.label, 2,
                      h1, h2, filter_score=source.p)
     as_is = dataset_from_scores(source, .5, as_is_rng, missing="as_is")
-    forced = dataset_from_scores(source, .5, forced_rng)
+    forced = dataset_from_scores(source, .5, forced_rng, missing="forced")
     for field in fields(Dataset):
         np.testing.assert_equal(getattr(as_is, field.name), getattr(legacy, field.name))
         if field.name not in ("forced", "llm_positive"):

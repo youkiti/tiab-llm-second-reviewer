@@ -71,7 +71,7 @@ def test_no_record_dropped(tmp_path, missing, arm):
 @pytest.mark.parametrize("size", [1, 20])
 def test_forced_census_separate_from_audit(tmp_path, arm, size):
     ds = dataset_from_scores(load_scores(write_scores(
-        tmp_path / "scores.gz", records()))["a"], .5, rng())
+        tmp_path / "scores.gz", records()))["a"], .5, rng(), missing="forced")
     result, view, ev = execute(ds, arm, EstimateParams(size, size, draws=100))
     forced_tag, forced_ids = view.events[0]
     audit_tag, audit_ids = view.events[1]
@@ -237,8 +237,8 @@ def test_configs_order_and_cutoffs_preserve_audit():
     bounds = [f"bounds_{c1!r}_{c2!r}" for c1 in (.002, .005, .01)
               for c2 in (.02, .05, .10) if (c1, c2) != (.005, .05)]
     names = ["protocol_cumulative", *bounds, "audit_100", "audit_500"]
-    assert list(compare.CONFIGS)[-11:] == names
-    assert list(compare.CONFIG_DESCRIPTIONS)[-11:] == names
+    assert list(compare.CONFIGS)[-12:] == [*names, "protocol_v115"]
+    assert list(compare.CONFIG_DESCRIPTIONS)[-12:] == [*names, "protocol_v115"]
     baseline = replace(runner.BASE, **compare.CONFIGS["protocol_v0"])
     cumulative = replace(runner.BASE, **compare.CONFIGS["protocol_cumulative"])
     assert replace(cumulative, retest=baseline.retest) == baseline
@@ -246,7 +246,8 @@ def test_configs_order_and_cutoffs_preserve_audit():
     source = ReviewScores("a", np.arange(100) < 3, np.linspace(0, 1, 100), np.ones(100, bool))
     ds = dataset_from_scores(source, .5, rng())
     original = EstimateParams(100, 100, draws=20)
-    changed = replace(original, **compare.CONFIGS["bounds_0.005_0.02"])
+    changed = replace(original, **{key: compare.CONFIGS["bounds_0.005_0.02"][key]
+                                  for key in ("c1", "c2")})
     a, va, _ = execute(ds, "adaptive_stratified", original)
     b, vb, _ = execute(ds, "adaptive_stratified", changed)
     np.testing.assert_array_equal(va.events[0][1], vb.events[0][1])

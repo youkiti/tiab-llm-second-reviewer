@@ -1,6 +1,7 @@
 """Estimation-only replay questions (PROTOCOL.md 9.3, 15.5, 15.7).
 
-Re-test candidates are v0 placeholders under PROTOCOL.md 10.2 item 1.
+spend is fixed by PROTOCOL.md 10.2 item 1 (v1.15); other re-test rules
+and the historical hybrid cut remain available to reproduce explorations.
 """
 
 import argparse
@@ -20,6 +21,7 @@ import scipy
 from scipy.stats import beta
 
 from . import compare, runner
+from .checked import checked_rows
 from .estimate import category_of
 from .replay import load_scores
 
@@ -424,7 +426,10 @@ def main(argv=None):
     labels.add_argument("--runs", dest="directory", required=True)
     labels.add_argument("--scores", required=True)
     labels.add_argument("--threshold", type=float, default=.3)
-    for command in (summary, prevalence, labels):
+    checked = commands.add_parser("checked", description=checked_rows.__doc__)
+    checked.add_argument("--runs", dest="directory", required=True)
+    checked.add_argument("--ids", required=True)
+    for command in (summary, prevalence, labels, checked):
         command.add_argument("--markdown", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "stoprule":
@@ -434,6 +439,12 @@ def main(argv=None):
             stoprule_summarize(args.directory, args.markdown, args.allow_partial)
     elif args.command == "prevalence":
         _write(Path(args.directory) / "prevalence.csv", prevalence_rows(_runs(args.directory)), args.markdown)
+    elif args.command == "checked":
+        ids = json.loads(Path(args.ids).read_text(encoding="utf-8"))
+        rows, absent = checked_rows(args.directory, _runs(args.directory), ids)
+        _write(Path(args.directory) / "checked_counts.csv", rows, args.markdown)
+        print(f"not in this run: {len(absent)}")
+        print(json.dumps(absent, ensure_ascii=False))
     else:
         if not 0 <= args.threshold <= 1:
             raise ValueError("threshold must lie in [0, 1]")
