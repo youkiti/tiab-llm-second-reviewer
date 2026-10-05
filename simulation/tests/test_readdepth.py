@@ -122,7 +122,7 @@ def test_selection_stable_tie_and_safest_failure():
     assert kept["A0"]["value"] == .2
     chosen, kept = rd.select_candidate(rows, ("A0", "A1"), lambda c, v, r: dict(
         fail=c == "A1", workload=.7 if r["r_final"] else .1))
-    assert chosen == "A0" and kept["A0"]["workload"] == pytest.approx(.4)
+    assert chosen == "A0" and kept["A0"]["workload"] == pytest.approx(.7)
     assert kept["A1"] == dict(value="all_read", workload=1.)
 
 
@@ -270,12 +270,12 @@ def test_features_and_cache(files):
         rd.depth_rows(scores, datasets, {})
 
 
-def test_top_one_percent_valid_denominator():
+def test_top_one_percent_counts_all_records():
     p = np.r_[np.linspace(0, 1, 101), np.full(199, np.nan)]
     scores = {"r": ReviewScores("r", np.zeros(300, dtype=bool), p, np.ones(300, dtype=bool))}
     ds = rd.build_replay_set(scores, .3)[1]
     row = rd.depth_rows(scores, ds, {"r": 1})[0]
-    assert row["top1_mean"] == pytest.approx(.995)
+    assert row["top1_mean"] == pytest.approx(.99)
 
 
 def test_baseline_missing_duplicate(files):
@@ -318,3 +318,9 @@ def test_rerank_cli_alignment_and_tango(files, tmp_path):
     rd.main(["tango", "--n", "186", "--max-b", "2", "--max-c", "1", "--margin", ".02",
              "--out", str(out)])
     assert len(rd._csv(out / "tango_table.csv")) == 6
+
+
+def test_rescue_keeps_jev_order_within_rescued():
+    p = np.array([[.9, .2, .1], [.0, .4, .9], [.0, .0, .0]])
+    _, rescue = rd.rerank_orders(np.array([0, 1, 2]), p)
+    assert rescue.tolist() == [0, 1, 2]

@@ -67,7 +67,7 @@ def depth_rows(scores, datasets, criteria):
         if review not in criteria or criteria[review] < 1:
             raise ValueError(f"missing or invalid criteria length: {review}")
         valid = s.p[~np.isnan(s.p)]
-        top_n = -(-len(valid) // 100)
+        top_n = min(len(valid), -(-ds.n // 100))
         d = required_depth(ds.final, read_order(_context(ds)))
         rows.append(dict(review=review, n=ds.n,
                          n_forced=0 if ds.forced is None else int(ds.forced.sum()),
@@ -162,11 +162,12 @@ def candidate_depth(candidate, value, row, scores, model=None):
 def select_candidate(train, candidates, evaluate):
     """Stop each train walk at its first failure; stable ties (plan 3.4)."""
     kept = {}
+    train = [r for r in train if r["r_final"] >= 1]
     for candidate in candidates:
         value, workload = "all_read", 1.0
         for trial in GRIDS[candidate]:
             outcomes = [evaluate(candidate, trial, r) for r in train]
-            if any(o["fail"] for r, o in zip(train, outcomes) if r["r_final"] >= 1):
+            if any(o["fail"] for o in outcomes):
                 break
             value = trial
             workload = float(np.mean([o["workload"] for o in outcomes])) if outcomes else 1.0
@@ -487,9 +488,7 @@ def rerank_orders(jev_order, probabilities):
     positive = np.isnan(p[0]) | (p[0] >= .3)
     other = np.max(np.where(np.isnan(p[1:]), 1, p[1:]), axis=0)
     rescue = (p[0] < .3) & (other >= .3)
-    rescued = jev_order[rescue[jev_order]]
-    rescued = rescued[np.argsort(-other[rescued], kind="stable")]
-    return max_order, np.concatenate((jev_order[positive[jev_order]], rescued,
+    return max_order, np.concatenate((jev_order[positive[jev_order]], jev_order[rescue[jev_order]],
                                       jev_order[~(positive | rescue)[jev_order]]))
 
 
