@@ -46,7 +46,9 @@ def test_defaults_and_historical_configs():
     default = runner.Scenario(**values)
     assert (default.retest, default.hybrid_cut) == ("spend", 19)
     assert (StrategyParams().retest, StrategyParams().hybrid_cut) == ("spend", 19)
-    assert list(compare.CONFIGS) == [*OLD, "protocol_v115"]
+    assert list(compare.CONFIGS) == [*OLD, "protocol_v115", "protocol_spend_exact",
+                                     "protocol_confseq", "protocol_v115_exact",
+                                     "protocol_v115_confseq"]
     for name, expected in {**OLD, "protocol_v115": ("spend", 19)}.items():
         resolved = replace(default, **compare.CONFIGS[name])
         assert (resolved.retest, resolved.hybrid_cut) == expected

@@ -8,7 +8,8 @@ import numpy as np
 from .estimate import ALL_HUMAN, HIGH, LOW, MID
 from .oracle import LabelView
 from .stopping import (
-    ALPHA, TARGET_RECALL, cumulative_test, k0, m_min, stopping_test, window_test,
+    ALPHA, TARGET_RECALL, confseq_test, cumulative_test, k0, m_min, stopping_test,
+    stopping_test_exact, window_test,
 )
 from .synth import round_half_up
 
@@ -31,7 +32,11 @@ class StrategyParams:
     spend is fixed by PROTOCOL.md 10.2 item 1 (v1.15).
     redraw, cumulative and single reproduce earlier explorations.
     single exhausts after failure; spend uses alpha / 2**j at test j >= 1.
-    With ranked_window both behave as redraw, without level spending.
+    spend_exact is a reference rule outside PROTOCOL.md 10.2: the same
+    spending with an exact upper limit allowing positives in the sample.
+    confseq is a reference rule outside PROTOCOL.md 10.2: one confidence
+    sequence at alpha, never restarted (experiment_plan_read_depth.md 5, 6).
+    With ranked_window these behave as redraw, without level spending.
     Relaxed target/alpha pairs such as 0.90/0.10 are a reference rule
     outside PROTOCOL.md 10.2.
     """
@@ -97,8 +102,14 @@ def run_low(ctx: Context, view: LabelView, params: StrategyParams,
 def _validate_test_params(params: StrategyParams) -> None:
     if params.stop_rule not in ("random", "ranked_window"):
         raise ValueError(f"unknown stop_rule: {params.stop_rule}")
-    if params.retest not in ("redraw", "cumulative", "single", "spend"):
+    if params.retest not in ("redraw", "cumulative", "single", "spend", "spend_exact", "confseq"):
         raise ValueError(f"unknown retest: {params.retest}")
+
+
+def _test_level(params: StrategyParams, n_tests: int) -> Fraction:
+    """Halving levels for spend and its reference variant (PROTOCOL.md 10.2)."""
+    return (params.alpha / 2**(n_tests + 1)
+            if params.retest in ("spend", "spend_exact") else params.alpha)
 
 
 def _run_random_tests(ctx: Context, view: LabelView, params: StrategyParams,
@@ -108,14 +119,19 @@ def _run_random_tests(ctx: Context, view: LabelView, params: StrategyParams,
         passed, n_tests = cumulative_test(view, unrevealed_ids(view), rng,
                                           params.alpha, params.target_recall)
         return StrategyResult("low", n_tests, passed, view.n_revealed == ctx.n)
+    if params.retest == "confseq":
+        passed, n_tests = confseq_test(view, unrevealed_ids(view), view.positives_found,
+                                       rng, params.alpha, params.target_recall)
+        return StrategyResult("low", n_tests, passed, view.n_revealed == ctx.n)
     n_tests = 0
     passed = False
     while True:
         cand = unrevealed_ids(view)
         if not cand.size:
             break
-        level = params.alpha / 2**(n_tests + 1) if params.retest == "spend" else params.alpha
-        result = stopping_test(view, cand, view.positives_found, rng,
+        level = _test_level(params, n_tests)
+        test = stopping_test_exact if params.retest == "spend_exact" else stopping_test
+        result = test(view, cand, view.positives_found, rng,
                                level, params.target_recall)
         n_tests += 1
         if result.passed:
@@ -298,8 +314,14 @@ def run_prioritized(ctx: Context, view: LabelView, params: StrategyParams,
                                                 params.alpha, params.target_recall)
                 n_tests += looks
                 break
-            level = params.alpha / 2**(n_tests + 1) if params.retest == "spend" else params.alpha
-            result = stopping_test(view, cand, view.positives_found, rng,
+            if params.retest == "confseq":
+                passed, looks = confseq_test(view, cand, view.positives_found, rng,
+                                             params.alpha, params.target_recall)
+                n_tests += looks
+                break
+            level = _test_level(params, n_tests)
+            test = stopping_test_exact if params.retest == "spend_exact" else stopping_test
+            result = test(view, cand, view.positives_found, rng,
                                    level, params.target_recall)
             n_tests += 1
             if result.passed:

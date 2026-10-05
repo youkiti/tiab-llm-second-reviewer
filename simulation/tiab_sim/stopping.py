@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 import numpy as np
-from scipy.stats import hypergeom
+from scipy.special import gammaln, logsumexp
+from scipy.stats import betabinom, hypergeom
 
 from .oracle import LabelView, _record_ids
 
@@ -153,3 +154,84 @@ def stopping_test(view: LabelView, candidate_ids: np.ndarray, r_found: int,
     sample = rng.choice(candidates, m, replace=False) if m else np.empty(0, dtype=int)
     positives = int(view.reveal(sample, tag="stop_test").sum())
     return StopTestResult(positives == 0, m, sample, positives, k, u)
+
+
+def k_upper(u: int, m: int, x: int, alpha: Fraction) -> int:
+    """Upper hypergeometric limit (experiment_plan_read_depth.md 5)."""
+    def accepted(k):
+        return (p_zero(u, k, m) > alpha if x == 0 else
+                hypergeom.cdf(x, u, k, m) > float(alpha))
+    lo, hi = x, u - (m - x)
+    if not accepted(lo):
+        return x
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if accepted(mid):
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+
+def stopping_test_exact(view: LabelView, candidate_ids: np.ndarray, r_found: int,
+                        rng: np.random.Generator, alpha: Fraction = ALPHA,
+                        target_recall: Fraction = TARGET_RECALL) -> StopTestResult:
+    """A reference rule outside PROTOCOL.md 10.2.
+
+    experiment_plan_read_depth.md 5: retain the zero-positive sample design;
+    positives found in the sample count as found.
+    """
+    result = stopping_test(view, candidate_ids, r_found, rng, alpha, target_recall)
+    x = result.positives_in_sample
+    upper = k_upper(result.u, result.m, x, alpha)
+    passed = Fraction(r_found + x) >= Fraction(target_recall) * (r_found + upper)
+    return StopTestResult(passed, result.m, result.sampled_ids, x, result.k0, result.u)
+
+
+def _confseq_upper(m0, t, x, log_prior, log_factorial, alpha):
+    """Prior-posterior-ratio bound (experiment_plan_read_depth.md appendix B)."""
+    k = np.arange(x, m0 - (t - x) + 1)
+    log_likelihood = (log_factorial[k] - log_factorial[x] - log_factorial[k - x]
+                      + log_factorial[m0 - k] - log_factorial[t - x]
+                      - log_factorial[m0 - k - (t - x)]
+                      - log_factorial[m0] + log_factorial[t] + log_factorial[m0 - t])
+    log_marginal = logsumexp(log_prior[k] + log_likelihood)
+    accepted = k[log_likelihood > math.log(float(alpha)) + log_marginal]
+    return int(accepted[-1]) if accepted.size else m0 - (t - x)
+
+
+def confseq_test(view: LabelView, candidate_ids: np.ndarray, r_found: int,
+                 rng: np.random.Generator, alpha: Fraction = ALPHA,
+                 target_recall: Fraction = TARGET_RECALL) -> tuple[bool, int]:
+    """A reference rule outside PROTOCOL.md 10.2.
+
+    experiment_plan_read_depth.md 6 and appendix B: Waudby-Smith & Ramdas
+    (2020) prior-posterior-ratio confidence sequence for sampling without
+    replacement, with beta-binomial(1, M0) prior and level alpha. Started
+    once and never restarted; K_U bounds the starting candidates' positives,
+    including those found during the sequence. The look schedule thins the
+    sequence without affecting its level. Full checking is exhaustion.
+    """
+    candidates = _record_ids(candidate_ids, view.n)
+    if len(np.unique(candidates)) != len(candidates):
+        raise ValueError("candidate_ids must be a set of unique ids")
+    if np.any(view.revealed_mask[candidates]):
+        raise ValueError("candidate_ids must contain only unchecked records")
+    m0 = len(candidates)
+    order = rng.permutation(candidates)
+    if m0 == 0:
+        return True, 1
+    log_prior = betabinom.logpmf(np.arange(m0 + 1), m0, 1, m0)
+    log_factorial = gammaln(np.arange(m0 + 1) + 1)
+    step = max(50, math.ceil(m0 / 100))
+    t = x = looks = 0
+    while True:
+        upper = _confseq_upper(m0, t, x, log_prior, log_factorial, alpha)
+        looks += 1
+        if t == m0:
+            return False, looks
+        if Fraction(r_found + x) >= Fraction(target_recall) * (r_found + upper):
+            return True, looks
+        next_t = min(t + step, m0)
+        x += int(view.reveal(order[t:next_t], tag="stop_test").sum())
+        t = next_t

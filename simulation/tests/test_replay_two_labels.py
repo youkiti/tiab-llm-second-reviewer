@@ -237,7 +237,7 @@ def test_configs_order_and_cutoffs_preserve_audit():
     bounds = [f"bounds_{c1!r}_{c2!r}" for c1 in (.002, .005, .01)
               for c2 in (.02, .05, .10) if (c1, c2) != (.005, .05)]
     names = ["protocol_cumulative", *bounds, "audit_100", "audit_500"]
-    assert list(compare.CONFIGS)[-12:] == [*names, "protocol_v115"]
+    assert list(compare.CONFIGS)[-16:-4] == [*names, "protocol_v115"]
     assert list(compare.CONFIG_DESCRIPTIONS)[-12:] == [*names, "protocol_v115"]
     baseline = replace(runner.BASE, **compare.CONFIGS["protocol_v0"])
     cumulative = replace(runner.BASE, **compare.CONFIGS["protocol_cumulative"])
