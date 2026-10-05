@@ -24,6 +24,7 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 │   ├── data_submission_guide.md     # 協力者向けデータ提出ガイド
 │   ├── pre_registration_exploration.md  # 初回登録前に実施した探索の記録（21章が参照。登録文書に添付）
 │   ├── experiment_plan_searchbench.md   # 検索式ベースのデータ（191レビュー）による登録前の実験の計画（D-30）
+│   ├── experiment_plan_read_depth.md    # 必要読了量のレビュー単位校正と停止検定の改良：追加実験の計画（登録前の探索。未実施）
 │   ├── abstract_undecidable_sop.md      # 抄録のみでは判断できない組み入れが起こっているレビューの判定手順（D-31）
 │   ├── searchbench_reviews.csv      # 同、対象191レビューの一覧
 │   ├── cdsr_label_reconstruction_sop.md  # CDSRラベル再構成SOP（v0.1、パイロット後に固定）

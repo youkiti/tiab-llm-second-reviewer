@@ -83,6 +83,7 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 - **docs/data_submission_guide.md** — 協力者向けデータ提出ガイド（all-comers原則が核）。
 - **docs/pre_registration_exploration.md** — 初回登録前に実施した探索（閲覧したレビュー・試用したモデル・試算）の記録（PROTOCOL.md 21章が参照）。登録までに探索を追加したら追記する。
 - **docs/abstract_undecidable_sop.md** — 「抄録のみでは判断できない組み入れが起こっているレビュー」の判定手順（D-31。PROTOCOL.md 6.2・10.4・15.7の9が参照）。該当したレビューは開発データの選択から除き、外部検証では副次解析に用いる。主要解析は全レビューのまま。
+- **docs/experiment_plan_read_depth.md** — 検索式ベースの実験の続きとして計画した追加実験（必要読了量のレビュー単位校正、陰性にした文献の救済、停止検定の改良）。評価の基準と結果の使い方（7・9節）は結果を見る前に固定したもので、実施後に書き換えない。実施の前に、登録前の探索として位置づける決定（D-##）を記録する。
 - **docs/experiment_plan_searchbench.md** — 検索式ベースのデータ（`Cochrane-bench`、191レビュー。一覧は `docs/searchbench_reviews.csv`）による登録前の実験の計画（D-30）。結果の使い方（7節）は結果を見る前に固定したもので、実施後に書き換えない。Chanに無い62レビューは外部検証に回りうるので、探索に使わない。
 
 ### プロトコルを変更するときの手順（v1.0以降）
