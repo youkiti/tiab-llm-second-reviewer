@@ -227,6 +227,39 @@ def run_score_rank(ctx: Context, view: LabelView, params: StrategyParams,
     return run_prioritized(ctx, view, params, rng)
 
 
+def read_order(ctx: Context) -> np.ndarray:
+    """Forced records first, then stable score order (read-depth plan 3)."""
+    forced = np.zeros(ctx.n, dtype=bool) if ctx.forced is None else ctx.forced
+    ranked = np.argsort(-ctx.score, kind="stable")
+    return np.concatenate((np.flatnonzero(forced), ranked[~forced[ranked]]))
+
+
+def run_read_depth(ctx: Context, view: LabelView, read_n: int,
+                   extend_window: int = 0) -> StrategyResult:
+    """A reference rule outside PROTOCOL.md 10.2 with no safety layer.
+
+    Depth is supplied from past reviews (docs/experiment_plan_read_depth.md 3).
+    """
+    for value in (read_n, extend_window):
+        if (isinstance(value, (bool, np.bool_)) or
+                not isinstance(value, (int, np.integer)) or value < 0):
+            raise ValueError("read_n and extend_window must be nonnegative integers")
+    order = read_order(ctx)
+    n_forced = 0 if ctx.forced is None else int(ctx.forced.sum())
+    read_n = min(ctx.n, max(n_forced, read_n))
+    found = np.concatenate((view.reveal(order[:n_forced], tag="forced"),
+                            view.reveal(order[n_forced:read_n], tag="read_depth")))
+    if extend_window and read_n:
+        positive = np.flatnonzero(found)
+        last = int(positive[-1]) if positive.size else -1
+        if last >= read_n - min(extend_window, read_n):
+            while read_n < ctx.n and read_n - last <= extend_window:
+                if view.reveal(order[read_n:read_n + 1], tag="read_depth_extend")[0]:
+                    last = read_n
+                read_n += 1
+    return StrategyResult("read_depth", 0, False, view.n_revealed == ctx.n)
+
+
 def run_sample_threshold(ctx: Context, view: LabelView, params: StrategyParams,
                          rng: np.random.Generator) -> StrategyResult:
     """Sample and filter inclusively (PROTOCOL.md 11 arm d, 18).

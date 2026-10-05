@@ -10,8 +10,8 @@ Development and simulation-based validation of a prevalence-adaptive title-and-a
 
 | 項目 | 内容 |
 |---|---|
-| プロトコルバージョン | v1.16（登録版。研究者情報の記入をもってOSF登録） |
-| 最終更新日 | 2026-10-05 |
+| プロトコルバージョン | v1.17（登録版。研究者情報の記入をもってOSF登録） |
+| 最終更新日 | 2026-10-06 |
 | 研究責任者 | ［OSF登録直前に記入］ |
 | 共同研究者 | ［OSF登録直前に記入］ |
 | 所属機関 | ［OSF登録直前に記入］ |
