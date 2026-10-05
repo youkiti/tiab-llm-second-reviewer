@@ -164,7 +164,11 @@ def test_confseq_negative_candidates_and_exhaustion():
     assert confseq_test(view, np.arange(53), 0, rng()) == (False, 3)
     assert view.n_revealed == 53
     assert sum(len(ids) for tag, ids in view.events) == 53
-    assert confseq_test(view, np.array([], dtype=int), 53, rng()) == (True, 1)
+    assert confseq_test(view, np.array([], dtype=int), 53, rng()) == (False, 0)
+    values = np.ones(10, dtype=bool)
+    full = s.run_low(s.Context(10, values, -np.arange(10)), Oracle(values).view(),
+                     s.StrategyParams(retest="confseq"), rng())
+    assert (full.n_tests, full.stopped_by_test, full.exhausted) == (0, False, True)
     view = Oracle(np.zeros(10, dtype=bool)).view()
     assert confseq_test(view, np.arange(10), 200, rng()) == (True, 1)
     assert not view.events

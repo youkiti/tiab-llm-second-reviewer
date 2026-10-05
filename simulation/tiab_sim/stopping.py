@@ -220,7 +220,7 @@ def confseq_test(view: LabelView, candidate_ids: np.ndarray, r_found: int,
     m0 = len(candidates)
     order = rng.permutation(candidates)
     if m0 == 0:
-        return True, 1
+        return False, 0
     log_prior = betabinom.logpmf(np.arange(m0 + 1), m0, 1, m0)
     log_factorial = gammaln(np.arange(m0 + 1) + 1)
     step = max(50, math.ceil(m0 / 100))
