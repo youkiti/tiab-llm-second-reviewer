@@ -1,8 +1,8 @@
 """Replay real model output and final inclusion labels (PROTOCOL.md 14.1 in spirit).
 
 Human checks return screening decisions when supplied; final inclusion is
-reserved for scoring (PROTOCOL.md 7, 12.1). Missing model outputs and,
-by default, missing abstracts force human checks (PROTOCOL.md 18).
+reserved for scoring (PROTOCOL.md 7, 12.1). Missing model outputs force human
+checks; missing abstracts retain title-only decisions (PROTOCOL.md 18 item 1).
 """
 
 import gzip
@@ -22,6 +22,7 @@ class ReviewScores:
     p: np.ndarray
     has_abstract: np.ndarray
     label_ta: np.ndarray | None = None
+    ids: tuple[str, ...] = ()
 
 
 def load_scores(path) -> dict[str, ReviewScores]:
@@ -64,18 +65,19 @@ def load_scores(path) -> dict[str, ReviewScores]:
         review, np.array([r["label"] for r in records], dtype=bool),
         np.array([r["p"] for r in records], dtype=float),
         np.array([r["has_abstract"] for r in records], dtype=bool),
-        np.array([r["label_ta"] for r in records], dtype=bool) if has_ta else None)
+        np.array([r["label_ta"] for r in records], dtype=bool) if has_ta else None,
+        tuple(r["id"] for r in records))
         for review, records in groups.items()}
 
 
 def dataset_from_scores(scores: ReviewScores, threshold: float, rng,
-                        human: HumanParams = HumanParams(), missing="forced") -> Dataset:
+                        human: HumanParams = HumanParams(), missing="as_is") -> Dataset:
     """Replay decisions with random ranking ties (PROTOCOL.md 14.1 in spirit).
 
     The within-class rank transform is randomized within slices so reviewer
     marginals match HumanParams in classes of any size.
-    Missing abstracts force Include (PROTOCOL.md 18); as_is is the
-    sensitivity analysis in PROTOCOL.md 15.7 item 7.
+    Missing abstracts retain title-only decisions (PROTOCOL.md 18 item 1);
+    forced is the sensitivity analysis in PROTOCOL.md 15.7 item 7.
     """
     if not 0 <= threshold <= 1:
         raise ValueError("threshold must lie in [0, 1]")

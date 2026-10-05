@@ -20,6 +20,7 @@ import numpy as np
 import scipy
 
 from . import runner, summarize
+from .checked import CheckedStore
 from .replay import dataset_from_scores, load_scores, observed
 from .runner import ALL_ARMS, BASE, MASTER_SEED, Scenario
 from .stopping import k0, m_min
@@ -29,40 +30,42 @@ from .synth import Dataset, HumanParams
 DATA_FILES = (Path(__file__).parent / "data" / "chen_r_counts.csv",
               Path(__file__).parent / "data" / "chen_manual_search_n.csv")
 CONFIGS = {
-    "protocol_v0": {},
-    "protocol_window": dict(checkpoint_step=0.02, trigger="window"),
-    "protocol_window_cum": dict(checkpoint_step=0.02, trigger="window", retest="cumulative"),
+    "protocol_v0": dict(retest="redraw", hybrid_cut=50),
+    "protocol_window": dict(checkpoint_step=0.02, trigger="window", retest="redraw", hybrid_cut=50),
+    "protocol_window_cum": dict(checkpoint_step=0.02, trigger="window", retest="cumulative", hybrid_cut=50),
     "relaxed_90_05": dict(checkpoint_step=0.02, trigger="window", retest="cumulative",
-                          target_recall="0.90"),
+                          target_recall="0.90", hybrid_cut=50),
     "relaxed_95_10": dict(checkpoint_step=0.02, trigger="window", retest="cumulative",
-                          alpha="0.10"),
+                          alpha="0.10", hybrid_cut=50),
     "relaxed_90_10": dict(checkpoint_step=0.02, trigger="window", retest="cumulative",
-                          target_recall="0.90", alpha="0.10"),
-    "ranked_window": dict(checkpoint_step=0.02, stop_rule="ranked_window", trigger="every"),
-    **{f"hybrid_cut_{cut}": dict(hybrid_cut=cut) for cut in (19, 50, 100, 200)},
-    "protocol_single": dict(retest="single"),
-    "protocol_spend": dict(retest="spend"),
-    "protocol_cumulative": dict(retest="cumulative"),
-    **{f"bounds_{c1!r}_{c2!r}": dict(c1=c1, c2=c2)
+                          target_recall="0.90", alpha="0.10", hybrid_cut=50),
+    "ranked_window": dict(checkpoint_step=0.02, stop_rule="ranked_window", trigger="every", retest="redraw", hybrid_cut=50),
+    **{f"hybrid_cut_{cut}": dict(hybrid_cut=cut, retest="redraw") for cut in (19, 50, 100, 200)},
+    "protocol_single": dict(retest="single", hybrid_cut=50),
+    "protocol_spend": dict(retest="spend", hybrid_cut=50),
+    "protocol_cumulative": dict(retest="cumulative", hybrid_cut=50),
+    **{f"bounds_{c1!r}_{c2!r}": dict(c1=c1, c2=c2, retest="redraw", hybrid_cut=50)
        for c1 in (0.002, 0.005, 0.01) for c2 in (0.02, 0.05, 0.10)
        if (c1, c2) != (0.005, 0.05)},
-    "audit_100": dict(n_pos=100, n_neg=100),
-    "audit_500": dict(n_pos=500, n_neg=500),
+    "audit_100": dict(n_pos=100, n_neg=100, retest="redraw", hybrid_cut=50),
+    "audit_500": dict(n_pos=500, n_neg=500, retest="redraw", hybrid_cut=50),
+    "protocol_v115": dict(retest="spend", hybrid_cut=19),
 }
 CONFIG_DESCRIPTIONS = {
-    "protocol_v0": "Inside PROTOCOL.md 10.2: v0 plateau timing and redraw tests.",
-    "protocol_window": "Inside PROTOCOL.md 10.2: v0 window timing and redraw tests.",
-    "protocol_window_cum": "Inside PROTOCOL.md 10.2: v0 window timing and cumulative tests.",
+    "protocol_v0": "Historical PROTOCOL.md 10.2 exploration: v0 plateau timing and redraw tests (pre-v1.15).",
+    "protocol_window": "Historical PROTOCOL.md 10.2 exploration: v0 window timing and redraw tests (pre-v1.15).",
+    "protocol_window_cum": "Historical PROTOCOL.md 10.2 exploration: v0 window timing and cumulative tests (pre-v1.15).",
     "relaxed_90_05": "A reference rule outside PROTOCOL.md 10.2: target 0.90, alpha 0.05.",
     "relaxed_95_10": "A reference rule outside PROTOCOL.md 10.2: target 0.95, alpha 0.10.",
     "relaxed_90_10": "A reference rule outside PROTOCOL.md 10.2: target 0.90, alpha 0.10.",
     "ranked_window": "A reference rule outside PROTOCOL.md 10.2: ranked-window stopping.",
-    **{f"hybrid_cut_{cut}": f"Hybrid cut {cut}: guaranteed mode inside PROTOCOL.md 10.2 "
-       f"at or above {cut} eligible records found, LLM mode (a reference rule outside "
-       "PROTOCOL.md 10.2) below." for cut in (19, 50, 100, 200)},
-    "protocol_single": "Inside PROTOCOL.md 10.2: v0 plateau timing, one test then full check.",
+    **{f"hybrid_cut_{cut}": f"Historical hybrid cut {cut}, redraw tests. The cut-19 hybrid is "
+       "a candidate under PROTOCOL.md 10.2 (same steps as 11 arm b); its "
+       "stop-without-test path has no individual statistical guarantee."
+       for cut in (19, 50, 100, 200)},
+    "protocol_single": "Historical PROTOCOL.md 10.2 exploration: v0 plateau timing, one test then full check.",
     "protocol_spend": "Inside PROTOCOL.md 10.2: v0 plateau timing, re-tests at halving levels.",
-    "protocol_cumulative": "Inside PROTOCOL.md 10.2: v0 plateau timing and cumulative tests.",
+    "protocol_cumulative": "Historical PROTOCOL.md 10.2 exploration: v0 plateau timing and cumulative tests (pre-v1.15).",
     **{f"bounds_{c1!r}_{c2!r}":
        f"PROTOCOL.md 10.2 strategies unchanged: v0 placeholder cutoffs c1={c1}, c2={c2} "
        "from the PROTOCOL.md 10.1 grid."
@@ -72,6 +75,7 @@ CONFIG_DESCRIPTIONS = {
        f"PROTOCOL.md 10.2 strategies unchanged: v0 placeholder audit size {size} per stratum "
        "(PROTOCOL.md 9.2 step 4)."
        for size in (100, 500)},
+    "protocol_v115": "PROTOCOL.md 10.2 (v1.15): spend tests and hybrid cut 19 (11 arm b).",
 }
 COLUMNS = ("config", *runner.COLUMNS)
 STRATA = ("all", "1-18", "19-49", "50-99", "100-199", ">=200")
@@ -258,7 +262,7 @@ def build_realistic_set(k, master_seed=MASTER_SEED, r_multiplier=1,
 
 
 def build_replay_set(scores_by_review, threshold, master_seed=MASTER_SEED, rep=0,
-                     draws=10000, human=HumanParams(), missing="forced") -> tuple[list[Scenario], dict[str, Dataset]]:
+                     draws=10000, human=HumanParams(), missing="as_is") -> tuple[list[Scenario], dict[str, Dataset]]:
     """Pair real reviews with fixed replay streams (PROTOCOL.md 14.1, 19)."""
     reviews, datasets = [], {}
     for review, scores in scores_by_review.items():
@@ -281,11 +285,15 @@ def _validate_names(configs, arms):
 
 
 def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
-                progress=None, datasets=None) -> int:
+                progress=None, datasets=None, checked_ids=None) -> int:
     """Append missing paired arms and flush each unit (PROTOCOL.md 15.5, 19).
 
     Callers keep review definitions and streams fixed; the CLI verifies the
     frozen experiment. progress receives (config, completed_reviews, total).
+    checked_ids enables recording of LabelView reveals using score-file ids.
+    Human-error and calibrated arms do not use this view and have no lines.
+    A run started without recording cannot resume with it, or vice versa.
+    Completed CSV units are never re-run; uncommitted checked lines are ignored.
     """
     _validate_names(configs, arms)
     reviews = list(reviews)
@@ -298,6 +306,7 @@ def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
                 raise ValueError("existing CSV header does not match compare columns")
             seen = {(r["config"], r["scenario_id"], int(r["rep"]), r["arm"]) for r in reader}
     path.parent.mkdir(parents=True, exist_ok=True)
+    checked_store = CheckedStore(path.parent, checked_ids, seen)
     has_header = path.exists()
     written = 0
     with path.open("a", newline="", encoding="utf-8") as handle:
@@ -311,6 +320,9 @@ def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
                                 if (config, review.scenario_id, rep, arm) not in seen)
                 if missing:
                     kwargs = {} if datasets is None else {"dataset": datasets[review.scenario_id]}
+                    recorded = {}
+                    if checked_ids is not None:
+                        kwargs["checked_callback"] = recorded.__setitem__
                     if config.startswith("hybrid_cut_"):
                         rows = []
                         for hybrid in (False, True):
@@ -323,7 +335,11 @@ def run_compare(reviews, out_dir, configs, arms, rep=0, master_seed=MASTER_SEED,
                         rows = runner.run_one(replace(review, **CONFIGS[config]),
                                               rep, master_seed, missing, **kwargs)
                     for row in rows:
+                        if row["arm"] in recorded:
+                            checked_store.append(config, row, recorded[row["arm"]])
                         writer.writerow(dict(config=config, **row))
+                        if checked_ids is not None:
+                            handle.flush()
                         seen.add((config, review.scenario_id, rep, row["arm"]))
                         written += 1
                     handle.flush()
@@ -351,7 +367,7 @@ def _freeze(reviews, out_dir, r_multiplier, master_seed, draws, configs, arms, r
 
 
 def _freeze_replay(reviews, out_dir, scores_path, threshold, master_seed, draws,
-                   configs, arms, rep=0, reps=1, missing="forced", reviews_file=None,
+                   configs, arms, rep=0, reps=1, missing="as_is", reviews_file=None,
                    scores=None):
     """Freeze replay source and invocation provenance (PROTOCOL.md 19)."""
     scores_path = Path(scores_path)
@@ -676,7 +692,8 @@ def main(argv=None):
     replay.add_argument("--scores", required=True)
     replay.add_argument("--reviews-file")
     replay.add_argument("--threshold", type=float, default=0.3)
-    replay.add_argument("--missing", choices=("forced", "as_is"), default="forced")
+    replay.add_argument("--missing", choices=("forced", "as_is"), default="as_is")
+    replay.add_argument("--save-checked", action="store_true")
     replay.add_argument("--out", required=True)
     replay.add_argument("--configs", default=",".join(CONFIGS))
     replay.add_argument("--arms", default=",".join(ALL_ARMS))
@@ -764,7 +781,9 @@ def main(argv=None):
                 if not _same_scenarios(current, reviews):
                     raise ValueError("replay scenario list differs across reps")
             run_compare(reviews, args.out, configs, arms, rep=rep,
-                        master_seed=args.master_seed, progress=progress, datasets=datasets)
+                        master_seed=args.master_seed, progress=progress, datasets=datasets,
+                        checked_ids={f"replay_{key}": value.ids for key, value in scores.items()}
+                        if args.command == "replay" and args.save_checked else None)
     else:
         out = Path(args.out_dir)
         source = _read_csv(out / "runs.csv")

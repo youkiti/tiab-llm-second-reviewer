@@ -58,11 +58,11 @@ class Scenario:
     target_recall: str = "0.95"
     alpha: str = "0.05"
     trigger: str = "plateau"
-    retest: str = "redraw"
+    retest: str = "spend"
     low_procedure: str = "llm_positive"
     spot_n: int = 100
     rank_shape: str = "binormal"
-    hybrid_cut: int = 50
+    hybrid_cut: int = 19
     inc_share: float = 1.0
     se_final: float | None = None
     h_se: float = 0.87
@@ -73,7 +73,9 @@ class Scenario:
     calib_batch: int = 500
 
 
-BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05)
+# Historical grids and exploration sets retain their pre-v1.15 settings.
+BASE = Scenario("base", 10000, 0.01, 0.95, 0.90, 0.90, 200, 200, 0.005, 0.05,
+                retest="redraw", hybrid_cut=50)
 
 COLUMNS = (
     "scenario_id", "n", "p", "se", "sp", "auc", "n_pos", "n_neg", "c1", "c2",
@@ -159,20 +161,24 @@ def replay_dataset_rng(scenario_id, rep, master_seed):
 
 def run_one(scenario: Scenario, rep: int,
             master_seed: int = MASTER_SEED, arms: tuple[str, ...] = ARMS,
-            *, data_rep: int | None = None, dataset: Dataset | None = None) -> list[dict]:
+            *, data_rep: int | None = None, dataset: Dataset | None = None,
+            checked_callback=None) -> list[dict]:
     """Share one dataset across arms (15.5), with fixed arm streams (19).
 
     This orchestration entry point constructs explicit local generators;
     all stochastic procedures receive their generator as rng.
     Seeds depend only on master_seed, scenario_id, and rep, so scenario
     ordering and --scenario filtering do not change any run (19).
+    checked_callback receives (arm, revealed positions) after event-log arms
+    finish. Human-error and calibrated arms bypass LabelView and are omitted.
     """
-    return list(_iter_run(scenario, rep, master_seed, arms, data_rep=data_rep, dataset=dataset))
+    return list(_iter_run(scenario, rep, master_seed, arms, data_rep=data_rep, dataset=dataset,
+                          checked_callback=checked_callback))
 
 
 def _iter_run(scenario: Scenario, rep: int,
               master_seed: int, arms: tuple[str, ...], *, data_rep: int | None = None,
-              dataset: Dataset | None = None):
+              dataset: Dataset | None = None, checked_callback=None):
     """Yield completed arms while holding one shared dataset (15.5, 19)."""
     if any(arm not in ALL_ARMS for arm in arms):
         raise ValueError("unknown arm")
@@ -234,6 +240,8 @@ def _iter_run(scenario: Scenario, rep: int,
                               calib_pos=result.strategy.calib_pos,
                               calib_threshold=result.strategy.calib_threshold,
                               filtered_share=(ds.n - view.n_revealed) / ds.n)
+            if checked_callback is not None:
+                checked_callback(arm, np.flatnonzero(view.revealed_mask))
         for key in ("calib_n", "calib_pos", "calib_threshold", "filtered_share",
                     "filter_sensitivity_final"):
             values.setdefault(key, "")
