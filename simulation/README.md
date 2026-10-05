@@ -208,6 +208,8 @@ PYTHONUTF8=1 python -m tiab_sim.compare pairs results/compare_m1 --reference all
 | `bounds_<c1>_<c2>` | c1＝0.002・0.005・0.01 × c2＝0.02・0.05・0.1（既定 0.005・0.05 を除く 8 構成） | 10.1 の境界グリッドの v0 仮置き。10.2 の戦略は同じ |
 | `audit_100`・`audit_500` | 監査標本数を各層 100・500 件に替える | 9.2 step 4 の v0 仮置き。10.2 の戦略は同じ |
 | `protocol_v115` | `spend`、`hybrid_cut=19`（抜き取り 100） | v1.15 の既定（10.2・11章 b） |
+| `protocol_spend_exact`・`protocol_v115_exact` | `spend_exact`、境目はそれぞれ 50・19 | 10.2 の外の参考比較（実験計画 5 節） |
+| `protocol_confseq`・`protocol_v115_confseq` | `confseq`、境目はそれぞれ 50・19 | 10.2 の外の参考比較（実験計画 6 節・付録 B） |
 
 `protocol_v0` とほかの既存構成名は、以前の数値を再現できるよう、再検定と境目を v1.15 より前の値に固定している。`runner` の既存グリッド・`optimize`・`stoperror` は共通の `BASE`（`redraw`・50）を保持し、`questions stoprule` の既存規則名も旧構成を参照する。
 
@@ -325,7 +327,7 @@ PYTHONUTF8=1 python -m tiab_sim.compare pairs results/replay_jev --reference all
 
 PROTOCOL.md 10.2 の 1 は v1.15 で、レビュー内の t 回目の検定を水準 α／2^t とする `spend` に固定した。旧規則の合成データでの誤停止率の探索も再現できるように残す。
 
-**再検定の規則**（`StrategyParams.retest`。`spend` が v1.15 の既定、ほかは過去の探索の再現用）：
+**再検定の規則**（`StrategyParams.retest`。`spend` が v1.15 の既定、旧規則は過去の探索の再現用、新規則は参考比較）：
 
 | `retest` | 内容 |
 |---|---|
@@ -333,6 +335,10 @@ PROTOCOL.md 10.2 の 1 は v1.15 で、レビュー内の t 回目の検定を�
 | `cumulative` | 1 つの無作為順列を延長していく（`stopping.cumulative_test`） |
 | `single` | 検定は 1 回だけ。不成立なら残りを全件確認する |
 | `spend`（既定） | j 回目の検定を水準 α／2^j で行う（水準の和が α 未満になる配分） |
+| `spend_exact`（参考） | `spend` と同じ標本数・水準配分で、超幾何分布の上側限界を使い、標本に陽性があっても停止できる（10.2 の外） |
+| `confseq`（参考） | 起点の未確認集合に対する信頼列を水準 α で 1 回だけ開始し、再開しない（10.2 の外） |
+
+`confseq` の事前分布 beta-binomial(1, M0)、水準 α（既定 0.05）、確認間隔 `max(50, ceil(M0/100))`（起点 0 件と最終 M0 件でも確認）は、`docs/experiment_plan_read_depth.md` 付録 B に基づく固定設定で、調整しない。全件確認は検定による停止と区別する。
 
 `compare` の構成 `protocol_single`・`protocol_spend` でも使える。`ranked_window` では `single`・`spend` は `redraw` と同じ動きになる。
 
@@ -393,7 +399,8 @@ PYTHONUTF8=1 python -m tiab_sim.compare pairs results/replay --strata ta --markd
 `forced` は抄録欠損も人手確認対象とし、`as_is` はその強制を行わない。出力なしは両方で人手確認する。
 `redraw`, `cumulative`, `single`, `spend` はそれぞれ `protocol_v0`,
 `protocol_cumulative`, `protocol_single`, `protocol_spend` を使う。
-再検定規則は `spend` が PROTOCOL.md 10.2 item 1（v1.15）の固定規則、ほかは過去の探索の再現用。
+`--rules spend,spend_exact,confseq` で比較対象を選べる（省略時は従来の 4 規則・同じ順序）。追加の 2 規則は `protocol_spend_exact`・`protocol_confseq` を使う。manifest には選択した規則だけを保存し、集計もそれに従う。
+再検定規則は `spend` が PROTOCOL.md 10.2 item 1（v1.15）の固定規則、旧規則は過去の探索の再現用、`spend_exact`・`confseq` は 10.2 の外の参考比較。
 対象アームは `low_fixed`, `priority_fixed`, `adaptive_stratified`。
 各レビュー・反復のデータと乱数列は `compare replay` と同じで、チャンクやワーカー数によらない。
 

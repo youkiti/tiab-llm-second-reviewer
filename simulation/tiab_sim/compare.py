@@ -50,6 +50,10 @@ CONFIGS = {
     "audit_100": dict(n_pos=100, n_neg=100, retest="redraw", hybrid_cut=50),
     "audit_500": dict(n_pos=500, n_neg=500, retest="redraw", hybrid_cut=50),
     "protocol_v115": dict(retest="spend", hybrid_cut=19),
+    "protocol_spend_exact": dict(retest="spend_exact", hybrid_cut=50),
+    "protocol_confseq": dict(retest="confseq", hybrid_cut=50),
+    "protocol_v115_exact": dict(retest="spend_exact", hybrid_cut=19),
+    "protocol_v115_confseq": dict(retest="confseq", hybrid_cut=19),
 }
 CONFIG_DESCRIPTIONS = {
     "protocol_v0": "Historical PROTOCOL.md 10.2 exploration: v0 plateau timing and redraw tests (pre-v1.15).",
@@ -76,6 +80,10 @@ CONFIG_DESCRIPTIONS = {
        "(PROTOCOL.md 9.2 step 4)."
        for size in (100, 500)},
     "protocol_v115": "PROTOCOL.md 10.2 (v1.15): spend tests and hybrid cut 19 (11 arm b).",
+    "protocol_spend_exact": "A reference rule outside PROTOCOL.md 10.2: exact tests at halving levels, hybrid cut 50.",
+    "protocol_confseq": "A reference rule outside PROTOCOL.md 10.2: one confidence sequence at alpha, hybrid cut 50.",
+    "protocol_v115_exact": "A reference rule outside PROTOCOL.md 10.2: exact tests at halving levels, hybrid cut 19.",
+    "protocol_v115_confseq": "A reference rule outside PROTOCOL.md 10.2: one confidence sequence at alpha, hybrid cut 19.",
 }
 COLUMNS = ("config", *runner.COLUMNS)
 STRATA = ("all", "1-18", "19-49", "50-99", "100-199", ">=200")

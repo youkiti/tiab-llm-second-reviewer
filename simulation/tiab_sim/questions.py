@@ -27,6 +27,7 @@ from .replay import load_scores
 
 RULES = dict(redraw="protocol_v0", cumulative="protocol_cumulative",
              single="protocol_single", spend="protocol_spend")
+AVAILABLE_RULES = dict(RULES, spend_exact="protocol_spend_exact", confseq="protocol_confseq")
 ARMS = ("low_fixed", "priority_fixed", "adaptive_stratified")
 CONFIDENCE = 0.9875
 CELL_COLUMNS = ("review", "chunk_start", "chunk_reps", "rule", "arm", "n", "r", "r_final",
@@ -34,7 +35,9 @@ CELL_COLUMNS = ("review", "chunk_start", "chunk_reps", "rule", "arm", "n", "r", 
                 "sum_workload", "sum_unique_human", "sum_n_tests", "elapsed_s")
 THEORY = dict(single="one test at level α", spend="levels α/2^j sum to less than α",
               redraw="no proof that the whole procedure keeps α",
-              cumulative="no proof that the whole procedure keeps α")
+              cumulative="no proof that the whole procedure keeps α",
+              spend_exact="levels α/2^j sum to less than α; a sample with positives may still reject",
+              confseq="one confidence sequence at level α, valid at every look")
 
 
 def _write(path, rows, markdown=False, columns=None):
@@ -87,15 +90,16 @@ def read_cells(path, repair=False):
     return list(unique.values())
 
 
-def run_unit(scores, review, start, count, threshold, missing, master_seed, draws):
+def run_unit(scores, review, start, count, threshold, missing, master_seed, draws, rules=None):
     """Aggregate replay outcomes without retaining full runs (PROTOCOL.md 10.2, 19)."""
+    rules = RULES if rules is None else rules
     begun = perf_counter()
     cells = {}
     for rep in range(start, start + count):
         scenarios, datasets = compare.build_replay_set(
             {review: scores[review]}, threshold, master_seed, rep, draws, missing=missing)
         scenario = scenarios[0]
-        for rule, config in RULES.items():
+        for rule, config in rules.items():
             for row in runner.run_one(replace(scenario, **compare.CONFIGS[config]),
                                       rep, master_seed, ARMS, dataset=datasets[scenario.scenario_id]):
                 key = rule, row["arm"]
@@ -134,14 +138,18 @@ def stoprule_run(args):
     """Freeze inputs and append completed work units (PROTOCOL.md 19)."""
     if min(args.reps, args.chunk, args.workers, args.draws) < 1 or not 0 <= args.threshold <= 1:
         raise ValueError("reps, chunk, workers, draws must be positive; threshold must be in [0, 1]")
+    names = [name.strip() for name in args.rules.split(",")]
+    if any(name not in AVAILABLE_RULES for name in names):
+        raise ValueError("unknown rule in --rules")
+    rules = {name: AVAILABLE_RULES[name] for name in names}
     scores = _scores(args.scores, args.reviews_file)
     def digest(path):
         with Path(path).open("rb") as handle:
             return hashlib.file_digest(handle, "sha256").hexdigest()
     frozen = dict(scores_file=Path(args.scores).name, scores_sha256=digest(args.scores),
                   threshold=args.threshold, missing=args.missing, reps=args.reps, chunk=args.chunk,
-                  master_seed=args.master_seed, draws=args.draws, rules=RULES, arms=list(ARMS),
-                  configs={rule: compare.CONFIGS[config] for rule, config in RULES.items()},
+                  master_seed=args.master_seed, draws=args.draws, rules=rules, arms=list(ARMS),
+                  configs={rule: compare.CONFIGS[config] for rule, config in rules.items()},
                   reviews_file=Path(args.reviews_file).name if args.reviews_file else None,
                   reviews_file_sha256=digest(args.reviews_file) if args.reviews_file else None,
                   reviews=len(scores), records=sum(len(s.p) for s in scores.values()),
@@ -170,12 +178,12 @@ def stoprule_run(args):
                    for r in read_cells(out / "cells.csv", repair=True)}
         units = [(review, start, min(args.chunk, args.reps - start)) for review in scores
                  for start in range(0, args.reps, args.chunk)
-                 if not all((review, start, rule, arm) in present for rule in RULES for arm in ARMS)]
+                 if not all((review, start, rule, arm) in present for rule in rules for arm in ARMS)]
         if not units:
             print("Nothing to do: all work units are complete.", flush=True)
             return
         options = dict(threshold=args.threshold, missing=args.missing,
-                       master_seed=args.master_seed, draws=args.draws)
+                       master_seed=args.master_seed, draws=args.draws, rules=rules)
         pool = None
         if args.workers > 1:
             pool = ProcessPoolExecutor(args.workers, initializer=_initialize,
@@ -236,15 +244,16 @@ def stoprule_summarize(directory, markdown=False, allow_partial=False):
     """Summarize stopped-and-premature counts over all reps (PROTOCOL.md 10.2, 15.5)."""
     out = Path(directory)
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    selected_rules = manifest.get("rules", RULES)
     groups = {}
     for row in read_cells(out / "cells.csv"):
-        if row["review"] not in manifest["review_ids"] or row["rule"] not in RULES or row["arm"] not in ARMS:
+        if row["review"] not in manifest["review_ids"] or row["rule"] not in selected_rules or row["arm"] not in ARMS:
             raise ValueError("unknown cell key")
         groups.setdefault((row["review"], row["rule"], row["arm"]), []).append(row)
     totals, present_reps = [], {}
     for review in manifest["review_ids"]:
         sets = []
-        for rule in RULES:
+        for rule in selected_rules:
             for arm in ARMS:
                 rows = groups.get((review, rule, arm), [])
                 seen = set()
@@ -282,7 +291,7 @@ def stoprule_summarize(directory, markdown=False, allow_partial=False):
                           upper=upper, over=int(upper > .05), mean_workload=total["sum_workload"] / n,
                           mean_n_tests=total["sum_n_tests"] / n, status=status))
     rules = []
-    for rule in RULES:
+    for rule in selected_rules:
         selected = [c for c in cells if c["rule"] == rule]
         over = sum(c["over"] for c in selected)
         row = dict(rule=rule, cells=len(selected), cells_over=over, qualifies=int(over == 0),
@@ -296,7 +305,7 @@ def stoprule_summarize(directory, markdown=False, allow_partial=False):
         rules.append(row)
     if not totals:
         raise ValueError("no replications present")
-    recommendation = recommend(rules, present_reps if partial else manifest["reps"], len(cells) // len(RULES))
+    recommendation = recommend(rules, present_reps if partial else manifest["reps"], len(cells) // len(selected_rules))
     recommendation.update(status=status)
     _write(out / "cells_summary.csv", cells, markdown, columns=(
         "rule", "review", "arm", "n", "r", "r_final", "reps", "stopped", "premature",
@@ -415,6 +424,7 @@ def main(argv=None):
     run.add_argument("--missing", choices=("as_is", "forced"), required=True)
     run.add_argument("--threshold", type=float, default=.3)
     run.add_argument("--reviews-file")
+    run.add_argument("--rules", default=",".join(RULES))
     for name, default in (("chunk", 50), ("workers", 1), ("master-seed", runner.MASTER_SEED), ("draws", 10000)):
         run.add_argument("--" + name, type=int, default=default)
     summary = stop.add_parser("summarize")
