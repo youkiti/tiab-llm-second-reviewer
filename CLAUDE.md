@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの性質
 
-システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**登録版（現行 v1.14、2026-10-05）**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外。v1.9で感度の参照基準を最終組み入れに変更＝D-25）。中身はほぼ全てMarkdownドキュメント。実行可能なコードは、`scripts/` の2本（`sample_size_power.py`＝サンプルサイズ・検出力、`generate_study_flowchart.py`＝PROTOCOL.md冒頭の研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成）と、`simulation/` の合成データ v0 シミュレータ（2026-10-01着手。実データ・実LLM・ASReviewは未接続。設計と仮置きの一覧は `simulation/README.md`）。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
+システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**登録版（現行 v1.15、2026-10-05）**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外。v1.9で感度の参照基準を最終組み入れに変更＝D-25）。中身はほぼ全てMarkdownドキュメント。実行可能なコードは、`scripts/` の2本（`sample_size_power.py`＝サンプルサイズ・検出力、`generate_study_flowchart.py`＝PROTOCOL.md冒頭の研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成）と、`simulation/` の合成データ v0 シミュレータ（2026-10-01着手。実データ・実LLM・ASReviewは未接続。設計と仮置きの一覧は `simulation/README.md`）。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
 
 ドキュメントは日本語で書かれている。編集も日本語で行うこと（数式・統計用語は原文の表記に従う）。
 
@@ -62,7 +62,7 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 ## simulation/ の編集ルール
 
 - `simulation/` はプロトコルの実装であってプロトコルの改訂ではない。ここを変えても PROTOCOL.md・DECISIONS.md・CHANGELOG.md は変更しない。逆に、プロトコルの規則を実装するときは docstring に該当節（例：`PROTOCOL.md 9.2 step 3`）を書く
-- プロトコルが「開発データで確定する」としている規則（監査標本数・カテゴリー境界・安全順序・チェックポイント・再抽出規則など）は、決め打ちせずパラメータにし、docstring に「v0 placeholder」と該当節を明記する。一覧は `simulation/README.md` の表で管理する
+- プロトコルが「開発データで確定する」としている規則（監査標本数・カテゴリー境界・安全順序・チェックポイント・停止検定の標本サイズなど。再抽出規則は v1.15＝D-32 で水準の配分に固定したので、候補選択の対象にしない。以前の規則は、過去の探索を再現するために区別して残す）は、決め打ちせずパラメータにし、docstring に「v0 placeholder」と該当節を明記する。一覧は `simulation/README.md` の表で管理する
 - 戦略コードは人手判定のラベルを `LabelView.reveal()` 経由でしか読めない（PROTOCOL.md 14.1 の event-log 型設計）。v1.9（D-25）では、開示されるのはスクリーニング判定ラベル（抄録段階の判定）で、感度の正解である最終組み入れは戦略に開示しない。実データの再生は、入力に label_ta があればこの 2 種類を区別する（無ければ 1 種類として扱う）。`strategies.py`・`arms.py` に `labels`・`Oracle`・`evaluate(` を書かない（テストで検査している）
 - プロトコル 10.2 の外にある停止規則・アーム（`ranked_window`、目標を緩めた検定、`llm_spot_fixed`）は参考の比較対象で、docstring に「reference rule outside PROTOCOL.md 10.2」と書く。プロトコルの基準（12.1）以外の採点（束ねた感度、感度 90%）も参考と明記する
 - アームを足すときは `ARMS` の末尾に足す（アームごとの乱数列が並び順で決まるため、途中に入れると既存アームの結果が変わる）
