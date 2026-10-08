@@ -200,3 +200,23 @@ Vallamchetla は医療の1レビュー。A1/B1 は LLM 生成 PICOS 要約を見
 Haq は医療以外のクラウドリスク管理のレビュー。著者2人の票はタイトル段階だけで、抄録段階は verdict のみ。抄録本文は存在せず null。元 README は不一致タイトルを個別に再検討したと記載しているため、保存された票が初回判定とは限らない。TA ラベルは全文評価へ進んだこと、final は最終組み入れを表す。タイトル除外・タイトル Relevant で抄録なし・タイトル Relevant かつ抄録ありで抄録除外は、それぞれ後続段階のセルがすべて空の場合のみ両方0とする。タイトル Relevant かつ抄録ありで抄録 Relevant は TA=1 で全文 Included/Excluded を final=1/0、全文判定が空なら final=null とする（全文ありのセルは Yes または空を許容）。未知の文字列やそれ以外の段階の組み合わせは両方 null として例と件数を監査する。監査には7状態の件数、判定者別集計、両者の非 null 票の不一致、title_vote_final 集計、陽性数、空 DOI 数も含める。リポジトリにライセンスの記載はない。
 
 Vembye は Campbell と NIPH の25レビューの RIS と EPPI-Reviewer の full coding report HTML を読み、U1 と ItemId で結合する。判定者別の票は報告書の列の役割から再構成し、include のみなら組み入れ、exclude のみなら除外、両方なら conflicting、uncertain のみなら uncertain として null にする。tag のみの記入は票にしない。RIS の所属ファイルからタイトル・抄録段階の label_ta を導出し、include と exclude の重複や other のみは null、other との重複は include/exclude で決める。label_final と criteria は niph_who_qes_chronic_pain、campbell_adult_child_ratio、campbell_asylum、campbell_class_size、campbell_class_size_special_edu、campbell_foster_adoptive、campbell_inclusion、campbell_outreach、campbell_service_learning、campbell_voluntary の10レビューに付与する。2026-10-08 にレビュー論文の PDF から整理したもので、作成記録は [experiments/tiab_exp/humanvotes/curation/README.md](tiab_exp/humanvotes/curation/README.md) にある。label_final=1 は最終組み入れ報告に対応する検索レコード、0 は対応しない検索レコードを意味し、全文で評価して除外したことを意味しない。これは不明値を null にする原則の意図的な例外である。raw.final_basis は目視で確定した対応だけなら human、未確認の DOI・正規化題名の完全一致だけなら exact_unreviewed、両方なら both、対応なしなら not_linked とし、raw.final_reports に対応する報告 ID を記録する。対応の多くは目視未確認であり、label_ta との一致は要求せず監査に組み合わせを記録する。他のレビューの label_final・criteria は null、final_basis も null、final_reports は空リストのままとし、label_reference は全件 null とする。criteria は field・heading・text を元の順序と本文のまま保存する。reviews.jsonl には criteria_source（PDF 名・SHA-256・整理日・人による確認）、final_inclusion_source（PDF 名・SHA-256・整理日）、n_included_reports（組み入れ報告数）も追加し、対象外なら null にする。報告の状態別件数、対応したレコードの根拠別件数、複数対応、基準の項目と文字数も監査する。I/E/D/S flag はライブラリ内の状態として raw に残すだけで、ラベルや除外条件に使わない。RIS にない報告書行の票は出力せず、報告書にない文献は票なしで残す。重複、矛盾、結合漏れ、未解析セル、判定者数、二人の確定票と不一致などをレビュー別に監査する。判定者名は全レビュー共通で匿名化し、自由記述の注記は出力せず、complete・has_note・also_uncertain のフラグだけを残す。HTML と RIS は UTF-8 BOM 対応で読み、必要時のみ cp1252 にフォールバックして記録する。source_row はレビュー内の RIS レコードの通算0始まり位置である。reviews.jsonl には group、author_status、author_status_reason も保存し、著者が解析に使わなかったレビューも除去しない。独立した二重スクリーニングでないレビューやエビデンス・ギャップマップを含むため、利用時はこれらのフィールドと監査結果を確認する。
+
+
+### ヒトの判定精度の記述集計
+
+作成済みベンチマークから、最終組み入れを参照基準としてレビュー別・判定者別に集計する。モデル出力・調整・閾値は使わない。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.accuracy --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy --markdown
+Rscript tiab_exp/humanvotes/re_summary.R ../simulation/results/humanvotes/accuracy/rules.csv ../simulation/results/humanvotes/accuracy/re_summary.csv campbell_voluntary
+```
+
+対象は `n_label_final_pos` が null でないレビュー。`--reviews a,b,c` でさらに限定でき、未知の ID や対象なしはエラーになる。参照基準 `label_final` が null の文献は感度・特異度の分母から除き、別に数える。決定票は `include` / `exclude` の票で、null の票は決定票に含めず別に数える。欠測を除外判定や 0 にしない。対象レビューの票は `title_abstract` に限り、別段階の票や文献・判定者・段階の重複はエラーとする。
+
+Python の出力は `raters.csv`（レビュー×判定者の票数・欠測・感度と特異度の件数）、`rules.csv`（レビュー×集合×規則の件数）、`coverage.csv`（最終ラベル・対応根拠・TA ラベル・決定票数 k・include 票数 i の組合せ別件数）、`summary.json`（入力の来歴、対象、総件数、CSV のハッシュ）の4ファイル。coverage は全レコードを含み、null は空欄、k・i は 3 以上を `3+` とする。判定者名・元の回答セル・文献本文は出力しない。
+
+`two_votes` は決定票がちょうど2票の文献で、`or` は1票以上の include、`and` は2票とも include。`single` は実際の2人から無作為に1人を残す場合の期待値で、行は文献数ではなく票の件数（各文献2票）である。`any_votes` は1票以上ある文献で、`any` は1票以上、`all` は全決定票が include。`ta_label` は TA ラベルのある文献のみで `label_ta == 1` を選ぶ。`all_records` は TA ラベル欠測も含む全レコードを分母にし、`label_ta == 1` だけを選ぶ限界値であり、精度ではない。最終ラベル欠測は各集合でも別に数える。
+
+`--markdown` は組み入れ文献の票数別内訳、規則別成績、レビュー間の平均・中央値・範囲と pooled 値、判定者別成績を表示し、分母0は `-` とする。R はレビューごとの変量切片を持つ二項正規モデルで要約し、全レビューと指定 ID を除いた集合を出力する。`single` の2票は文献内で独立ではないため区間は狭すぎ、約10レビューでは区間が広い。Rscript は成功時にも 0 以外の終了コードを返すことがあるので、成否は出力ファイルで判定する。
+
+最終組み入れはヒトが抄録段階で通した文献から決まるので、ヒト 2 人の OR に有利である。票が初回の独立判定かどうかは分からない。2 票そろうレコードはレビューの一部で、その成績を全レコードに広げない。`label_final` 0 は「組み入れ報告に対応づかなかった」という意味である。
