@@ -33,7 +33,7 @@ def read_ris(path):
     return records
 
 
-def convert(bench_root, review_list, chan_dir, out, name="searchbench", revision=None):
+def convert(bench_root, review_list, chan_dir, out, name="searchbench", revision=None, allow_missing_short=False):
     root, chan_dir = Path(bench_root), Path(chan_dir)
     paths = [Path(review_list)]
     with open(review_list, encoding="utf-8", newline="") as handle:
@@ -84,7 +84,7 @@ def convert(bench_root, review_list, chan_dir, out, name="searchbench", revision
         totals = dataset.counts(rows)
         if any(totals[k] != int(entry[k]) for k in totals):
             raise ValueError(f"review {rid}: CSV count mismatch")
-        if rid not in short or (tier, pmcid) not in gold:
+        if (rid not in short and not allow_missing_short) or (tier, pmcid) not in gold:
             raise ValueError(f"review {rid}: missing criteria source")
         protocol = gold[tier, pmcid]
         if protocol["cochrane_id"] != rid:
@@ -95,8 +95,8 @@ def convert(bench_root, review_list, chan_dir, out, name="searchbench", revision
                 ("Types of participants", "types_of_participants"),
                 ("Types of interventions", "types_of_interventions"))]
         long = "\n\n".join(f"{heading}: {text.strip()}" for heading, text in parts if text.strip())
-        reviews.append(dict(review=rid, **totals, criteria={"short": short[rid].strip(), "long": long},
-                            criteria_parts_missing={"short": [], "long": [h for h, t in parts if not t.strip()]},
+        reviews.append(dict(review=rid, **totals, criteria={"short": short.get(rid, "").strip(), "long": long},
+                            criteria_parts_missing={"short": [] if rid in short else ["selection_criteria"], "long": [h for h, t in parts if not t.strip()]},
                             meta={k: entry[k] for k in ("pmcid", "tier", "pub_year", "search_cutoff")}))
         records.extend(rows)
     result = dataset.write(out, name, "searchbench", dataset.source_info(paths, revision), reviews, records)
@@ -113,8 +113,10 @@ def main():
         parser.add_argument("--" + key, required=True)
     parser.add_argument("--name", default="searchbench")
     parser.add_argument("--source-git-revision")
+    parser.add_argument("--allow-missing-short", action="store_true")
     args = parser.parse_args()
-    convert(args.bench_root, args.review_list, args.chan_dir, args.out, args.name, args.source_git_revision)
+    convert(args.bench_root, args.review_list, args.chan_dir, args.out, args.name, args.source_git_revision,
+            args.allow_missing_short)
 
 
 if __name__ == "__main__":

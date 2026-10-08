@@ -25,3 +25,11 @@ def instruction(version, criteria):
 
 def abstract_text(record):
     return record["abstract"] if record["abstract"].strip() else "(no abstract)"
+
+
+def require_criteria(data, reviews, variants):
+    """Reject unavailable short criteria before sending any requests."""
+    if "short" in variants:
+        for rid in reviews:
+            if not data.reviews[rid]["criteria"]["short"].strip():
+                raise ValueError(f"review {rid}: empty short criteria")

@@ -238,6 +238,7 @@ def _run(args, data, config, key, session_factory, sleep, seed_sequence, pool):
     reviews = subset.resolve(data, args.subset)
     if args.limit_reviews:
         reviews = reviews[:args.limit_reviews]
+    prompt.require_criteria(data, reviews, variants)
     root = Path(args.out) / subset.safe_name(data.manifest["name"]) / subset.safe_name(args.model)
     providers = config.get("providers") if config["backend"] == "openrouter" else None
     slots = {s: p for s, p in providers.items() if p} if providers else {"direct": None}

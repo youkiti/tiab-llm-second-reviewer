@@ -96,7 +96,9 @@ def _probe(args, data, config, key, session_factory, sleep, sample_rng, retry_rn
             provider["quantization"] = args.quantization
     elif args.provider or args.quantization:
         raise ValueError("provider override requires openrouter")
-    records = sample(data, subset.resolve(data, args.subset), args.n, sample_rng)
+    reviews = subset.resolve(data, args.subset)
+    prompt.require_criteria(data, reviews, [args.criteria])
+    records = sample(data, reviews, args.n, sample_rng)
     folder = Path(args.out) / (subset.safe_name(args.model) + "__" + subset.safe_name(provider["name"] if provider else "direct"))
     if folder.exists() and any(folder.iterdir()):
         raise ValueError("probe output must be empty; use a new output directory")
