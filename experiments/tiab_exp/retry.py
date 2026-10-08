@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 import requests
 
-from .backends import ENDPOINTS, Unreadable, numeric
+from .backends import ENDPOINTS, Rejected, UnexpectedModel, Unreadable, numeric
 
 
 @dataclass(frozen=True)
@@ -84,6 +84,12 @@ def execute(send, parser, policy, *, method, url, sleep, rng, key="", has_title=
                         output = parser(payload)
                         if not numeric(output.p) or not 0 <= output.p <= 1:
                             raise Unreadable()
+                    except Rejected as exc:
+                        result.status, result.error = "no_output", sanitize(str(exc), key)
+                        return result
+                    except UnexpectedModel as exc:
+                        result.status, result.fatal, result.error = "failed", True, sanitize(str(exc), key)
+                        return result
                     except Unreadable:
                         kind, result.error = "unreadable", "Unreadable"
                     else:

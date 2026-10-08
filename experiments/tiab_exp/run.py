@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import requests
 
-from . import backends, dataset, prompt, retry, subset
+from . import backends, dataset, inferencesh, prompt, retry, subset
 
 LEDGER_VERSION = 1
 TERMINAL = {"ok", "no_output", "not_sent"}
@@ -153,7 +153,8 @@ def perform(record, config, provider, criteria, version, instruction, key, polic
         return session.post(url, headers=headers, json=body, timeout=(15, 120), allow_redirects=False)
 
     outcome = retry.execute(send,
-                            lambda p: backends.parse_response(p, config["backend"]), policy,
+                            lambda p: backends.parse_response(p, config["backend"],
+                                                              expected_model=config.get("expected_model")), policy,
                             method="POST", url=url, sleep=sleep, rng=rng, key=key,
                             has_title=record["has_title"], stopped=stopped)
     if outcome is None:
@@ -215,6 +216,9 @@ def run(args, session_factory=requests.Session, sleep=time.sleep, *, seed_sequen
     data = dataset.load(args.dataset)
     config = backends.load_registry(args.registry)[args.model]
     key = read_key(args.env_file, config["key_env"])
+    if config["backend"] == "inferencesh":
+        factory = session_factory
+        session_factory = lambda: inferencesh.Session(factory(), sleep=sleep)
     try:
         concurrency = args.concurrency if args.concurrency is not None else config["concurrency"]
         with WorkerSessions(session_factory) as sessions:

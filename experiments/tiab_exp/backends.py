@@ -9,12 +9,21 @@ from pathlib import Path
 from .prompt import QUESTION, USER, abstract_text
 
 ENDPOINTS = {"typesafe": "https://api.typesafe.ai/v1/systemone",
-             "openrouter": "https://openrouter.ai/api/v1/chat/completions"}
+             "openrouter": "https://openrouter.ai/api/v1/chat/completions",
+             "inferencesh": "https://api.inference.sh/apps/run"}
 DEFAULT_REGISTRY = Path(__file__).resolve().parents[1] / "models.json"
 
 
 class Unreadable(ValueError):
     """The response cannot supply a valid screening probability."""
+
+
+class Rejected(ValueError):
+    """The input cannot be scored, even after retrying."""
+
+
+class UnexpectedModel(ValueError):
+    """The response is from a model other than the pinned model."""
 
 
 def numeric(value):
@@ -41,6 +50,11 @@ def load_registry(path=DEFAULT_REGISTRY):
         if not isinstance(model, str) or not model or model.startswith("~") or any(
                 word in model.lower() for word in ("latest", "preview")):
             raise ValueError(f"{name}: model id must be pinned")
+        if entry["backend"] == "inferencesh":
+            if not re.fullmatch(r"[^/@\s]+/[^/@\s]+@[^/@\s]+", model):
+                raise ValueError(f"{name}: version-pinned app id required")
+            if not isinstance(entry.get("expected_model"), str) or not entry["expected_model"].strip():
+                raise ValueError(f"{name}: expected_model required")
         if entry["backend"] == "openrouter":
             providers = entry.get("providers") or {}
             if (not isinstance(providers, dict) or not isinstance(providers.get("primary"), dict)
@@ -63,10 +77,17 @@ def load_registry(path=DEFAULT_REGISTRY):
 def build_request(config, record, instruction, key, provider=None):
     backend = config["backend"]
     body = {"model": config["model_id"]}
+    headers = {"Authorization": "Bearer " + key}
     if backend == "typesafe":
         body.update(state={"title": record["title"], "abstract": abstract_text(record)},
                     questions={"include": {"type": "noul", "instructions": {
                         "screening_prompt": instruction, "question": QUESTION}}})
+    elif backend == "inferencesh":
+        headers["User-Agent"] = "tiab-exp (+https://github.com/youkiti/tiab-screening-simulation)"
+        body = {"app": config["model_id"], "input": {
+            "state": {"title": record["title"], "abstract": abstract_text(record)},
+            "nouls": [{"id": "include", "instructions": {
+                "screening_prompt": instruction, "question": QUESTION}}]}}
     elif backend == "openrouter":
         provider = provider or config["providers"]["primary"]
         pin = dict(order=[provider["name"]], allow_fallbacks=False, require_parameters=True)
@@ -78,7 +99,7 @@ def build_request(config, record, instruction, key, provider=None):
                     reasoning={"enabled": False}, usage={"include": True}, provider=pin)
     else:
         raise ValueError("unknown backend")
-    return ENDPOINTS[backend], {"Authorization": "Bearer " + key}, body
+    return ENDPOINTS[backend], headers, body
 
 
 def side(token):
@@ -94,19 +115,27 @@ def metadata(payload, backend):
     usage = payload.get("usage") or {}
     if not isinstance(usage, dict):
         usage = {}
-    fields = ("input_tokens", "output_tokens") if backend == "typesafe" else ("prompt_tokens", "completion_tokens")
+    fields = ("input_tokens", "output_tokens") if backend in ("typesafe", "inferencesh") else ("prompt_tokens", "completion_tokens")
     return dict(model_returned=payload.get("model") if isinstance(payload.get("model"), str) else None,
                 provider=payload.get("provider") if isinstance(payload.get("provider"), str) else None,
                 input_tokens=usage.get(fields[0]) if numeric(usage.get(fields[0])) else None,
-                output_tokens=usage.get(fields[1]) if numeric(usage.get(fields[1])) else None,
-                cost=usage.get("cost") if numeric(usage.get("cost")) else None)
+                output_tokens=usage.get(fields[1]) if backend != "inferencesh" and numeric(usage.get(fields[1])) else None,
+                cost=usage.get("cost") if backend != "inferencesh" and numeric(usage.get("cost")) else None)
 
 
-def parse_response(payload, backend="typesafe"):
+def parse_response(payload, backend="typesafe", *, expected_model=None):
     try:
         extras = {}
         if backend == "typesafe":
             p = payload["answers"]["include"]["noul"]
+        elif backend == "inferencesh":
+            if "rejected" in payload:
+                raise Rejected(payload["rejected"])
+            output = payload.get("output")
+            reported = output.get("model") if isinstance(output, dict) else None
+            if expected_model is not None and reported != expected_model:
+                raise UnexpectedModel(f"UnexpectedModel: {reported}")
+            p = payload["output"]["nouls"]["include"]["noul"]
         elif backend == "openrouter":
             choice = payload["choices"][0]
             first = next(t for t in choice["logprobs"]["content"] if re.search("[a-zA-Z]", t["token"]))

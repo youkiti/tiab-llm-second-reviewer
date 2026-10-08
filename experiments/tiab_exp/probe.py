@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import requests
 
-from . import backends, dataset, prompt, retry, subset
+from . import backends, dataset, inferencesh, prompt, retry, subset
 from .run import WorkerSessions, append, perform, read_key
 
 
@@ -74,6 +74,9 @@ def probe(args, session_factory=requests.Session, sleep=time.sleep, *, sample_rn
     data = dataset.load(args.dataset)
     config = backends.load_registry(args.registry)[args.model]
     key = read_key(args.env_file, config["key_env"])
+    if config["backend"] == "inferencesh":
+        factory = session_factory
+        session_factory = lambda: inferencesh.Session(factory(), sleep=sleep)
     try:
         with WorkerSessions(session_factory) as sessions:
             return _probe(args, data, config, key, sessions, sleep, sample_rng, retry_rng)
