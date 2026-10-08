@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの性質
 
-システマティックレビューのタイトル・抄録スクリーニングにおける、LLMによる有病率推定に基づく適応型戦略のシミュレーション検証研究の**プロトコルリポジトリ**。プロトコルは**登録版（現行 v1.17、2026-10-06）**（全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外。v1.9で感度の参照基準を最終組み入れに変更＝D-25）。中身はほぼ全てMarkdownドキュメント。実行可能なコードは、`scripts/` の2本（`sample_size_power.py`＝サンプルサイズ・検出力、`generate_study_flowchart.py`＝PROTOCOL.md冒頭の研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成）と、`simulation/` の合成データ v0 シミュレータ（2026-10-01着手。実データ・実LLM・ASReviewは未接続。設計と仮置きの一覧は `simulation/README.md`）。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
+システマティックレビューのタイトル・抄録スクリーニングで、LLM（判定モデル Jev）を人とどう組み合わせるかの4戦略を、シミュレーションで外部検証する研究の**プロトコルリポジトリ**。プロトコルは**現行 v2.0（2026-10-08）**（D-35で、v1.17までの「有病割合推定に基づく適応型戦略を開発データで選び、100レビュー以上で検証する」設計から、「設定を固定した4戦略を、探索に用いていない検索式ベースの61レビューに1回だけ当てはめる外部検証」に作り替えた。章の番号はv1.17のままで、削った章・節は欠番。全37 TBD処理済み。研究者情報のみOSF登録直前に記入。v1.1で対象をタイトル・抄録段階のみに限定＝D-20、全文段階は対象外。v1.9で感度の参照基準を最終組み入れに変更＝D-25）。中身はほぼ全てMarkdownドキュメント。実行可能なコードは、`scripts/` の2本（`sample_size_power.py`＝サンプルサイズ・検出力、`generate_study_flowchart.py`＝v1.17までのPROTOCOL.md冒頭にあった研究の流れ図。matplotlibで`docs/figures/study_flowchart.png`/`.svg`を生成。v2.0の本文はこの図を参照しておらず、v2.0の図は未作成）と、`simulation/` の合成データ v0 シミュレータ（2026-10-01着手。実データ・実LLM・ASReviewは未接続。設計と仮置きの一覧は `simulation/README.md`）。策定過程の決定案・外部レビュー（codex）・選択結果は `drafts/` に監査証跡として保存されている。
 
 ドキュメントは日本語で書かれている。編集も日本語で行うこと（数式・統計用語は原文の表記に従う）。
 
@@ -15,7 +15,7 @@ pip install scipy
 python scripts/sample_size_power.py   # サンプルサイズ・検出力の表を再現
 
 pip install matplotlib
-python scripts/generate_study_flowchart.py   # PROTOCOL.md冒頭の図1（研究の流れ）を再生成
+python scripts/generate_study_flowchart.py   # v1.17までの図1（研究の流れ）を再生成（v2.0の本文は参照していない）
 ```
 
 `sample_size_power.py` の出力は `docs/statistical_appendix.md` の表、および `PROTOCOL.md` 16章の数値の唯一の根拠。**どれか一つを変更したら三者すべての整合を取ること。**
@@ -34,6 +34,13 @@ PYTHONUTF8=1 python -m tiab_sim.questions stoprule run --scores results/scores/m
 PYTHONUTF8=1 python -m tiab_sim.questions stoprule summarize results/questions --markdown  # 誤停止率と機械的推奨
 PYTHONUTF8=1 python -m tiab_sim.questions prevalence results/replay --markdown  # 有病割合の推定指標
 PYTHONUTF8=1 python -m tiab_sim.questions labels --runs results/replay --scores results/scores/model.jsonl.gz --markdown  # 2 ラベルのずれ
+PYTHONUTF8=1 python -m tiab_sim.readdepth freeze --scores results/scores/old.jsonl.gz --reviews-file results/reviews189.txt --out results/readdepth/a --criteria-lengths results/readdepth/criteria_lengths.csv --rules results/external61/rules.json  # 戦略 3 の作成済みの式 3 本を保存
+PYTHONUTF8=1 python -m tiab_sim.readdepth apply --rules results/external61/rules.json --scores results/scores/new.jsonl.gz --criteria-lengths results/external61/criteria_lengths.csv --out results/external61/readdepth --markdown  # 保存した式を別のレビューに当てる
+PYTHONUTF8=1 python -m tiab_sim.validation table --runs-independent results/external61/replay-ind --runs-dependent results/external61/replay-dep --readdepth results/external61/readdepth/reviews.csv --scores-a results/scores/jev.jsonl.gz --scores-b results/scores/qwen.jsonl.gz --review-list ../docs/external61_reviews.csv --out results/external61/table --markdown  # 外部検証の判定の表
+```
+
+```bash
+python scripts/make_external_list.py --bench-root /data/Cochrane-bench --exclude docs/searchbench_reviews.csv --drop-pmcid PMC10687884 --out docs/external61_reviews.csv   # 外部検証の 61 レビューの一覧
 ```
 
 ```bash
@@ -62,9 +69,10 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 ## simulation/ の編集ルール
 
 - `simulation/` はプロトコルの実装であってプロトコルの改訂ではない。ここを変えても PROTOCOL.md・DECISIONS.md・CHANGELOG.md は変更しない。逆に、プロトコルの規則を実装するときは docstring に該当節（例：`PROTOCOL.md 9.2 step 3`）を書く
-- プロトコルが「開発データで確定する」としている規則（監査標本数・カテゴリー境界・安全順序・チェックポイント・停止検定の標本サイズなど。再抽出規則は v1.15＝D-32 で水準の配分に固定したので、候補選択の対象にしない。以前の規則は、過去の探索を再現するために区別して残す）は、決め打ちせずパラメータにし、docstring に「v0 placeholder」と該当節を明記する。一覧は `simulation/README.md` の表で管理する
+- v2.0（D-35）は、開発データでの選択をやめ、外部検証で使う値を固定した（戦略2bの監査標本数は各200件、カテゴリー境界は0.5％・5％、安全順序、検定に入る時点。PROTOCOL.md 9.2・10.1・10.2、`docs/experiment_plan_external61.md` 3節）。外部検証の再生では、これらの値と構成 `protocol_v115` を変えない。以下は、v1.17までの探索を再現するための規定として残す：v1.17までのプロトコルが「開発データで確定する」としていた規則（監査標本数・カテゴリー境界・安全順序・チェックポイント・停止検定の標本サイズなど。再抽出規則は v1.15＝D-32 で水準の配分に固定したので、候補選択の対象にしない。以前の規則は、過去の探索を再現するために区別して残す）は、決め打ちせずパラメータにし、docstring に「v0 placeholder」と該当節を明記する。一覧は `simulation/README.md` の表で管理する
 - 戦略コードは人手判定のラベルを `LabelView.reveal()` 経由でしか読めない（PROTOCOL.md 14.1 の event-log 型設計）。v1.9（D-25）では、開示されるのはスクリーニング判定ラベル（抄録段階の判定）で、感度の正解である最終組み入れは戦略に開示しない。実データの再生は、入力に label_ta があればこの 2 種類を区別する（無ければ 1 種類として扱う）。`strategies.py`・`arms.py` に `labels`・`Oracle`・`evaluate(` を書かない（テストで検査している）
-- プロトコル 10.2 の外にある停止規則・アーム（`ranked_window`、目標を緩めた検定、`llm_spot_fixed`）は参考の比較対象で、docstring に「reference rule outside PROTOCOL.md 10.2」と書く。プロトコルの基準（12.1）以外の採点（束ねた感度、感度 90%）も参考と明記する
+- プロトコル 10.2 の外にある停止規則・アーム（`ranked_window`、目標を緩めた検定、`llm_spot_fixed`）は参考の比較対象で、docstring に「reference rule outside PROTOCOL.md 10.2」と書く。プロトコルの基準（12.1）以外の採点（束ねた感度、感度 90%）も参考と明記する。v2.0 で検証の対象になった手順（戦略1＝`human_llm_union`、戦略3＝`run_read_depth`、戦略4）は、PROTOCOL.md 10.5〜10.7 に定義がある。既存の docstring の「outside PROTOCOL.md 10.2」は、10.2 の停止検定の外にあるという意味では今も正しいが、新しく書く docstring では 10.5〜10.7 の該当節を書く
+- 外部検証（`docs/experiment_plan_external61.md`）のコードは、61レビューの出力を取得する前に固定する。固定した後は、61レビューの結果を見て戦略の設定・集計の方法を変えない。結果を見た後に足す集計は、計画どおりの結果と分けて、そう明記する
 - アームを足すときは `ARMS` の末尾に足す（アームごとの乱数列が並び順で決まるため、途中に入れると既存アームの結果が変わる）
 - 乱数は master seed 20260719（19章）から `SeedSequence` で導出する。ライブラリ関数は `rng` を引数で受け取り、内部で seed を切らない
 - `simulation/results/` は git 管理外。数値を報告するときは、使ったグリッド・反復数・master seed・コミットを数値と一緒に示す
@@ -75,16 +83,17 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 
 ファイル間には厳密な役割分担と参照関係がある：
 
-- **PROTOCOL.md** — プロトコル本体（v1.1）。未解決の `[TBD-##]` マーカーは残っていない。
+- **PROTOCOL.md** — プロトコル本体（現行 v2.0）。未解決の `[TBD-##]` マーカーは残っていない。章の番号は v1.17 のまま保ってあり、「（v2.0で削除。D-35）」とある章・節は欠番。
 - **TBD.md** — TBD処理記録（ID・節・優先度・解決したD-##）。新たな未確定事項が生じた場合はここに行を追加して管理する。
 - **DECISIONS.md** — 確定済み設計判断のログ（D-01〜）。日付・決定内容・根拠を記録。**ここに記録された決定の変更はプロトコル逸脱（PROTOCOL.md 23章）として扱われる**ため、安易に書き換えない。
 - **CHANGELOG.md** — プロトコルのバージョン単位の改訂履歴。
 - **docs/statistical_appendix.md** — サンプルサイズ・検出力の導出。`scripts/sample_size_power.py` で再現可能であること。
 - **docs/data_submission_guide.md** — 協力者向けデータ提出ガイド（all-comers原則が核）。
 - **docs/pre_registration_exploration.md** — 初回登録前に実施した探索（閲覧したレビュー・試用したモデル・試算）の記録（PROTOCOL.md 21章が参照）。登録までに探索を追加したら追記する。
-- **docs/abstract_undecidable_sop.md** — 「抄録のみでは判断できない組み入れが起こっているレビュー」の判定手順（D-31。PROTOCOL.md 6.2・10.4・15.7の9が参照）。該当したレビューは開発データの選択から除き、外部検証では副次解析に用いる。主要解析は全レビューのまま。
+- **docs/abstract_undecidable_sop.md** — 「抄録のみでは判断できない組み入れが起こっているレビュー」の判定手順（D-31。PROTOCOL.md 6.2・15.7の9が参照）。外部検証では、該当したレビューを除いた集合での解析を副次解析とする。主要解析は全レビューのまま。手順書のうち、開発データの選択からの除外（v1.17までの10.4）に関する部分は、v2.0では用いない（手順書の本文は v1.14 のまま）。
+- **docs/experiment_plan_external61.md** — 外部検証の実行計画（D-35。v2.0）。対象（検索式ベースの61レビュー。一覧は `docs/external61_reviews.csv`）、4戦略の固定内容、判定（8行）、実行の手順、モデル実行時の規則、結果の使い方。この計画書とプロトコル v2.0 をマージしたコミットが「結果を見る前の版」で、対象・設定・判定・結果の使い方（2〜8節と13節）は実施後に書き換えない。
 - **docs/experiment_plan_read_depth.md** — 検索式ベースの実験の続きとして計画した追加実験（必要読了量のレビュー単位校正、陰性にした文献の救済、停止検定の改良）。評価の基準と結果の使い方（7・9節）は結果を見る前に固定したもので、実施後に書き換えない。登録前の探索としての位置づけは D-33（v1.16）、非劣性の許容差は D-34（v1.17）。
-- **docs/experiment_plan_searchbench.md** — 検索式ベースのデータ（`Cochrane-bench`、191レビュー。一覧は `docs/searchbench_reviews.csv`）による登録前の実験の計画（D-30）。結果の使い方（7節）は結果を見る前に固定したもので、実施後に書き換えない。Chanに無い62レビューは外部検証に回りうるので、探索に使わない。
+- **docs/experiment_plan_searchbench.md** — 検索式ベースのデータ（`Cochrane-bench`、191レビュー。一覧は `docs/searchbench_reviews.csv`）による登録前の実験の計画（D-30）。結果の使い方（7節）は結果を見る前に固定したもので、実施後に書き換えない。Chanに無い62レビューは外部検証に回りうるので、探索に使わない（計画書の当時の記載。v2.0＝D-35で、このうちChanに含まれていた1件を除いた61レビューを外部検証の対象にした。61レビューは引き続き探索に使わない）。
 
 ### プロトコルを変更するときの手順（v1.0以降）
 
@@ -96,7 +105,7 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 ### 変更してはならない確定事項（DECISIONS.md に根拠あり）
 
 - 主要成功基準：L95%(π) > 0.90（**片側**95%下側信頼限界）。感度目標95%は不変（D-01, D-02）
-- 外部検証は100レビュー以上目標、レビュー単位でデータ分割、解析開始前に固定（D-07）
+- 外部検証は、検索式ベースの61レビューに固定（D-35。v2.0で、D-07の「100レビュー以上目標」と開発・外部検証への割り付けを改めた）。同じレビューを設計と検証の両方に使わない。対象のレビュー・4戦略の設定・戦略3の式・判定の基準は、61レビューの出力を取得する前に固定し、結果を見て変えない。判定は戦略ごと（8行）で、多重性の補正はせず、基準を満たした中から1つを選ばない
 - R<20のレビューは除外せず R≥20/R<20 で層別（D-05）
 - 参照基準の誤分類は許容・再判定なし（D-03）、学習データ汚染はlimitation扱い（D-04）
 - 感度の参照基準は最終組み入れ（D-25。v1.9でD-24の主要定義と入れ替え）。戦略の実行中に人手確認が返すのはタイトル・抄録段階の判定（スクリーニング判定ラベル）で、有病割合と停止検定はこちらで動く。R は感度の分母（最終組み入れ数）、R^TA は抄録段階の陽性数
@@ -107,3 +116,4 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 - 参考文献は本文出現順に付番されている（D-08で不整合を修正済み）。引用を追加・削除したら番号の整合を確認する
 - π・q・L95%・U95% などの数式表記はLaTeX（`$$...$$`）で統一されている
 - レビュー＝クラスタ単位。「run数を増やしてもレビュー数不足は補えない」が設計全体を貫く前提
+- 割合の要約は「レビュー中央値の推定値（変量効果モデル）」と呼び、作業量（人の労力）は中央値と四分位範囲で示す（PROTOCOL.md 12.3・15.2）
