@@ -7,6 +7,16 @@
     "backend": "openrouter", "model_id": "qwen/qwen3.8-27b", "key_env": "OPENROUTER_API_KEY", "concurrency": 8,
     "providers": {"primary": {"name": "Parasail", "quantization": "fp8"}, "secondary": {"name": "CoreWeave", "quantization": "fp8"}}
   },
+  "decision-2.0-lux-9b": {
+    "backend": "inferencesh", "model_id": "infsh/decision-2-0-lux-9b@17n0m1nb", "expected_model": "Decision-2.0-Lux-9B",
+    "key_env": "INFERENCE_API_KEY", "concurrency": 8,
+    "pricing": {"input_per_million": 0.0, "output_per_million": 0.0, "note": "billed per GPU second on the account and not reported per task; the ledger cost is 0 by construction, so track spend with GET /billing/balance and do not rely on --max-cost"}
+  },
+  "decision-2.0-vega-27b": {
+    "backend": "inferencesh", "model_id": "infsh/decision-2-0-vega-27b@6ja8d46z", "expected_model": "Decision-2.0-Vega-27B",
+    "key_env": "INFERENCE_API_KEY", "concurrency": 8,
+    "pricing": {"input_per_million": 0.0, "output_per_million": 0.0, "note": "same billing as lux-9b; the app was not runnable on 2026-10-08 (HTTP 503), so expected_model is unverified until a first task completes"}
+  },
   "deepseek-v4.1-flash": {
     "backend": "openrouter", "model_id": "deepseek/deepseek-v4.1-flash", "key_env": "OPENROUTER_API_KEY", "concurrency": 8,
     "providers": {"primary": {"name": "CoreWeave", "quantization": "fp8"}, "secondary": {"name": "NextBit", "quantization": "fp8"}}
