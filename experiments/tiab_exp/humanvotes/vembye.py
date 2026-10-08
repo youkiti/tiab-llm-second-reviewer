@@ -1,7 +1,10 @@
 """Reconstruct per-reviewer decisions from the coding report.
 
-Labels are the title-and-abstract decision; label_final is not available in
-this source.
+label_ta is the title-and-abstract decision. For curated reviews, the research
+lead defined label_final as search records linked to finally included reports.
+The deliberate exception to unknown values staying null is label_final=0 for
+all other records in those reviews: it means "not linked to an included report",
+not "assessed and excluded at full text". Uncurated final labels remain null.
 """
 
 import html
@@ -13,6 +16,12 @@ from pathlib import Path
 from . import common as c
 
 REVIEWS = json.loads(Path(__file__).with_name("vembye_reviews.json").read_text(encoding="utf-8"))["reviews"]
+FINAL_DATA = json.loads(Path(__file__).with_name("vembye_final_inclusion.json").read_text(encoding="utf-8"))
+CRITERIA_DATA = json.loads(Path(__file__).with_name("vembye_criteria.json").read_text(encoding="utf-8"))
+FINAL = {r["review_id"]: r for r in FINAL_DATA["reviews"]}
+CRITERIA = {r["review_id"]: r for r in CRITERIA_DATA["reviews"]}
+LINKING = {"human_link", "exact_unreviewed"}
+NON_LINKING = {"human_none", "no_candidate", "human_hold", "undecided_candidates"}
 FILES = tuple(f"{r['folder']}/{name}" for r in REVIEWS for name in (r["report"], *r["ris"]))
 SPAN = re.compile(r"<span([^>]*)>(.*?)</span>", re.I | re.S)
 BR = re.compile(r"<br\b[^>]*>", re.I)
@@ -100,6 +109,30 @@ def ris_records(root, filename, encodings):
                 fields[previous][-1] = (fields[previous][-1] + " " + line.strip()).strip()
 
 
+def final_links(rid, records):
+    links = {}
+    if rid not in FINAL:
+        return links
+    for report in FINAL[rid]["reports"]:
+        status, keys = report["status"], report["records"]
+        context = f"{rid}: report {report['report_id']}"
+        if status not in LINKING | NON_LINKING:
+            raise ValueError(f"{context}: unknown status {status}")
+        for key in keys:
+            if key not in records:
+                raise ValueError(f"{context}: unknown record {key}")
+        if (status in LINKING) != bool(keys):
+            raise ValueError(f"{context}: invalid records for status {status}")
+        for key in keys:
+            links.setdefault(key, {})[report["report_id"]] = status
+    return links
+
+
+def curated_source(review, curated):
+    return dict(review_pdf=review["review_pdf"]["file"],
+                review_pdf_sha256=review["review_pdf"]["sha256"], curated=curated)
+
+
 def parse_review(root, review, raters, report=None, encodings=None):
     rid = review["review_id"]
     encodings = {} if encodings is None else encodings
@@ -147,6 +180,7 @@ def parse_review(root, review, raters, report=None, encodings=None):
                                      also_uncertain=(inc or exc) and "uncertain" in rs),
                                 dict(columns=sorted(entry["columns"])),
                                 f"{review['folder']}/{review['report']}"))
+    links = final_links(rid, records)
     labels, conflicts, other, overlap = [], [], Counter(), 0
     for key, rs in roles.items():
         inc, exc = "include" in rs, "exclude" in rs
@@ -157,7 +191,14 @@ def parse_review(root, review, raters, report=None, encodings=None):
             other.update(files[key])
         elif "other" in rs:
             overlap += 1
-        labels.append(c.label(rid, key, ta, raw=dict(ris_files=sorted(files[key]), item_flag=flags.get(key))))
+        reports = links.get(key, {})
+        statuses = set(reports.values())
+        basis = ("both" if len(statuses) == 2 else "human" if "human_link" in statuses
+                 else "exact_unreviewed" if statuses else "not_linked" if rid in FINAL else None)
+        final = int(bool(reports)) if rid in FINAL else None
+        labels.append(c.label(rid, key, ta, final=final,
+                              raw=dict(ris_files=sorted(files[key]), item_flag=flags.get(key),
+                                       final_basis=basis, final_reports=sorted(reports))))
     counts = Counter(v["record_id"] for v in votes)
     decided = {}
     for vote in votes:
@@ -187,10 +228,41 @@ def parse_review(root, review, raters, report=None, encodings=None):
                  n_label_ta_pos=c.positive_count(labels, "label_ta"),
                  n_label_ta_null=sum(row["label_ta"] is None for row in labels), encodings=encodings)
     metadata = {key: review[key] for key in ("review_id", "title", "group", "author_status", "author_status_reason")}
-    return dict(metadata, criteria=None), list(records.values()), votes, labels, audit
+    metadata.update(criteria=None, criteria_source=None, final_inclusion_source=None, n_included_reports=None)
+    audit.update(final_inclusion=None, criteria=None)
+    if rid in FINAL:
+        reports = FINAL[rid]["reports"]
+        positive = [row for row in labels if row["label_final"] == 1]
+        by_ta = dict.fromkeys(("1", "0", "null"), 0)
+        by_ta.update(Counter("null" if row["label_ta"] is None else str(row["label_ta"]) for row in positive))
+        n_linked = sum(report["status"] in LINKING for report in reports)
+        audit["final_inclusion"] = dict(
+            n_reports=len(reports), reports_by_status=dict(Counter(r["status"] for r in reports)),
+            n_reports_linked=n_linked, n_reports_without_record=len(reports) - n_linked,
+            n_records_final_pos=len(positive),
+            records_by_basis=dict(Counter(row["raw"]["final_basis"] for row in positive)),
+            final_pos_by_label_ta=by_ta,
+            records_linked_by_several_reports=sum(len(rs) > 1 for rs in links.values()),
+            reports_linking_several_records=sum(r["status"] in LINKING and len(set(r["records"])) > 1
+                                               for r in reports))
+        metadata.update(final_inclusion_source=curated_source(FINAL[rid], FINAL_DATA["curated"]),
+                        n_included_reports=len(reports))
+    if rid in CRITERIA:
+        fields = CRITERIA[rid]["fields"]
+        metadata.update(criteria=[{key: field[key] for key in ("field", "heading", "text")} for field in fields],
+                        criteria_source=dict(curated_source(CRITERIA[rid], CRITERIA_DATA["curated"]),
+                                             confirmed_by_human=True))
+        audit["criteria"] = dict(n_fields=len(fields), fields=[field["field"] for field in fields],
+                                 n_chars=sum(len(field["text"]) for field in fields))
+    return metadata, list(records.values()), votes, labels, audit
 
 
 def parse(root):
+    configured = {review["review_id"] for review in REVIEWS}
+    for name, data in (("final inclusion", FINAL), ("criteria", CRITERIA)):
+        for rid in data:
+            if rid not in configured:
+                raise ValueError(f"{rid}: unconfigured review in {name}")
     reports, names = [], set()
     for review in REVIEWS:
         encodings = {}

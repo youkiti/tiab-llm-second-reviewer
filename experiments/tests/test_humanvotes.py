@@ -571,6 +571,8 @@ def test_vembye_pairs_anonymity_and_review_metadata(tmp_path, monkeypatch):
     module, first = vembye_fixture(tmp_path, rows)
     _, second = vembye_fixture(tmp_path, [("a", "(I) Included", [bob, "", "", ""])], rid="second")
     monkeypatch.setattr(module, "REVIEWS", [first, second])
+    monkeypatch.setattr(module, "FINAL", {})
+    monkeypatch.setattr(module, "CRITERIA", {})
     reviews, records, votes, labels, audit = module.parse(tmp_path)
     a = audit["example"]
     assert a["records_with_two_decisions"] == 3 and a["records_with_two_or_more_decisions"] == 4
@@ -623,3 +625,110 @@ def test_vembye_decided_pair_limit_and_ties(tmp_path):
     _, _, _, _, audit = module.parse_review(tmp_path, config, c.rater_ids(names))
     assert list(audit["decided_pairs"].items()) == [("r001+r022", 2)] + [(f"r001+r{i:03d}", 1) for i in range(2, 21)]
     assert audit["records_with_two_decisions"] == 22 and audit["disagreements_among_two"] == 0
+
+
+
+def vembye_curated(reports):
+    return dict(review_id="example", review_pdf=dict(file="review.pdf", sha256="abc"), reports=reports)
+
+
+def test_vembye_curated_labels_criteria_and_audit(tmp_path, monkeypatch):
+    module, first = vembye_fixture(tmp_path, [], {"in.ris": ["a", "d"], "out.ris": ["b"], "other.ris": ["c"]})
+    _, second = vembye_fixture(tmp_path, [], {"in.ris": ["a"]}, rid="second")
+    reports = [dict(report_id="z", status="human_link", records=["a", "c"]),
+               dict(report_id="a", status="exact_unreviewed", records=["b", "c"])]
+    reports += [dict(report_id=status, status=status, records=[]) for status in
+                ("human_none", "no_candidate", "human_hold", "undecided_candidates")]
+    fields = [dict(field="types_of_studies", heading="Studies", text="First\nsecond", segments=[]),
+              dict(field="objectives", heading=None, text="Objective", human_note="not exported")]
+    monkeypatch.setattr(module, "REVIEWS", [first, second])
+    monkeypatch.setattr(module, "FINAL", {"example": vembye_curated(reports)})
+    monkeypatch.setattr(module, "CRITERIA", {"example": dict(vembye_curated([]), fields=fields)})
+    monkeypatch.setattr(module, "FINAL_DATA", {"curated": "final-date"})
+    monkeypatch.setattr(module, "CRITERIA_DATA", {"curated": "criteria-date"})
+    reviews, records, votes, labels, audit = module.parse(tmp_path)
+    by_id = {row["record_id"]: row for row in labels if row["review_id"] == "example"}
+    for key, ta, final, basis, report_ids in (("a", 1, 1, "human", ["z"]),
+                                           ("b", 0, 1, "exact_unreviewed", ["a"]),
+                                           ("c", None, 1, "both", ["a", "z"]),
+                                           ("d", 1, 0, "not_linked", [])):
+        row = by_id[key]
+        assert (row["label_ta"], row["label_final"], row["label_reference"]) == (ta, final, None)
+        assert row["raw"]["final_basis"] == basis and row["raw"]["final_reports"] == report_ids
+    assert labels[-1]["label_final"] is None and labels[-1]["raw"]["final_basis"] is None
+    assert labels[-1]["raw"]["final_reports"] == []
+    assert audit["example"]["final_inclusion"] == dict(
+        n_reports=6, reports_by_status={r["status"]: 1 for r in reports},
+        n_reports_linked=2, n_reports_without_record=4, n_records_final_pos=3,
+        records_by_basis=dict(human=1, exact_unreviewed=1, both=1),
+        final_pos_by_label_ta={"1": 1, "0": 1, "null": 1},
+        records_linked_by_several_reports=1, reports_linking_several_records=2)
+    assert audit["example"]["criteria"] == dict(n_fields=2, fields=[f["field"] for f in fields], n_chars=21)
+    assert audit["second"]["final_inclusion"] is audit["second"]["criteria"] is None
+    c.write_benchmark(tmp_path / "out", {}, reviews, records, votes, labels, audit, [])
+    saved, other = list(json_lines(tmp_path / "out/reviews.jsonl"))
+    assert saved["criteria"] == [{k: f[k] for k in ("field", "heading", "text")} for f in fields]
+    assert saved["criteria_source"] == dict(review_pdf="review.pdf", review_pdf_sha256="abc",
+                                            curated="criteria-date", confirmed_by_human=True)
+    assert saved["final_inclusion_source"] == dict(review_pdf="review.pdf", review_pdf_sha256="abc", curated="final-date")
+    assert saved["n_included_reports"] == 6 and saved["n_label_final_pos"] == 3
+    assert all(other[k] is None for k in ("criteria", "criteria_source", "final_inclusion_source", "n_included_reports"))
+
+
+@pytest.mark.parametrize("status,records,message", [
+    ("human_link", ["missing"], "example: report R: unknown record missing"),
+    ("human_link", [], "invalid records"), ("exact_unreviewed", [], "invalid records"),
+    ("human_none", ["a"], "invalid records"), ("no_candidate", ["a"], "invalid records"),
+    ("human_hold", ["a"], "invalid records"), ("undecided_candidates", ["a"], "invalid records"),
+    ("unknown", [], "unknown status unknown")])
+def test_vembye_final_invalid_report(tmp_path, monkeypatch, status, records, message):
+    module, config = vembye_fixture(tmp_path, [], {"in.ris": ["a"]})
+    monkeypatch.setattr(module, "FINAL", {"example": vembye_curated([
+        dict(report_id="R", status=status, records=records)])})
+    with pytest.raises(ValueError, match=message):
+        module.parse_review(tmp_path, config, {})
+
+
+@pytest.mark.parametrize("data_name", ["FINAL", "CRITERIA"])
+def test_vembye_unconfigured_curated_review(tmp_path, monkeypatch, data_name):
+    module, config = vembye_fixture(tmp_path, [])
+    monkeypatch.setattr(module, "REVIEWS", [config])
+    monkeypatch.setattr(module, "FINAL", {})
+    monkeypatch.setattr(module, "CRITERIA", {})
+    monkeypatch.setattr(module, data_name, {"typo": {}})
+    with pytest.raises(ValueError, match="typo: unconfigured review"):
+        module.parse(tmp_path)
+
+
+@pytest.mark.parametrize("data_name", ["FINAL", "CRITERIA"])
+def test_vembye_independent_curations(tmp_path, monkeypatch, data_name):
+    module, config = vembye_fixture(tmp_path, [], {"in.ris": ["a"]})
+    monkeypatch.setattr(module, "REVIEWS", [config])
+    monkeypatch.setattr(module, "FINAL", {})
+    monkeypatch.setattr(module, "CRITERIA", {})
+    monkeypatch.setattr(module, data_name, {"example": dict(vembye_curated([]), fields=[])})
+    reviews, _, _, labels, audit = module.parse(tmp_path)
+    assert (labels[0]["label_final"], reviews[0]["criteria"]) == ((0, None) if data_name == "FINAL" else (None, []))
+    assert (audit["example"]["final_inclusion"] is not None) == (data_name == "FINAL")
+    assert (audit["example"]["criteria"] is not None) == (data_name == "CRITERIA")
+
+
+def test_vembye_shipped_curated_data():
+    from pathlib import Path
+    from tiab_exp.humanvotes import vembye
+    root = Path(vembye.__file__).parent
+    configured = {r["review_id"] for r in json.loads((root / "vembye_reviews.json").read_text(encoding="utf-8"))["reviews"]}
+    linking = {"human_link", "exact_unreviewed"}
+    non_linking = {"human_none", "no_candidate", "human_hold", "undecided_candidates"}
+    allowed_fields = {"objectives", "types_of_studies", "types_of_participants", "types_of_interventions",
+                      "types_of_comparisons", "types_of_outcomes", "settings_and_other", "exclusion_criteria", "eligibility_other"}
+    for filename in ("vembye_final_inclusion.json", "vembye_criteria.json"):
+        data = json.loads((root / filename).read_text(encoding="utf-8"))
+        assert len(data["reviews"]) == 10
+        for review in data["reviews"]:
+            assert review["review_id"] in configured
+            for report in review.get("reports", []):
+                assert report["status"] in linking | non_linking
+                assert bool(report["records"]) == (report["status"] in linking)
+            for field in review.get("fields", []):
+                assert field["field"] in allowed_fields and field["text"].strip()
