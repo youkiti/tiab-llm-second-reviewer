@@ -332,20 +332,19 @@ def test_no_corrections_preserves_output_bytes(fixture, tmp_path):
         "paired.csv": "a45ecf9f6f659a1967b3433c6819d708fcf649fb7d09232267a37dc52dd64b21",
         "rules.csv": "928ed35863369115fcf9c247509caff8af7b49fcfd0759fbae148fb789f31d82",
         "status.csv": "c9192191b0bd4a77861e581b27b1ecbfcc2f6edc174cd05f82e105d52e7e40cb",
-        "summary.json": "569d28349f22e359779a1c96c5dc299dc339f56d049df682718655014fa7d5dc",
         "ta_recall.csv": "ba2d0ea44a805178493b2be3c4ccad1029e3d1b62d1c26a507336da481735f66"}
     out, explicit = tmp_path / "out", tmp_path / "explicit"
     summary = run(fixture, out)
     run(fixture, explicit, corrections=None)
-    assert "overlay" not in summary
-    assert {p.name for p in out.iterdir()} == {p.name for p in explicit.iterdir()} == set(expected)
+    # summary.json holds paths and hashes of gzip inputs, which differ by platform: check its keys.
+    assert set(summary) == {"bench", "benchmark_files", "verified_files", "benchmark_created", "scores",
+                            "threshold", "bootstrap", "master_seed", "reviews", "counts", "outputs"}
+    assert summary["outputs"] == expected
+    assert {p.name for p in out.iterdir()} == {p.name for p in explicit.iterdir()} == set(expected) | {"summary.json"}
+    assert (out / "summary.json").read_bytes() == (explicit / "summary.json").read_bytes()
     for name, digest in expected.items():
         body = (out / name).read_bytes()
         assert body == (explicit / name).read_bytes()
-        if name == "summary.json":
-            # Original output snapshot, normalizing only temporary paths and platform newlines.
-            body = body.replace(json.dumps(str(tmp_path))[1:-1].encode(), b"<TMP>")
-            body = body.replace(b"\\\\", b"/").replace(b"\r\n", b"\n")
         assert hashlib.sha256(body).hexdigest() == digest
 
 
