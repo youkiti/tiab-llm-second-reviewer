@@ -1,0 +1,122 @@
+[
+ {
+  "review_id": "campbell_adult_child_ratio",
+  "file": "Campbell Systematic Reviews - 2022 - Dalgaard - Adult child ratio and group size in early childhood education or care to.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:Adult child ratio/Campbell Systematic Reviews - 2022 - Dalgaard - Adult child ratio and group size in early childhood education or care to.pdf",
+  "sha256": "b2ba971a4a1686c1759136496db44de77f82e40844aef3babb6393e60538fe3f",
+  "bytes": 5440144,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_asylum",
+  "file": "Campbell Systematic Reviews - 2015 - Filges - The Impact of Detention on the Health of Asylum Seekers A Systematic Review.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:Asylum/Campbell Systematic Reviews - 2015 - Filges - The Impact of Detention on the Health of Asylum Seekers A Systematic Review.pdf",
+  "sha256": "40446522976ef4340ce572a7481a93065f7bcd20d92452e13da2330af9eec61e",
+  "bytes": 1022839,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_class_size_special_edu",
+  "file": "CL2-19-e1345.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:Class size special edu/CL2-19-e1345.pdf",
+  "sha256": "169eed048491a1cc181cf6f645ed202fc7df7a672309438099e294ae15a6e4ae",
+  "bytes": 3518888,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_foster_adoptive",
+  "file": "CL2-18-e1209.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:Foster adoptive/CL2-18-e1209.pdf",
+  "sha256": "18b7c8caf00032550f2225a843b6c0ba17045afd6edbe56ef77dbefcb855b0c1",
+  "bytes": 9620159,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_outreach",
+  "file": "Campbell Systematic Reviews - 2022 - Filges - Outreach programs to improve life circumstances and prevent further adverse.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:Outreach/Campbell Systematic Reviews - 2022 - Filges - Outreach programs to improve life circumstances and prevent further adverse.pdf",
+  "sha256": "b145b1e7769cc1968b9f85970ec1f9c4c426f90664fbd9c9200fcda66b40d7a9",
+  "bytes": 3253328,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_service_learning",
+  "file": "Campbell Systematic Reviews - 2022 - Filges - Service learning for improving academic success in students in grade K to 12 .pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:Service learning/Campbell Systematic Reviews - 2022 - Filges - Service learning for improving academic success in students in grade K to 12 .pdf",
+  "sha256": "6b8d7ef019eec3cea24a5740798a887c751f4ba1512a529605bb3adaa7df5a54",
+  "bytes": 5164709,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_voluntary",
+  "file": "Campbell Systematic Reviews - 2020 - Filges - Voluntary work for the physical and mental health of older volunteers A.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:Voluntary/Campbell Systematic Reviews - 2020 - Filges - Voluntary work for the physical and mental health of older volunteers A.pdf",
+  "sha256": "b91d94332686d9fc427e46598da5a40780bae0c7f1ac4a2aa3c9e15278c521c4",
+  "bytes": 3936169,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_class_size",
+  "file": "Campbell Systematic Reviews - 2018 - Filges - Small class sizes for improving student achievement in primary and secondary.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:class size/Campbell Systematic Reviews - 2018 - Filges - Small class sizes for improving student achievement in primary and secondary.pdf",
+  "sha256": "83121d63d668c81076a20dcf2f74cbad4fae049bd7f6fe2f6153a4e59165b51f",
+  "bytes": 1420161,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_deployment",
+  "file": "Campbell Systematic Reviews - 2018 - B g - Deployment of personnel to military operations impact on mental health and.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:deployment/Campbell Systematic Reviews - 2018 - B g - Deployment of personnel to military operations impact on mental health and.pdf",
+  "sha256": "1a1ca5ccedf4528cc7e3e9edbb6ecee7431a1deb76d56935ae7f702a35b22ca5",
+  "bytes": 1607988,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_development_training",
+  "file": "Campbell Systematic Reviews - 2019 - Filges - Effectiveness of continuing professional development training of welfare.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:development training/Campbell Systematic Reviews - 2019 - Filges - Effectiveness of continuing professional development training of welfare.pdf",
+  "sha256": "171266642006cc581f448cff030ccc9c193fcf7095ce45116478d49dcf05e3cb",
+  "bytes": 4633436,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_inclusion",
+  "file": "Campbell Systematic Reviews - 2022 - Dalgaard - The effects of inclusion on academic achievement socioemotional.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:inclusion/Campbell Systematic Reviews - 2022 - Dalgaard - The effects of inclusion on academic achievement socioemotional.pdf",
+  "sha256": "70ebea071bb72129fd08c72c4d1c8b2215af449a9dfdc76e195f782f7ef100d9",
+  "bytes": 5908020,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_school_reviews",
+  "file": "Campbell Systematic Reviews - 2020 - Dietrichson - Targeted school‐based interventions for improving reading and.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:school reviews/Campbell Systematic Reviews - 2020 - Dietrichson - Targeted school‐based interventions for improving reading and.pdf",
+  "sha256": "b0c2a69068aa9f1fc45434bc38a73f2bf3780773be90fab25bd1c338700c3bb0",
+  "bytes": 5683729,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_school_reviews",
+  "file": "Campbell Systematic Reviews - 2021 - Dietrichson - Targeted school‐based interventions for improving reading and-1.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:school reviews/Campbell Systematic Reviews - 2021 - Dietrichson - Targeted school‐based interventions for improving reading and-1.pdf",
+  "sha256": "1b7913ea37104feb1071aa6aaf3dfbecbfc1d2dc40e2b7a1a8cbda3fafd2f167",
+  "bytes": 8357845,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "campbell_school_reviews",
+  "file": "dietrichson-et-al-2017-academic-interventions-for-elementary-and-middle-school-students-with-low-socioeconomic-status-a-1.pdf",
+  "source": "MikkelVembye/screen_benchmarks@321aad01b6c2ebe3fcdeb7e069a008c39060869f:school reviews/dietrichson-et-al-2017-academic-interventions-for-elementary-and-middle-school-students-with-low-socioeconomic-status-a-1.pdf",
+  "sha256": "ab851d382fcfce216b063e3fc4d4e677f8b503495d0be78ab18577dc7471cd09",
+  "bytes": 1026558,
+  "verified": "git blob sha"
+ },
+ {
+  "review_id": "niph_who_qes_chronic_pain",
+  "file": "Ames_2024_BMC_Geriatrics_s12877-023-04608-4.pdf",
+  "source": "BMC Geriatrics, doi:10.1186/s12877-023-04608-4",
+  "sha256": "cb9e5be9c785c123514710d4e1810d3b3726fefe4def9b6f1e92155c14ad7c0b",
+  "bytes": 1343565,
+  "verified": "PDF header only"
+ }
+]

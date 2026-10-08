@@ -48,12 +48,17 @@ cd experiments
 PYTHONUTF8=1 python -m pytest tests -q -p no:cacheprovider
 PYTHONUTF8=1 python -m tiab_exp.adapters.searchbench --bench-root /data/Cochrane-bench --review-list ../docs/searchbench_reviews.csv --chan-dir /data/Cochrane-bench/data/chen/processed --out ../simulation/results/datasets/searchbench
 PYTHONUTF8=1 python -m tiab_exp.adapters.chan_manual --input /data/manual_search.jsonl --out ../simulation/results/datasets/chan_manual
+PYTHONUTF8=1 python -m tiab_exp.adapters.humanvotes --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/datasets/humanvotes-vembye10
 PYTHONUTF8=1 python -m tiab_exp.subset --dataset ../simulation/results/datasets/searchbench --name comparison30 --k 30
 PYTHONUTF8=1 python -m tiab_exp.probe --dataset ../simulation/results/datasets/searchbench --model qwen3.8-27b --criteria long --subset comparison30 --n 40 --out ../simulation/results/probes/trial1 --env-file /secrets/api-keys.txt --max-cost 1
 PYTHONUTF8=1 python -m tiab_exp.run --dataset ../simulation/results/datasets/searchbench --model jev-1.13.0 --criteria short,long --subset comparison30 --out ../simulation/results/experiments --env-file /secrets/api-keys.txt --max-cost 20 --max-error-retries 4
 PYTHONUTF8=1 python -m tiab_exp.export --run ../simulation/results/experiments/searchbench/jev-1.13.0/direct/long --dataset ../simulation/results/datasets/searchbench --out ../simulation/results/scores/searchbench_jev_long.jsonl.gz
 PYTHONUTF8=1 python -m tiab_exp.carry --from-run ../simulation/results/experiments/searchbench/jev-1.13.0/direct/long --from-dataset ../simulation/results/datasets/searchbench --to-dataset ../simulation/results/datasets/searchbench_corrected --out ../simulation/results/experiments --model jev-1.13.0
 PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long.jsonl.gz --label-a short --label-b long --out /data/contrast
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.fetch --source all --out ../simulation/results/humanvotes/raw
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.build --source all --raw ../simulation/results/humanvotes/raw --out ../simulation/results/humanvotes/bench
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.accuracy --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy --markdown
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.audit_overlay --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy_audit --markdown  # 監査の結果を重ねた、計画の後に足した表（ベンチは書き換えない）
 ```
 
 このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。
@@ -93,6 +98,7 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 - **docs/abstract_undecidable_sop.md** — 「抄録のみでは判断できない組み入れが起こっているレビュー」の判定手順（D-31。PROTOCOL.md 6.2・15.7の9が参照）。外部検証では、該当したレビューを除いた集合での解析を副次解析とする。主要解析は全レビューのまま。手順書のうち、開発データの選択からの除外（v1.17までの10.4）に関する部分は、v2.0では用いない（手順書の本文は v1.14 のまま）。
 - **docs/experiment_plan_external61.md** — 外部検証の実行計画（D-35。v2.0）。対象（検索式ベースの61レビュー。一覧は `docs/external61_reviews.csv`）、4戦略の固定内容、判定（8行）、実行の手順、モデル実行時の規則、結果の使い方。この計画書とプロトコル v2.0 をマージしたコミットが「結果を見る前の版」で、対象・設定・判定・結果の使い方（2〜8節と13節）は実施後に書き換えない。
 - **docs/experiment_plan_vega.md** — オープンウェイトの判定モデル Decision 2.0 Vega 27B（inference.sh 経由）と Jev の対比の計画（2026-10-08。登録前の探索）。開発データの固定済み 30 レビュー（`random30`）の全レコードで、Qwen・DeepSeek のときと同じ集計をする。合否の目安は置かない。外部検証の 61 レビューとプロトコル v2.0 の 4 戦略には触れない。対象・要求・集計・結果の読み方（2〜6 節）は、本番の実行を始めた後は書き換えない。
+- **docs/experiment_plan_humanvotes.md** — 実際のヒトの票（Vembye 2025 の公開データのうち、適格基準と最終組み入れを付けた 10 レビュー）と AI の判定を組み合わせる追加検証の計画（2026-10-08。Issue #48。登録前の探索）。Jev と Qwen を全 90,593 レコードに流し、ヒト 2 人の和集合とヒト 1 人＋AI を最終組み入れで比べる。合否の目安は置かない。外部検証の 61 レビューとプロトコル v2.0 の 4 戦略には触れない。対象・要求・集計・結果の読み方（2・3・5・6 節）は、本番の実行を始めた後は書き換えない。
 - **docs/experiment_plan_read_depth.md** — 検索式ベースの実験の続きとして計画した追加実験（必要読了量のレビュー単位校正、陰性にした文献の救済、停止検定の改良）。評価の基準と結果の使い方（7・9節）は結果を見る前に固定したもので、実施後に書き換えない。登録前の探索としての位置づけは D-33（v1.16）、非劣性の許容差は D-34（v1.17）。
 - **docs/experiment_plan_searchbench.md** — 検索式ベースのデータ（`Cochrane-bench`、191レビュー。一覧は `docs/searchbench_reviews.csv`）による登録前の実験の計画（D-30）。結果の使い方（7節）は結果を見る前に固定したもので、実施後に書き換えない。Chanに無い62レビューは外部検証に回りうるので、探索に使わない（計画書の当時の記載。v2.0＝D-35で、このうちChanに含まれていた1件を除いた61レビューを外部検証の対象にした。61レビューは引き続き探索に使わない）。
 

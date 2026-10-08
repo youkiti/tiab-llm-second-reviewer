@@ -8,11 +8,14 @@ Python 3.11、numpy、requests、pytest を使用する。以下はリポジト�
 PYTHONUTF8=1 python -m pytest tests -q -p no:cacheprovider
 PYTHONUTF8=1 python -m tiab_exp.adapters.searchbench --bench-root /data/Cochrane-bench --review-list ../docs/searchbench_reviews.csv --chan-dir /data/Cochrane-bench/data/chen/processed --out ../simulation/results/datasets/searchbench --source-git-revision ba67423
 PYTHONUTF8=1 python -m tiab_exp.adapters.chan_manual --input /data/manual_search.jsonl --out ../simulation/results/datasets/chan_manual
+PYTHONUTF8=1 python -m tiab_exp.adapters.humanvotes --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/datasets/humanvotes-vembye10
 PYTHONUTF8=1 python -m tiab_exp.subset --dataset ../simulation/results/datasets/searchbench --name comparison30 --k 30
 PYTHONUTF8=1 python -m tiab_exp.probe --dataset ../simulation/results/datasets/searchbench --model qwen3.8-27b --criteria long --subset comparison30 --n 40 --out ../simulation/results/probes/trial1 --env-file /secrets/api-keys.txt --max-cost 1
 PYTHONUTF8=1 python -m tiab_exp.run --dataset ../simulation/results/datasets/searchbench --model jev-1.13.0 --criteria short,long --subset comparison30 --out ../simulation/results/experiments --env-file /secrets/api-keys.txt --max-cost 20 --max-error-retries 4
 PYTHONUTF8=1 python -m tiab_exp.export --run ../simulation/results/experiments/searchbench/jev-1.13.0/direct/long --dataset ../simulation/results/datasets/searchbench --out ../simulation/results/scores/searchbench_jev_long.jsonl.gz
 ```
+
+humanvotes アダプターは空でない採用基準のリストを持つレビューだけを変換する。`label_ta` の null は null のまま保存する。`label` は `label_final` であり、1 は最終組み入れ報告に対応する検索レコード、0 は対応しない検索レコードを意味し、全文評価で除外されたことを意味しない。`label_ta_nullable` を有効にして保存し、`label=1` でも `label_ta=1` とは限らない。判定者別の票はコピーしない。
 
 ## データと固定サブセット
 
@@ -170,3 +173,67 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 未定義の数値は CSV・Markdown とも **空欄**。`r = 0` の感度と `y95`、`n = 0` の positive 割合、どちらかのクラスがない AUC、分母が 0 の κ、評価可能レビューがない π95 とその下限・感度平均・区間、A の割合が 0 の B/A 比などを 0・1・`nan` で補わない。差も片側が未定義なら空欄。空集合の件数合計は定義された 0 として表示する。
 
 `manifest.json` は `inputs.a/b`（および groups 指定時の `inputs.groups`）に `path`・`sha256`、`label_a/b`、`threshold`、`master_seed`、比較レビュー数 `n_reviews`、片側だけのレビュー一覧 `reviews_only_a/b`、入力全体の値なし文献数 `no_output_a/b`、比較レビュー内の値なし文献数 `compared_no_output_a/b`、この checkout の `git_revision`、`versions`（`numpy`・`scipy`・`Python`）を記録する。
+
+
+## 判定者別の票を持つ公開データ（humanvotes）
+
+判定者別の票を持つ4ソースを独立したベンチマークに変換する。モデル実行や調整は行わない。`experiments/` で次を実行する。`--source` は `all`、`mortensen2017`、`vallamchetla2025`、`haq2026`、`vembye2025` のいずれか。保存先は引数で指定する。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.fetch --source all --out ../simulation/results/humanvotes/raw
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.build --source all --raw ../simulation/results/humanvotes/raw --out ../simulation/results/humanvotes/bench
+```
+
+`sources.json` は引用、DOI、公開元、固定リビジョン、ライセンス、分野、判定者の種類、判定段階、注意点と各ファイルの URL・SHA-256・バイト数を持つ。fetch は HTTPS の許可ホストへの GET を使い、リダイレクトを許容する。既存ファイルのハッシュが一致すれば再取得しない。取得中は `.part` に保存し、ハッシュとサイズの一致後だけ確定する。失敗は最大4回まで再試行し、未取得分は再実行で取得できる。build は読み込む全ファイルの存在とハッシュを先に検証し、不整合があるソースは出力せず、残りを試して終了コード1を返す。派生出力は上書きでき、raw は変更しない。
+
+出力はソース ID ごとのディレクトリに置く。
+
+- `reviews.jsonl`: `review_id`、`title`、`criteria`（Vembye の 10 レビュー以外は null）、`n_records`、`n_records_with_votes`、`n_raters`、`n_label_ta_pos`、`n_label_final_pos`、`n_label_reference_pos`。ラベル全体が不明なら陽性数も null。
+- `records.jsonl.gz`: `review_id`、`record_id`、`title`、`abstract`、`doi`、`pmid`、`source_row`（元 CSV の0始まりの行番号）。存在しないフィールド・空セルは null。ID はレビュー内で一意とする。
+- `votes.jsonl.gz`: 文献・判定者・段階ごとの長形式。`review_id`、`record_id`、`rater_id`、`stage`（`title` / `title_abstract`）、`decision`、`undetermined_reason`、`condition`（`unassisted` / `ai_summary` / `crowd_questions`）、真偽値の `flags`、元の回答セルを持つ `raw`、`source_file`。判定者 ID はソース内の元識別子のソート順に `r001` から割り当て、元の個人識別子は出力しない。
+- `labels.jsonl.gz`: 各文献1行。`review_id`、`record_id`、`label_ta`、`label_final`、`label_reference`（各 0 / 1 / null）、ラベルに使用したセルの `raw`。
+- `benchmark.json`: `format`、ファイル一覧を除く `source`、実際に読んだ `raw_files` のパスとハッシュ、作成時刻 `created`、行数 `counts`、4データファイルのハッシュ `files`、ソース別の `audit`。
+
+`decision` は `include`、`exclude`、null。null の理由は `no_answer`（未回答）、`unparsed`（解釈不能）、Mortensen の `incomplete`（陽性回答はあるが未回答・解釈不能が残る）。欠損・読み取り不能を陰性にしない。CSV は UTF-8 BOM 対応で読み、デコードできない場合だけ cp1252 を使い、監査に記録する。レビュー順、元の文献順、判定者順と gzip の時刻を固定し、同一入力の4データファイルはバイト単位で再現する。
+
+Mortensen は医療4レビューの PubMed 部分集合で、検索結果全体ではない。票は元のレビュー著者ではなくクラウド作業者の適格性質問への回答である。著者が記録した include/exclude ではなく、ここで作業者別に導出する。Yes/CantTell は陽性、No は陰性。Appendicitis の Question2 と ProtonBeam の Question4 は整数10以上または NoInfo を陽性、1〜9を陰性とし、0・負数・未知の文字列は解釈不能とする。いずれかが陰性なら除外、全問陽性なら組み入れ、それ以外は理由付き null。honeypot と著者の除外作業者は削除せずフラグに残す。同じ作業者・文献の重複は先頭だけを採用する。ラベルは通常の結果の Relevant が TA、Lvl2 の Relevant が最終段階で、回答のない文献は両方 null。同一文献内で Relevant が一定でない場合はそのファイル由来のラベルだけを null とし、異なる生値をソートして `|` で結んだ値を raw に残し、ファイル別の件数と最大20例を `conflicting_relevant` に記録するが、両ファイルの文献集合が異なる場合はエラー。レコードにない回答は件数・例を監査し、票には含めない。監査は回答・重複・孤立回答・作業者・honeypot・判定・解釈不能セル・ラベル・final_without_ta を集計する。票数分布は票のある文献について honeypot を除いて数える（残り0票も含む）。リポジトリにライセンスの記載はない。
+
+Vallamchetla は医療の1レビュー。A1/B1 は LLM 生成 PICOS 要約を見ており、タイトル・抄録だけなのは A2/B2。B1/B2 は経験が多い群としてフラグを付ける。PICOS 要約本文は出力しない。専門家の参照判定が全文後の組み入れかは未確認のため、Gold_std dataset は reference のみに格納し、TA・final は全件 null。監査に判定者別集計、参照陽性数、参照判定の欠損・解釈不能、空抄録・空 DOI・重複タイトル数を記録する。ライセンスは非商用の CC BY-NC 4.0。
+
+Haq は医療以外のクラウドリスク管理のレビュー。著者2人の票はタイトル段階だけで、抄録段階は verdict のみ。抄録本文は存在せず null。元 README は不一致タイトルを個別に再検討したと記載しているため、保存された票が初回判定とは限らない。TA ラベルは全文評価へ進んだこと、final は最終組み入れを表す。タイトル除外・タイトル Relevant で抄録なし・タイトル Relevant かつ抄録ありで抄録除外は、それぞれ後続段階のセルがすべて空の場合のみ両方0とする。タイトル Relevant かつ抄録ありで抄録 Relevant は TA=1 で全文 Included/Excluded を final=1/0、全文判定が空なら final=null とする（全文ありのセルは Yes または空を許容）。未知の文字列やそれ以外の段階の組み合わせは両方 null として例と件数を監査する。監査には7状態の件数、判定者別集計、両者の非 null 票の不一致、title_vote_final 集計、陽性数、空 DOI 数も含める。リポジトリにライセンスの記載はない。
+
+Vembye は Campbell と NIPH の25レビューの RIS と EPPI-Reviewer の full coding report HTML を読み、U1 と ItemId で結合する。判定者別の票は報告書の列の役割から再構成し、include のみなら組み入れ、exclude のみなら除外、両方なら conflicting、uncertain のみなら uncertain として null にする。tag のみの記入は票にしない。RIS の所属ファイルからタイトル・抄録段階の label_ta を導出し、include と exclude の重複や other のみは null、other との重複は include/exclude で決める。label_final と criteria は niph_who_qes_chronic_pain、campbell_adult_child_ratio、campbell_asylum、campbell_class_size、campbell_class_size_special_edu、campbell_foster_adoptive、campbell_inclusion、campbell_outreach、campbell_service_learning、campbell_voluntary の10レビューに付与する。2026-10-08 にレビュー論文の PDF から整理したもので、作成記録は [experiments/tiab_exp/humanvotes/curation/README.md](tiab_exp/humanvotes/curation/README.md) にある。label_final=1 は最終組み入れ報告に対応する検索レコード、0 は対応しない検索レコードを意味し、全文で評価して除外したことを意味しない。これは不明値を null にする原則の意図的な例外である。raw.final_basis は目視で確定した対応だけなら human、未確認の DOI・正規化題名の完全一致だけなら exact_unreviewed、両方なら both、対応なしなら not_linked とし、raw.final_reports に対応する報告 ID を記録する。対応の多くは目視未確認であり、label_ta との一致は要求せず監査に組み合わせを記録する。他のレビューの label_final・criteria は null、final_basis も null、final_reports は空リストのままとし、label_reference は全件 null とする。criteria は field・heading・text を元の順序と本文のまま保存する。reviews.jsonl には criteria_source（PDF 名・SHA-256・整理日・人による確認）、final_inclusion_source（PDF 名・SHA-256・整理日）、n_included_reports（組み入れ報告数）も追加し、対象外なら null にする。報告の状態別件数、対応したレコードの根拠別件数、複数対応、基準の項目と文字数も監査する。I/E/D/S flag はライブラリ内の状態として raw に残すだけで、ラベルや除外条件に使わない。RIS にない報告書行の票は出力せず、報告書にない文献は票なしで残す。重複、矛盾、結合漏れ、未解析セル、判定者数、二人の確定票と不一致などをレビュー別に監査する。判定者名は全レビュー共通で匿名化し、自由記述の注記は出力せず、complete・has_note・also_uncertain のフラグだけを残す。HTML と RIS は UTF-8 BOM 対応で読み、必要時のみ cp1252 にフォールバックして記録する。source_row はレビュー内の RIS レコードの通算0始まり位置である。reviews.jsonl には group、author_status、author_status_reason も保存し、著者が解析に使わなかったレビューも除去しない。独立した二重スクリーニングでないレビューやエビデンス・ギャップマップを含むため、利用時はこれらのフィールドと監査結果を確認する。
+
+
+### ヒトの判定精度の記述集計
+
+作成済みベンチマークから、最終組み入れを参照基準としてレビュー別・判定者別に集計する。モデル出力・調整・閾値は使わない。入力3ファイル（`reviews.jsonl`、`labels.jsonl.gz`、`votes.jsonl.gz`）のハッシュを `benchmark.json` と照合し、不一致なら何も書き込む前に実行を停止する。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.accuracy --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy --markdown
+Rscript tiab_exp/humanvotes/re_summary.R ../simulation/results/humanvotes/accuracy/rules.csv ../simulation/results/humanvotes/accuracy/re_summary.csv campbell_voluntary
+```
+
+対象は `n_label_final_pos` が null でないレビュー。`--reviews a,b,c` でさらに限定でき、未知の ID や対象なしはエラーになる。参照基準 `label_final` が null の文献は感度・特異度の分母から除き、別に数える。決定票は `include` / `exclude` の票で、null の票は決定票に含めず別に数える。欠測を除外判定や 0 にしない。対象レビューの票は `title_abstract` に限り、別段階の票や文献・判定者・段階の重複はエラーとする。
+
+Python の出力は `raters.csv`（レビュー×判定者の票数・欠測・感度と特異度の件数）、`rules.csv`（レビュー×集合×規則の件数）、`coverage.csv`（最終ラベル・対応根拠・TA ラベル・決定票数 k・include 票数 i の組合せ別件数）、`summary.json`（入力の来歴、対象、総件数、CSV のハッシュ）の4ファイル。coverage は全レコードを含み、null は空欄、k・i は 3 以上を `3+` とする。判定者名・元の回答セル・文献本文は出力しない。
+
+`two_votes` は決定票がちょうど2票の文献で、`or` は1票以上の include、`and` は2票とも include。`single` は実際の2人から無作為に1人を残す場合の期待値で、行は文献数ではなく票の件数（各文献2票）である。`any_votes` は1票以上ある文献で、`any` は1票以上、`all` は全決定票が include。`ta_label` は TA ラベルのある文献のみで `label_ta == 1` を選ぶ。`all_records` は TA ラベル欠測も含む全レコードを分母にし、`label_ta == 1` だけを選ぶ限界値であり、精度ではない。最終ラベル欠測は各集合でも別に数える。
+
+`--markdown` は組み入れ文献の票数別内訳、規則別成績、レビュー間の平均・中央値・範囲と pooled 値、判定者別成績を表示し、分母0は `-` とする。R はレビューごとの変量切片を持つ二項正規モデルで要約し、全レビューと指定 ID を除いた集合を出力する。`re_avg` の区間にはレビュー間分散の不確実性が含まれないため、`re` とその区間を読む。`single` の2票は文献内で独立ではないため区間は狭すぎ、約10レビューでは区間が広い。Rscript は成功時にも 0 以外の終了コードを返すことがあるので、成否は出力ファイルで判定する。
+
+最終組み入れはヒトが抄録段階で通した文献から決まるので、ヒト 2 人の OR に有利である。票が初回の独立判定かどうかは分からない。2 票そろうレコードはレビューの一部で、その成績を全レコードに広げない。`label_final` 0 は「組み入れ報告に対応づかなかった」という意味である。
+
+### 監査の結果を重ねた集計（計画の後に足した表）
+
+最終組み入れの対応づけの監査（`tiab_exp/humanvotes/curation/audit_odd62/REPORT.md`）の結果を、ベンチを書き換えずに重ねて集計する。`docs/experiment_plan_humanvotes.md` の表ではなく、結果を見た後に足した集計として、分けて報告する。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.audit_overlay --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy_audit --markdown
+```
+
+訂正の内容は `tiab_exp/humanvotes/vembye_audit_corrections.json` にある。入力のハッシュと、訂正がベンチと合っていること（対応が実在すること）を確かめてから書き出す。合わなければ何も書かずに止まる。出力先をベンチの中にはできない。
+
+版は 4 つ。`plan` は何も変えない版で、`rules_versions.csv` の `plan` の行は上の `rules.csv` と一致する。`set_aside_pass` は、campbell_voluntary の `uncertainTA.ris` だけにあるレコードを抄録段階の通過とし、同じレビューの保留のみの票を include として数える。`links_strict` は、レビューが引用した文献そのものではないレコード（別の記事、同じ研究の別の版）との対応を外し、対応が残らないレコードを `label_final` 0 にする。同じ文献かどうか不明の対応は外さない。`set_aside_pass+links_strict` は両方。
+
+出力は `rules_versions.csv`（版ごとのレコード単位の件数。列は `rules.csv` と同じ）、`report_rules.csv`（版ごとの報告単位の件数）、`report_links.csv`（報告とレコードの対応ごとの、抄録段階の判定と票数）、`summary.json`。報告単位では、対応づいたレコードのどれかが規則を満たせば、その報告を拾えたと数える。同じ文献の重複レコードの片方だけが除外されていても、見落としにならない。重複レコードは判定者の組が違うことがあるので、報告単位に `single` の規則は無い。検索レコードに対応づかなかった報告は、どの版でも対象に入らない。
