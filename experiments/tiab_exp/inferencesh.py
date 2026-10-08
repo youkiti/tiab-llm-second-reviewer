@@ -65,4 +65,4 @@ class Session:
             if status == 11 and isinstance(data.get("error"), str) and "max_length_exceeded" in data["error"]:
                 return Response(200, {"id": task_id, "provider": "inference.sh", "rejected": "max_length_exceeded"})
             if status in (11, 12):
-                return Response(502, {"error": "TaskFailed: " + str(data.get("error") or status)[:200]})
+                return Response(502, {"error": "TaskFailed: " + str(data.get("error") or status)})

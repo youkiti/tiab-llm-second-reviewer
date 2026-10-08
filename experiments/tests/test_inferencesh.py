@@ -146,7 +146,16 @@ def test_over_limit():
 def test_task_failed(status, error):
     response = send(Session([Response(payload={"data": {"status": status, "error": error}})]))
     assert response.status_code == 502
-    assert response.json() == {"error": "TaskFailed: " + str(error or status)[:200]}
+    assert response.json() == {"error": "TaskFailed: " + str(error or status)}
+
+
+def test_task_error_key_redacted_before_truncation():
+    error = "x" * (200 - len("TaskFailed: ") - 5) + KEY
+    session = Session([Response(payload={"data": {"status": 11, "error": error}})])
+    clock = Clock()
+    outcome = retry.execute(lambda: send(session, clock), lambda p: None, retry.Policy(0),
+        method="POST", url=URL, sleep=clock.sleep, rng=np.random.default_rng(1), key=KEY)
+    assert outcome.status == "failed" and KEY[:5] not in outcome.error and "[REDACTED]"[:5] in outcome.error
 
 
 def test_deadline_includes_post():
