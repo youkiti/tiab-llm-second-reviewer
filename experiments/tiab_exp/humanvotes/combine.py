@@ -18,12 +18,13 @@ from statistics import mean, median
 import numpy as np
 
 from ..dataset import json_lines, json_write, sha256
-from . import accuracy
+from . import accuracy, audit_overlay
 
 
 SETS = ("two_votes", "two_votes_ta_pass", "all_records", "all_records_ta_pass")
 TA_FIELDS = "review_id model n_ta_pos tp_ta n_ta_null".split()
 BASIS_FIELDS = "review_id set rule final_basis r_final tp_final".split()
+CHANGE_FIELDS = "version review_id n_records n_final_pos n_ta_pos n_ta_null n_two_votes n_final_pos_two_votes".split()
 PAIRED_FIELDS = ("set rule reviews sensitivity_single_or sensitivity_human_or sensitivity_difference "
                  "selected_share_single_or selected_share_human_or selected_share_ratio "
                  "difference_low difference_high difference_dropped ratio_low ratio_high ratio_dropped").split()
@@ -113,7 +114,7 @@ def read_inputs(bench, scores, threshold):
             for field, reference in (("label", "label_final"), ("label_ta", "label_ta")):
                 if type(row[field]) is not type(label[reference]) or row[field] != label[reference]:
                     raise ValueError(f"{name}: {key}: {field} mismatch")
-    decided, seen = defaultdict(Counter), set()
+    decided, seen, votes = defaultdict(Counter), set(), []
     for vote in json_lines(root / "votes.jsonl.gz"):
         if vote["review_id"] not in targets:
             continue
@@ -128,10 +129,11 @@ def read_inputs(bench, scores, threshold):
             raise ValueError("vote has no label record")
         if vote["decision"] not in (None, "include", "exclude"):
             raise ValueError("invalid vote decision")
+        votes.append(vote)
         if vote["decision"] is not None:
             decided[record]["k"] += 1
             decided[record]["i"] += vote["decision"] == "include"
-    return benchmark, files, provenance, sorted(targets), metadata, labels, decided, models
+    return benchmark, files, provenance, sorted(targets), metadata, labels, decided, models, votes
 
 
 def tabulate(targets, metadata, labels, decided, scores):
@@ -269,14 +271,44 @@ def markdown(rules, models, paired_rows):
     table("Paired comparisons", PAIRED_FIELDS, [[r[f] for f in PAIRED_FIELDS] for r in paired_rows])
 
 
-def analyze(bench, scores, out, show_markdown=False, threshold=0.3, bootstrap=2000, master_seed=20260719):
+def overlay_markdown(rules, models, paired_rows, changes):
+    """Print pooled overlay tables separately from the planned analysis."""
+    print("These overlay tables were added after the plan and are not the planned analysis.")
+    def table(headers, rows):
+        print()
+        for row in [headers, ["---"] * len(headers), *rows]:
+            print("| " + " | ".join("-" if v is None else str(v).replace("|", "\\|").replace("\n", " ") for v in row) + " |")
+    rows = []
+    for version in audit_overlay.VERSIONS:
+        for subset in ("two_votes", "all_records"):
+            for rule in rule_names(subset, models):
+                rr = [r for r in rules if (r["version"], r["set"], r["rule"]) == (version, subset, rule)]
+                for measure, y, m in (("sensitivity", "tp_final", "r_final"), ("selected share", "selected", "n")):
+                    rows.append([version, subset, rule, measure,
+                                 accuracy.ratio(sum(r[y] for r in rr), sum(r[m] for r in rr))])
+    table(["version", "set", "rule", "measure", "pooled"], rows)
+    fields = ["version"] + PAIRED_FIELDS
+    table(fields, [[r[f] for f in fields] for r in paired_rows])
+    table(["version"] + CHANGE_FIELDS[2:],
+          [[version, *[sum(r[f] for r in changes if r["version"] == version) for f in CHANGE_FIELDS[2:]]]
+           for version in audit_overlay.VERSIONS])
+
+
+def analyze(bench, scores, out, show_markdown=False, threshold=0.3, bootstrap=2000, master_seed=20260719,
+            corrections=None):
     if type(threshold) not in (int, float) or not math.isfinite(threshold) or not 0 <= threshold <= 1:
         raise ValueError("threshold must be finite and in [0, 1]")
     if type(bootstrap) is not int or bootstrap < 1:
         raise ValueError("bootstrap must be a positive integer")
     if type(master_seed) is not int or master_seed < 0:
         raise ValueError("master seed must be a nonnegative integer")
-    benchmark, files, provenance, targets, metadata, labels, decided, scores = read_inputs(bench, scores, threshold)
+    benchmark, files, provenance, targets, metadata, labels, decided, scores, votes = read_inputs(bench, scores, threshold)
+    if corrections is not None:
+        correction_data = json.loads(Path(corrections).read_text(encoding="utf-8"))
+        for entry in correction_data.get("links", []) + correction_data.get("set_aside_as_pass", []):
+            if entry["review_id"] not in targets:
+                raise ValueError(f"corrections entry for non-target review: {entry}")
+        audit_overlay.validate_corrections(correction_data, labels, votes)
     rules, ta, basis, statuses, status_fields, counts, models = tabulate(targets, metadata, labels, decided, scores)
     # Accuracy restricts targets by review metadata; compare every eligible review.
     eligible = [r for r in targets if metadata[r]["n_label_final_pos"] is not None]
@@ -288,25 +320,55 @@ def analyze(bench, scores, out, show_markdown=False, threshold=0.3, bootstrap=20
                 assert all(row[f] == other[f] for f in ("n", "r_final", "selected", "tp_final"))
     rng = np.random.default_rng(np.random.SeedSequence(master_seed))
     paired_rows = paired(rules, models, bootstrap, rng)
+    extra_outputs = []
+    if corrections is not None:
+        rules_versions, paired_versions, changes_versions = [], [], []
+        for version in audit_overlay.VERSIONS:
+            ll, vv = audit_overlay.transform(labels, votes, correction_data, version)
+            cc = audit_overlay.vote_counts(vv)
+            rr = tabulate(targets, metadata, ll, cc, scores)[0]
+            pp = paired(rr, models, bootstrap, np.random.default_rng(np.random.SeedSequence(master_seed)))
+            if version == "plan":
+                assert rr == rules, "plan overlay rules differ from planned rules"
+                assert pp == paired_rows, "plan overlay paired rows differ from planned paired rows"
+            rules_versions.extend(dict(version=version, **r) for r in rr)
+            paired_versions.extend(dict(version=version, **r) for r in pp)
+            for review in targets:
+                records = [(key, r) for key, r in ll.items() if key[0] == review]
+                changes_versions.append(dict(version=version, review_id=review, n_records=len(records),
+                    n_final_pos=sum(r["label_final"] == 1 for key, r in records),
+                    n_ta_pos=sum(r["label_ta"] == 1 for key, r in records),
+                    n_ta_null=sum(r["label_ta"] is None for key, r in records),
+                    n_two_votes=sum(cc[key]["k"] == 2 for key, r in records),
+                    n_final_pos_two_votes=sum(r["label_final"] == 1 and cc[key]["k"] == 2 for key, r in records)))
+        extra_outputs = [("rules_versions.csv", ["version"] + accuracy.RULE_FIELDS, rules_versions),
+                         ("paired_versions.csv", ["version"] + PAIRED_FIELDS, paired_versions),
+                         ("changes_versions.csv", CHANGE_FIELDS, changes_versions)]
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    outputs = {}
+    outputs, overlay_outputs = {}, {}
     for name, fields, rows in (("rules.csv", accuracy.RULE_FIELDS, rules), ("ta_recall.csv", TA_FIELDS, ta),
                                ("basis.csv", BASIS_FIELDS, basis), ("status.csv", status_fields, statuses),
-                               ("paired.csv", PAIRED_FIELDS, paired_rows)):
+                               ("paired.csv", PAIRED_FIELDS, paired_rows), *extra_outputs):
         with (out / name).open("w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
-        outputs[name] = sha256(out / name)
+        (overlay_outputs if name.endswith("_versions.csv") else outputs)[name] = sha256(out / name)
     summary = dict(bench=str(bench), benchmark_files=benchmark["files"], verified_files=files,
                    benchmark_created=benchmark["created"], scores=provenance, threshold=threshold,
                    bootstrap=bootstrap, master_seed=master_seed, reviews=targets,
                    counts=dict(records=len(labels), final_positives=sum(r["label_final"] for r in labels.values()),
                                sets=counts), outputs=outputs)
+    if corrections is not None:
+        summary["overlay"] = dict(corrections=dict(path=str(corrections), sha256=sha256(corrections)),
+                                  versions=list(audit_overlay.VERSIONS), outputs=overlay_outputs,
+                                  note="added after docs/experiment_plan_humanvotes.md; not the planned analysis")
     json_write(out / "summary.json", summary)
     if show_markdown:
         markdown(rules, models, paired_rows)
+        if corrections is not None:
+            overlay_markdown(rules_versions, models, paired_versions, changes_versions)
     return summary
 
 
@@ -316,12 +378,14 @@ def main():
     parser.add_argument("--scores", action="append", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--markdown", action="store_true")
+    parser.add_argument("--corrections")
     parser.add_argument("--threshold", type=float, default=0.3)
     parser.add_argument("--bootstrap", type=int, default=2000)
     parser.add_argument("--master-seed", type=int, default=20260719)
     args = parser.parse_args()
     try:
-        analyze(args.bench, args.scores, args.out, args.markdown, args.threshold, args.bootstrap, args.master_seed)
+        analyze(args.bench, args.scores, args.out, args.markdown, args.threshold, args.bootstrap, args.master_seed,
+                corrections=args.corrections)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
 

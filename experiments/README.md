@@ -236,6 +236,12 @@ PYTHONUTF8=1 python -m tiab_exp.humanvotes.combine --bench ../simulation/results
 
 `rules.csv` はレビュー×集合×規則の件数、`ta_recall.csv` は TA 陽性中のモデル陽性数と TA 欠測数、`basis.csv` は最終陽性の対応根拠別件数、`status.csv` はレビュー×モデルの `status_<値>` 別件数・陽性数・出力なし数である。`paired.csv` はヒト2人の OR とヒト1人＋モデルの pooled 感度差・選択割合比およびレビュー単位の対応 bootstrap 95%区間を保存する。分母0の反復は指標ごとに除外して件数を記録し、未定義値は空欄とする。`summary.json` は入力・スコアのハッシュとメタデータ、設定、集合別文献数、CSV のハッシュを保存する。`--markdown` は集計表だけを表示し、文献本文・判定者名・文献単位の行は出力しない。
 
+`--corrections` を指定すると、監査訂正を重ねた4版の表も出力する。これらは計画の後に追加した表であり、計画どおりの解析と分けて報告する。`rules_versions.csv` は版ごとのヒトとモデルの組合せ集計、`paired_versions.csv` は版ごとの対応比較、`changes_versions.csv` は版・レビューごとの文献数、最終陽性数、TA 陽性・欠測数、決定票が2票の文献数とその最終陽性数を保存する。`plan` 版は計画どおりの `rules.csv` と `paired.csv` に一致する。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.combine --bench ../simulation/results/humanvotes/bench/vembye2025 --scores jev=/data/jev.jsonl.gz --scores qwen=/data/qwen.jsonl.gz --out ../simulation/results/humanvotes/combine_audit --corrections tiab_exp/humanvotes/vembye_audit_corrections.json --markdown
+```
+
 ### 監査の結果を重ねた集計（計画の後に足した表）
 
 最終組み入れの対応づけの監査（`tiab_exp/humanvotes/curation/audit_odd62/REPORT.md`）の結果を、ベンチを書き換えずに重ねて集計する。`docs/experiment_plan_humanvotes.md` の表ではなく、結果を見た後に足した集計として、分けて報告する。
