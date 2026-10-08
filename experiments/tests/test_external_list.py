@@ -11,7 +11,7 @@ from tiab_exp.adapters import searchbench
 from test_dataset import bench, dump
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from make_external62_list import COLUMNS, external_rows, main
+from make_external_list import COLUMNS, external_rows, main
 
 
 def test_missing_short_explicit_and_long_unchanged(bench):
@@ -73,7 +73,7 @@ def test_external_list(lists, tmp_path, capsys):
     main(["--bench-root", str(root), "--exclude", str(exclude), "--out", str(out)])
     with out.open(encoding="utf-8", newline="") as handle:
         assert tuple(csv.DictReader(handle).fieldnames) == COLUMNS
-    assert capsys.readouterr().out == "reviews: 2\nn_records: 11\nr_final: 1\nr_ta: 5\n"
+    assert capsys.readouterr().out == "reviews: 2\ndropped without cochrane_id: none\nn_records: 11\nr_final: 1\nr_ta: 5\n"
 
 
 @pytest.mark.parametrize("error", ["duplicate", "counts"])
@@ -86,3 +86,14 @@ def test_bad_list(lists, error):
     dump(paths[1], [row])
     with pytest.raises(ValueError, match="duplicate" if error == "duplicate" else "n_records differs"):
         external_rows(root, exclude)
+
+
+def test_review_without_id_must_be_dropped_by_name(lists):
+    root, exclude, paths = lists
+    row = json.loads(paths[0].read_text(encoding="utf-8").splitlines()[0])
+    dump(paths[1], [dict(row, cochrane_id=None, pmcid="PMCX")])
+    with pytest.raises(ValueError, match="without cochrane_id: PMCX"):
+        external_rows(root, exclude)
+    assert [r["cochrane_id"] for r in external_rows(root, exclude, ["PMCX"])] == ["Z"]
+    with pytest.raises(ValueError, match="drop-pmcid"):
+        external_rows(root, exclude, ["PMCX", "PMCZ"])

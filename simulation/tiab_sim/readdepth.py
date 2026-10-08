@@ -401,7 +401,7 @@ def _fit_inputs(args):
 def fit_round(train, calib, scores, outcomes, window, fitted=None):
     """Freeze existing rules; reference rule outside PROTOCOL.md 10.2.
 
-    docs/experiment_plan_external62.md, frozen read-depth rules.
+    docs/experiment_plan_external61.md, frozen read-depth rules.
     """
     model, reason = fit_quantile(train) if fitted is None else fitted
 
@@ -494,7 +494,7 @@ def fit(args):
 def freeze(args):
     """Save fixed rules; reference rule outside PROTOCOL.md 10.2.
 
-    docs/experiment_plan_external62.md, frozen read-depth rules.
+    docs/experiment_plan_external61.md, frozen read-depth rules.
     """
     scores, split, datasets, rows, table, criteria_hash = _fit_inputs(args)
     out, rules = Path(args.out), []
@@ -539,7 +539,7 @@ def freeze(args):
 def apply(args):
     """Apply without selection; reference rule outside PROTOCOL.md 10.2.
 
-    docs/experiment_plan_external62.md, external read-depth application.
+    docs/experiment_plan_external61.md, external read-depth application.
     """
     document = json.loads(Path(args.rules).read_text(encoding="utf-8"))
     if args.threshold != document["threshold"] or args.master_seed != document["master_seed"]:

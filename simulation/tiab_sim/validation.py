@@ -1,4 +1,4 @@
-"""External validation judgement table (docs/experiment_plan_external62.md).
+"""External validation judgement table (docs/experiment_plan_external61.md).
 
 Reference scoring; not the PROTOCOL.md 12.1 analysis.
 Reference rule outside PROTOCOL.md 10.2; external validation judgement table.
