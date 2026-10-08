@@ -170,3 +170,31 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 未定義の数値は CSV・Markdown とも **空欄**。`r = 0` の感度と `y95`、`n = 0` の positive 割合、どちらかのクラスがない AUC、分母が 0 の κ、評価可能レビューがない π95 とその下限・感度平均・区間、A の割合が 0 の B/A 比などを 0・1・`nan` で補わない。差も片側が未定義なら空欄。空集合の件数合計は定義された 0 として表示する。
 
 `manifest.json` は `inputs.a/b`（および groups 指定時の `inputs.groups`）に `path`・`sha256`、`label_a/b`、`threshold`、`master_seed`、比較レビュー数 `n_reviews`、片側だけのレビュー一覧 `reviews_only_a/b`、入力全体の値なし文献数 `no_output_a/b`、比較レビュー内の値なし文献数 `compared_no_output_a/b`、この checkout の `git_revision`、`versions`（`numpy`・`scipy`・`Python`）を記録する。
+
+
+## 判定者別の票を持つ公開データ（humanvotes）
+
+判定者別の票を持つ3ソースを独立したベンチマークに変換する。モデル実行や調整は行わない。`experiments/` で次を実行する。`--source` は `all`、`mortensen2017`、`vallamchetla2025`、`haq2026` のいずれか。保存先は引数で指定する。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.fetch --source all --out ../simulation/results/humanvotes/raw
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.build --source all --raw ../simulation/results/humanvotes/raw --out ../simulation/results/humanvotes/bench
+```
+
+`sources.json` は引用、DOI、公開元、固定リビジョン、ライセンス、分野、判定者の種類、判定段階、注意点と各ファイルの URL・SHA-256・バイト数を持つ。fetch は HTTPS の許可ホストへの GET を使い、リダイレクトを許容する。既存ファイルのハッシュが一致すれば再取得しない。取得中は `.part` に保存し、ハッシュとサイズの一致後だけ確定する。失敗は最大4回まで再試行し、未取得分は再実行で取得できる。build は読み込む全ファイルの存在とハッシュを先に検証し、不整合があるソースは出力せず、残りを試して終了コード1を返す。派生出力は上書きでき、raw は変更しない。
+
+出力はソース ID ごとのディレクトリに置く。
+
+- `reviews.jsonl`: `review_id`、`title`、`criteria`（今回は null）、`n_records`、`n_records_with_votes`、`n_raters`、`n_label_ta_pos`、`n_label_final_pos`、`n_label_reference_pos`。ラベル全体が不明なら陽性数も null。
+- `records.jsonl.gz`: `review_id`、`record_id`、`title`、`abstract`、`doi`、`pmid`、`source_row`（元 CSV の0始まりの行番号）。存在しないフィールド・空セルは null。ID はレビュー内で一意とする。
+- `votes.jsonl.gz`: 文献・判定者・段階ごとの長形式。`review_id`、`record_id`、`rater_id`、`stage`（`title` / `title_abstract`）、`decision`、`undetermined_reason`、`condition`（`unassisted` / `ai_summary` / `crowd_questions`）、真偽値の `flags`、元の回答セルを持つ `raw`、`source_file`。判定者 ID はソース内の元識別子のソート順に `r001` から割り当て、元の個人識別子は出力しない。
+- `labels.jsonl.gz`: 各文献1行。`review_id`、`record_id`、`label_ta`、`label_final`、`label_reference`（各 0 / 1 / null）、ラベルに使用したセルの `raw`。
+- `benchmark.json`: `format`、ファイル一覧を除く `source`、実際に読んだ `raw_files` のパスとハッシュ、作成時刻 `created`、行数 `counts`、4データファイルのハッシュ `files`、ソース別の `audit`。
+
+`decision` は `include`、`exclude`、null。null の理由は `no_answer`（未回答）、`unparsed`（解釈不能）、Mortensen の `incomplete`（陽性回答はあるが未回答・解釈不能が残る）。欠損・読み取り不能を陰性にしない。CSV は UTF-8 BOM 対応で読み、デコードできない場合だけ cp1252 を使い、監査に記録する。レビュー順、元の文献順、判定者順と gzip の時刻を固定し、同一入力の4データファイルはバイト単位で再現する。
+
+Mortensen は医療4レビューの PubMed 部分集合で、検索結果全体ではない。票は元のレビュー著者ではなくクラウド作業者の適格性質問への回答である。著者が記録した include/exclude ではなく、ここで作業者別に導出する。Yes/CantTell は陽性、No は陰性。Appendicitis の Question2 と ProtonBeam の Question4 は整数10以上または NoInfo を陽性、1〜9を陰性とし、0・負数・未知の文字列は解釈不能とする。いずれかが陰性なら除外、全問陽性なら組み入れ、それ以外は理由付き null。honeypot と著者の除外作業者は削除せずフラグに残す。同じ作業者・文献の重複は先頭だけを採用する。ラベルは通常の結果の Relevant が TA、Lvl2 の Relevant が最終段階で、回答のない文献は両方 null。同一文献内で Relevant が一定でない場合はそのファイル由来のラベルだけを null とし、異なる生値をソートして `|` で結んだ値を raw に残し、ファイル別の件数と最大20例を `conflicting_relevant` に記録するが、両ファイルの文献集合が異なる場合はエラー。レコードにない回答は件数・例を監査し、票には含めない。監査は回答・重複・孤立回答・作業者・honeypot・判定・解釈不能セル・ラベル・final_without_ta を集計する。票数分布は票のある文献について honeypot を除いて数える（残り0票も含む）。リポジトリにライセンスの記載はない。
+
+Vallamchetla は医療の1レビュー。A1/B1 は LLM 生成 PICOS 要約を見ており、タイトル・抄録だけなのは A2/B2。B1/B2 は経験が多い群としてフラグを付ける。PICOS 要約本文は出力しない。専門家の参照判定が全文後の組み入れかは未確認のため、Gold_std dataset は reference のみに格納し、TA・final は全件 null。監査に判定者別集計、参照陽性数、参照判定の欠損・解釈不能、空抄録・空 DOI・重複タイトル数を記録する。ライセンスは非商用の CC BY-NC 4.0。
+
+Haq は医療以外のクラウドリスク管理のレビュー。著者2人の票はタイトル段階だけで、抄録段階は verdict のみ。抄録本文は存在せず null。元 README は不一致タイトルを個別に再検討したと記載しているため、保存された票が初回判定とは限らない。TA ラベルは全文評価へ進んだこと、final は最終組み入れを表す。タイトル除外・タイトル Relevant で抄録なし・タイトル Relevant かつ抄録ありで抄録除外は、それぞれ後続段階のセルがすべて空の場合のみ両方0とする。タイトル Relevant かつ抄録ありで抄録 Relevant は TA=1 で全文 Included/Excluded を final=1/0、全文判定が空なら final=null とする（全文ありのセルは Yes または空を許容）。未知の文字列やそれ以外の段階の組み合わせは両方 null として例と件数を監査する。監査には7状態の件数、判定者別集計、両者の非 null 票の不一致、title_vote_final 集計、陽性数、空 DOI 数も含める。リポジトリにライセンスの記載はない。
