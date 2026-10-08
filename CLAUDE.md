@@ -36,7 +36,7 @@ PYTHONUTF8=1 python -m tiab_sim.questions prevalence results/replay --markdown  
 PYTHONUTF8=1 python -m tiab_sim.questions labels --runs results/replay --scores results/scores/model.jsonl.gz --markdown  # 2 ラベルのずれ
 PYTHONUTF8=1 python -m tiab_sim.readdepth freeze --scores results/scores/old.jsonl.gz --reviews-file results/reviews189.txt --out results/readdepth/a --criteria-lengths results/readdepth/criteria_lengths.csv --rules results/external61/rules.json  # 戦略 3 の作成済みの式 3 本を保存
 PYTHONUTF8=1 python -m tiab_sim.readdepth apply --rules results/external61/rules.json --scores results/scores/new.jsonl.gz --criteria-lengths results/external61/criteria_lengths.csv --out results/external61/readdepth --markdown  # 保存した式を別のレビューに当てる
-PYTHONUTF8=1 python -m tiab_sim.validation table --runs-independent results/external61/replay-ind --runs-dependent results/external61/replay-dep --readdepth results/external61/readdepth/reviews.csv --scores-a results/scores/jev.jsonl.gz --scores-b results/scores/qwen.jsonl.gz --out results/external61/table --markdown  # 外部検証の判定の表
+PYTHONUTF8=1 python -m tiab_sim.validation table --runs-independent results/external61/replay-ind --runs-dependent results/external61/replay-dep --readdepth results/external61/readdepth/reviews.csv --scores-a results/scores/jev.jsonl.gz --scores-b results/scores/qwen.jsonl.gz --review-list ../docs/external61_reviews.csv --out results/external61/table --markdown  # 外部検証の判定の表
 ```
 
 ```bash
