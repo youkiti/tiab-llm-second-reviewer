@@ -223,3 +223,15 @@ Python の出力は `raters.csv`（レビュー×判定者の票数・欠測・�
 `--markdown` は組み入れ文献の票数別内訳、規則別成績、レビュー間の平均・中央値・範囲と pooled 値、判定者別成績を表示し、分母0は `-` とする。R はレビューごとの変量切片を持つ二項正規モデルで要約し、全レビューと指定 ID を除いた集合を出力する。`re_avg` の区間にはレビュー間分散の不確実性が含まれないため、`re` とその区間を読む。`single` の2票は文献内で独立ではないため区間は狭すぎ、約10レビューでは区間が広い。Rscript は成功時にも 0 以外の終了コードを返すことがあるので、成否は出力ファイルで判定する。
 
 最終組み入れはヒトが抄録段階で通した文献から決まるので、ヒト 2 人の OR に有利である。票が初回の独立判定かどうかは分からない。2 票そろうレコードはレビューの一部で、その成績を全レコードに広げない。`label_final` 0 は「組み入れ報告に対応づかなかった」という意味である。
+
+### ヒトの票とモデル出力の組合せ集計
+
+保存済みスコアと同じレビュー・全文献を対象に、ヒトの票とモデル判定を組み合わせる。入力のハッシュ、文献集合、最終・TA ラベルを照合し、不一致や最終ラベルの null は出力前にエラーとする。モデル判定は既定の閾値 0.3 以上を陽性とし、status が ok でない出力なしも陽性（ヒトに送る）とする。`--threshold`、`--bootstrap`（既定2000回）、`--master-seed`（既定20260719）を指定できる。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.combine --bench ../simulation/results/humanvotes/bench/vembye2025 --scores jev=/data/jev.jsonl.gz --scores qwen=/data/qwen.jsonl.gz --out ../simulation/results/humanvotes/combine --markdown
+```
+
+`two_votes` は決定票がちょうど2票、`all_records` は全文献である。`two_votes_ta_pass` と `all_records_ta_pass` はそれぞれから `label_final == 1` かつ `label_ta != 1`（0または null）の文献を除く。`human_single` と `single_or_*` は各文献2票の件数であり、実際の2人から無作為に1人を残す場合の期待値を表す。複数モデルでは陽性判定の和集合 `any` も集計する。
+
+`rules.csv` はレビュー×集合×規則の件数、`ta_recall.csv` は TA 陽性中のモデル陽性数と TA 欠測数、`basis.csv` は最終陽性の対応根拠別件数、`status.csv` はレビュー×モデルの `status_<値>` 別件数・陽性数・出力なし数である。`paired.csv` はヒト2人の OR とヒト1人＋モデルの pooled 感度差・選択割合比およびレビュー単位の対応 bootstrap 95%区間を保存する。分母0の反復は指標ごとに除外して件数を記録し、未定義値は空欄とする。`summary.json` は入力・スコアのハッシュとメタデータ、設定、集合別文献数、CSV のハッシュを保存する。`--markdown` は集計表だけを表示し、文献本文・判定者名・文献単位の行は出力しない。

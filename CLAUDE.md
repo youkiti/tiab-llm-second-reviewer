@@ -57,6 +57,7 @@ PYTHONUTF8=1 python -m tiab_exp.carry --from-run ../simulation/results/experimen
 PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long.jsonl.gz --label-a short --label-b long --out /data/contrast
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.fetch --source all --out ../simulation/results/humanvotes/raw
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.build --source all --raw ../simulation/results/humanvotes/raw --out ../simulation/results/humanvotes/bench
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.combine --bench ../simulation/results/humanvotes/bench/vembye2025 --scores jev=/data/jev.jsonl.gz --scores qwen=/data/qwen.jsonl.gz --out ../simulation/results/humanvotes/combine --markdown
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.accuracy --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy --markdown
 ```
 
