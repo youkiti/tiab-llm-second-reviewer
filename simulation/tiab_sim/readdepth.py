@@ -372,7 +372,7 @@ def summary_rows(rows, args, window):
     return result
 
 
-def fit(args):
+def _fit_inputs(args):
     out = Path(args.out)
     if not (out / "split.json").exists() or not (out / "depths.csv").exists():
         raise ValueError("fit requires existing split.json and depths.csv")
@@ -395,6 +395,30 @@ def fit(args):
     datasets = _datasets(scores, args)
     rows = _frozen_rows(out / "depths.csv", scores, datasets)
     table = {r["review"]: r for r in rows}
+    return scores, document, datasets, rows, table, criteria_hash
+
+
+def fit_round(train, calib, scores, outcomes, window, fitted=None):
+    """Freeze existing rules; reference rule outside PROTOCOL.md 10.2.
+
+    docs/experiment_plan_external62.md, frozen read-depth rules.
+    """
+    model, reason = fit_quantile(train) if fitted is None else fitted
+
+    def evaluate(candidate, value, row):
+        read_n = candidate_depth(candidate, value, row, scores[row["review"]], model)
+        return outcomes.outcome(row["review"], read_n, window)
+
+    chosen, kept = select_candidate(train, ("A0", "A1", "A2") if model else ("A0", "A1"), evaluate)
+    eligible = [r for r in calib if r["r_final"] >= 1]
+    adopted, walk = calibration_walk(GRIDS[chosen], lambda value: sum(
+        evaluate(chosen, value, r)["fail"] for r in eligible), len(eligible))
+    return model, reason, chosen, kept, adopted, walk
+
+
+def fit(args):
+    out = Path(args.out)
+    scores, document, datasets, rows, table, criteria_hash = _fit_inputs(args)
     baseline = _baseline(args, rows)
     outcomes = Outcomes(datasets)
     ids = None
@@ -409,21 +433,16 @@ def fit(args):
     missed = {w: {} for w in (0, 100)}
     for index in range(21):
         groups = document["splits"][str(index)]
-        models = [fit_quantile([table[r] for r in groups[t - 1]]) for t, _, _ in ROUNDS]
+        models = {}
         for window in (0, 100):
             evaluated = []
-            for number, ((train_g, calib_g, eval_g), (model, reason)) in enumerate(zip(ROUNDS, models), 1):
+            for number, (train_g, calib_g, eval_g) in enumerate(ROUNDS, 1):
                 train, calib, evaluation = [[table[r] for r in groups[g - 1]]
                                              for g in (train_g, calib_g, eval_g)]
 
-                def evaluate(candidate, value, row):
-                    read_n = candidate_depth(candidate, value, row, scores[row["review"]], model)
-                    return outcomes.outcome(row["review"], read_n, window)
-
-                chosen, kept = select_candidate(train, ("A0", "A1", "A2") if model else ("A0", "A1"), evaluate)
-                eligible = [r for r in calib if r["r_final"] >= 1]
-                adopted, walk = calibration_walk(GRIDS[chosen], lambda value: sum(
-                    evaluate(chosen, value, r)["fail"] for r in eligible), len(eligible))
+                model, reason, chosen, kept, adopted, walk = fit_round(
+                    train, calib, scores, outcomes, window, models.get(number))
+                models[number] = model, reason
                 rr = dict(split=index, window=window, round=number, train_group=train_g,
                           calib_group=calib_g, eval_group=eval_g,
                           A2_available=model is not None, A2_reason=reason,
@@ -470,6 +489,106 @@ def fit(args):
     if args.markdown:
         columns = ("window", "role", "mean_workload", "failures", "tango_upper", "all_guides")
         _print_table([dict(window=w, **s) for w, s in summary.items()], columns)
+
+
+def freeze(args):
+    """Save fixed rules; reference rule outside PROTOCOL.md 10.2.
+
+    docs/experiment_plan_external62.md, frozen read-depth rules.
+    """
+    scores, split, datasets, rows, table, criteria_hash = _fit_inputs(args)
+    out, rules = Path(args.out), []
+    groups, outcomes = split["splits"]["0"], Outcomes(datasets)
+    for number, (train_g, calib_g, _) in enumerate(ROUNDS, 1):
+        train, calib = [[table[r] for r in groups[g - 1]] for g in (train_g, calib_g)]
+        model, _, candidate, _, value, _ = fit_round(train, calib, scores, outcomes, 0)
+        rules.append(dict(round=number, train_group=train_g, calib_group=calib_g,
+                          candidate=candidate, value=value, features=list(FEATURES),
+                          model={k: getattr(model, k).tolist() for k in ("mean", "scale", "coef")}
+                          if model is not None else None))
+    checked = None
+    if (out / "rounds.csv").exists():
+        recorded = [r for r in _csv(out / "rounds.csv")
+                    if int(r["split"]) == 0 and int(r["window"]) == 0]
+        if len(recorded) != 3 or {int(r["round"]) for r in recorded} != {1, 2, 3}:
+            raise ValueError("rounds.csv differs from frozen rules")
+        for rule in rules:
+            row = next(r for r in recorded if int(r["round"]) == rule["round"])
+            try:
+                same = float(row["value"]) == float(rule["value"])
+            except (ValueError, TypeError):
+                same = str(row["value"]) == str(rule["value"])
+            if row["candidate"] != rule["candidate"] or not same:
+                raise ValueError("rounds.csv differs from frozen rules")
+        checked = True
+    document = dict(rules=rules, scores_sha256=_hash(args.scores),
+                    criteria_lengths_sha256=criteria_hash, depths_sha256=_hash(out / "depths.csv"),
+                    split_sha256=_hash(out / "split.json"), threshold=args.threshold,
+                    master_seed=args.master_seed, window=0, grids=GRIDS,
+                    git_revision=git_revision(), numpy=np.__version__, scipy=scipy.__version__,
+                    review_count=len(rows), review_ids=sorted(scores), matches_rounds_csv=checked)
+    document = json.loads(json.dumps(document))
+    path = Path(args.rules)
+    if path.exists():
+        if json.loads(path.read_text(encoding="utf-8")) != document:
+            raise ValueError("rules file differs from frozen rules")
+    else:
+        _json(path, document)
+
+
+def apply(args):
+    """Apply without selection; reference rule outside PROTOCOL.md 10.2.
+
+    docs/experiment_plan_external62.md, external read-depth application.
+    """
+    document = json.loads(Path(args.rules).read_text(encoding="utf-8"))
+    if args.threshold != document["threshold"] or args.master_seed != document["master_seed"]:
+        raise ValueError("threshold or master seed differs from frozen rules")
+    scores = _scores(args.scores, args.reviews_file)
+    if set(scores) & set(document["review_ids"]):
+        raise ValueError("applied reviews overlap frozen review ids")
+    if document["window"] != 0 or [r["round"] for r in document["rules"]] != [1, 2, 3]:
+        raise ValueError("expected three frozen rules with window 0")
+    criteria = {}
+    for row in _csv(args.criteria_lengths):
+        if row["review"] in criteria:
+            raise ValueError("duplicate criteria review")
+        criteria[row["review"]] = int(row["chars"])
+    datasets = _datasets(scores, args)
+    features = depth_rows(scores, datasets, criteria)
+    outcomes, rows, summary = Outcomes(datasets), [], {}
+    for rule in document["rules"]:
+        if rule["features"] != list(FEATURES):
+            raise ValueError("frozen features differ")
+        model = QuantileFit(**{k: np.asarray(v) for k, v in rule["model"].items()}) if rule["model"] else None
+        name, group = "round" + str(rule["round"]), []
+        for row in features:
+            review = row["review"]
+            read_n = candidate_depth(rule["candidate"], rule["value"], row, scores[review], model)
+            group.append(dict(rule=name, review=review, candidate=rule["candidate"], value=rule["value"],
+                              **{k: row[k] for k in ("n", "r_final", "r_ta")}, read_n=read_n,
+                              **outcomes.outcome(review, read_n, 0)))
+        rows.extend(group)
+        work = [r["workload"] for r in group]
+        q1, median, q3 = np.percentile(work, [25, 50, 75]).tolist()
+        summary[name] = dict(reviews=len(group), evaluable=sum(r["r_final"] >= 1 for r in group),
+                             failures=sum(r["fail"] for r in group if r["r_final"] >= 1),
+                             fn_final=sum(r["fn_final"] for r in group),
+                             r_final_total=sum(r["r_final"] for r in group),
+                             mean_workload=float(np.mean(work)), workload_median=median,
+                             workload_q1=q1, workload_q3=q3)
+    summary["manifest"] = dict(rules_sha256=_hash(args.rules), scores_sha256=_hash(args.scores),
+                               criteria_lengths_sha256=_hash(args.criteria_lengths),
+                               threshold=args.threshold, master_seed=args.master_seed,
+                               git_revision=git_revision(), review_count=len(scores),
+                               record_count=sum(r["n"] for r in features))
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    _write(out / "reviews.csv", rows)
+    _json(out / "summary.json", summary)
+    if args.markdown:
+        _print_table([dict(rule=k, **v) for k, v in summary.items() if k != "manifest"],
+                     ("rule", "reviews", "evaluable", "failures", "mean_workload"))
 
 
 def _print_table(rows, columns):
@@ -558,7 +677,7 @@ def tango(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("depth", "fit", "rerank", "tango"):
+    for name in ("depth", "fit", "freeze", "apply", "rerank", "tango"):
         command = commands.add_parser(name)
         command.add_argument("--scores", required=name != "tango")
         command.add_argument("--reviews-file")
@@ -566,8 +685,11 @@ def main(argv=None):
         command.add_argument("--master-seed", type=int, default=MASTER_SEED)
         command.add_argument("--out", required=name != "tango")
         command.add_argument("--markdown", action="store_true")
+        if name in ("depth", "fit", "freeze", "apply"):
+            command.add_argument("--criteria-lengths", required=name in ("depth", "apply"))
+        if name in ("freeze", "apply"):
+            command.add_argument("--rules", required=True)
         if name in ("depth", "fit"):
-            command.add_argument("--criteria-lengths", required=name == "depth")
             command.add_argument("--baseline-runs", required=True)
             command.add_argument("--baseline-config", required=True)
             command.add_argument("--baseline-arm", required=True)
@@ -590,7 +712,7 @@ def main(argv=None):
         parser.error("allowed-failures must be nonnegative and boot must be positive")
     if args.command == "tango" and (min(args.max_b, args.max_c) < 0 or args.max_b + args.max_c > args.n):
         parser.error("tango grid requires max-b + max-c <= n and nonnegative bounds")
-    {"depth": depth, "fit": fit, "rerank": rerank, "tango": tango}[args.command](args)
+    {"depth": depth, "fit": fit, "freeze": freeze, "apply": apply, "rerank": rerank, "tango": tango}[args.command](args)
 
 
 if __name__ == "__main__":
