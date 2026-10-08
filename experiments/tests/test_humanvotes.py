@@ -442,3 +442,184 @@ def test_build_success_tracks_only_read_files(tmp_path):
     before = (target / "records.jsonl.gz").read_bytes()
     build.build_source(source, tmp_path / "raw", tmp_path / "out")
     assert (target / "records.jsonl.gz").read_bytes() == before
+
+
+def vembye_fixture(root, rows, ris=None, rid="example", encoding="utf-8"):
+    from tiab_exp.humanvotes import vembye
+    config = dict(review_id=rid, folder=rid, title="Example review", group="niph",
+                  author_status="analysed", author_status_reason=None, report="report.html",
+                  columns={"Include & keep": "include", "Exclude": "exclude", "Maybe": "uncertain", "Topic": "tag"},
+                  ris={"in.ris": "include", "out.ris": "exclude", "other.ris": "other"})
+    folder = root / rid
+    folder.mkdir()
+    header = "<tr>" + "".join(f"<th>{x}</th>" for x in
+                             ["ItemId", "ShortTitle", "Title", "I/E/D/S flag", "Include &amp; keep ", "Exclude", "Maybe", "Topic"]) + "</tr>"
+    body = "".join("<tr>" + "".join(f"<td>{cell}</td>" for cell in [key, "Short", "Title", flag, *cells]) + "</tr>"
+                   for key, flag, cells in rows)
+    (folder / "report.html").write_text("<table>" + header + '<tr><td colspan="8">FullPath:</td></tr>' + body + "</table>", encoding=encoding)
+    if ris is None:
+        ris = {"in.ris": [key for key, _, _ in rows]}
+    for filename in config["ris"]:
+        content = ris.get(filename, [])
+        if isinstance(content, list):
+            content = "".join(f"TY  - JOUR\nU1  - {key}\nT1  - First {key}\nER  - \n" for key in content)
+        (folder / filename).write_text(content, encoding=encoding)
+    return vembye, config
+
+
+def vembye_span(name="Ann Example", attrs="", note=""):
+    return f"<span {attrs}>{name}{note}</span>"
+
+
+@pytest.mark.parametrize("roles,decision,reason", [
+    ((0,), "include", None), ((1,), "exclude", None), ((0, 1), None, "conflicting"),
+    ((2,), None, "uncertain"), ((3,), None, None),
+    ((0, 2), "include", None), ((1, 2), "exclude", None), ((0, 1, 2), None, "conflicting")])
+def test_vembye_vote_states(tmp_path, roles, decision, reason):
+    cells = [vembye_span(attrs="class='complete'", note="<br />[info]: private note") if i in roles else "" for i in range(4)]
+    module, config = vembye_fixture(tmp_path, [("a", "(E) Excluded", cells)])
+    result = module.parse_review(tmp_path, config, c.rater_ids(["Ann Example"]))
+    _, records, votes, labels, audit = result
+    assert labels[0]["label_ta"] == 1 and labels[0]["raw"]["item_flag"] == "(E) Excluded"
+    assert audit["non_data_rows"] == 1 and audit["n_report_rows"] == 1
+    assert audit["cells_with_unparsed_text"] == 0
+    if roles == (3,):
+        assert votes == [] and audit["tag_only_entries"] == 1
+        assert audit["raters_per_record"] == {0: 1}
+    else:
+        assert len(votes) == 1
+        vote = votes[0]
+        assert (vote["decision"], vote["undetermined_reason"]) == (decision, reason)
+        assert vote["flags"] == dict(complete=True, has_note=True, also_uncertain=2 in roles and (0 in roles or 1 in roles))
+        assert vote["raw"] == dict(columns=sorted(list(config["columns"])[i] for i in roles))
+        assert vote["stage"] == "title_abstract" and vote["condition"] == "unassisted"
+        assert vote["source_file"] == "example/report.html" and vote["rater_id"] == "r001"
+        assert audit["decisions"][decision or reason] == 1
+    assert "Ann Example" not in json.dumps(result) and "private note" not in json.dumps(result)
+    c.validate(records, votes, labels)
+
+
+def test_vembye_tag_flags_and_leftovers(tmp_path):
+    cells = [vembye_span(), "unparsed text", "", vembye_span(attrs="class='complete'", note="[info]: private note")]
+    module, config = vembye_fixture(tmp_path, [("a", "(S) Duplicate", cells)])
+    _, _, votes, _, audit = module.parse_review(tmp_path, config, c.rater_ids(["Ann Example"]))
+    assert votes[0]["flags"] == dict(complete=False, has_note=False, also_uncertain=False)
+    assert votes[0]["raw"]["columns"] == ["Include & keep", "Topic"]
+    assert audit["cells_with_unparsed_text"] == 1
+
+
+@pytest.mark.parametrize("kind", ["unmapped", "missing"])
+def test_vembye_columns_fail(tmp_path, kind):
+    module, config = vembye_fixture(tmp_path, [])
+    if kind == "unmapped":
+        del config["columns"]["Topic"]
+    else:
+        config["columns"]["Absent"] = "include"
+    with pytest.raises(ValueError, match=f"example: {kind} column " + ("Topic" if kind == "unmapped" else "Absent")):
+        module.parse_review(tmp_path, config, {})
+
+
+@pytest.mark.parametrize("filename", ["report.html", "in.ris"])
+def test_vembye_missing_file(tmp_path, filename):
+    module, config = vembye_fixture(tmp_path, [])
+    (tmp_path / "example" / filename).unlink()
+    with pytest.raises(ValueError, match="missing raw file"):
+        module.parse_review(tmp_path, config, {})
+
+
+def test_vembye_ris_labels_and_joins(tmp_path):
+    rows = [(key, "(D) Deleted", [vembye_span(), "", "", ""]) for key in ("a", "b", "c", "d", "e", "orphan")]
+    module, config = vembye_fixture(tmp_path, rows, {"in.ris": ["a", "c", "e", "a", "no-report"],
+                                                   "out.ris": ["b", "c"], "other.ris": ["d", "e", "c"]})
+    config["ris"]["in2.ris"] = "include"
+    (tmp_path / "example/in2.ris").write_text("TY  - JOUR\nU1  - a\nT1  - Later\nER  -\n", encoding="utf-8")
+    _, records, votes, labels, audit = module.parse_review(tmp_path, config, c.rater_ids(["Ann Example"]))
+    assert {x["record_id"]: x["label_ta"] for x in labels} == dict(a=1, b=0, c=None, d=None, e=1, **{"no-report": 1})
+    assert all(x["label_final"] is x["label_reference"] is None for x in labels)
+    assert audit["conflicting_ris_roles"] == dict(count=1, examples=["c"])
+    assert audit["other_role_records"] == {"other.ris": 1} and audit["other_role_overlap"] == 2
+    assert audit["duplicate_ris_ids"] == 2
+    assert audit["n_ris_records"] == dict(per_file={"in.ris": 5, "out.ris": 2, "other.ris": 3, "in2.ris": 1}, total=11)
+    assert audit["report_rows_without_record"] == dict(count=1, item_flags={"(D) Deleted": 1}, examples=["orphan"])
+    assert audit["records_without_report_row"] == 1
+    assert {x["record_id"] for x in votes} == {"a", "b", "c", "d", "e"}
+    assert records[0]["title"] == "First a" and records[0]["source_row"] == 0
+    assert next(x for x in records if x["record_id"] == "b")["source_row"] == 5
+    assert labels[0]["raw"]["ris_files"] == ["in.ris", "in2.ris"]
+    assert next(x for x in labels if x["record_id"] == "no-report")["raw"]["item_flag"] is None
+    assert audit["n_label_ta_pos"] == 3 and audit["n_label_ta_null"] == 2
+
+
+def test_vembye_ris_continuations_and_encoding(tmp_path):
+    ris = "TY  - JOUR\nT1  - No identifier\nER  -\nTY  - JOUR\nU1  - \nU1  - a\nU1  - ignored\nT1  - \nT1  - Café\n continued\nT1  - ignored\nAB  - First\n continuation\nAB  - Second\nDO  - \nDO  - 10/example\nDO  - ignored\nER  -\n"
+    module, config = vembye_fixture(tmp_path, [("a", "(I) Included", [vembye_span("Zoë Example"), "", "", ""])], {"in.ris": ris}, encoding="cp1252")
+    _, records, votes, _, audit = module.parse_review(tmp_path, config, c.rater_ids(["Zoë Example"]))
+    assert records == [c.record("example", "a", 1, "Café continued", "First continuation Second", "10/example")]
+    assert audit["ris_records_without_id"] == 1 and audit["n_ris_records"]["total"] == 2
+    assert audit["encodings"]["example/in.ris"] == audit["encodings"]["example/report.html"] == "cp1252"
+    assert votes[0]["rater_id"] == "r001"
+
+
+def test_vembye_pairs_anonymity_and_review_metadata(tmp_path, monkeypatch):
+    ann, bob, cal = [vembye_span(x + " Example") for x in ("Ann", "Bob", "Cal")]
+    rows = [("a", "(I) Included", [ann, bob, "", ""]),
+            ("b", "(I) Included", [ann + bob, "", "", ""]),
+            ("c", "(I) Included", [ann + bob + cal, "", "", ""]),
+            ("d", "(I) Included", ["", "", ann, ""]),
+            ("e", "(I) Included", ["", "", "", ann]),
+            ("f", "(I) Included", [ann + cal, "", "", ""])]
+    module, first = vembye_fixture(tmp_path, rows)
+    _, second = vembye_fixture(tmp_path, [("a", "(I) Included", [bob, "", "", ""])], rid="second")
+    monkeypatch.setattr(module, "REVIEWS", [first, second])
+    reviews, records, votes, labels, audit = module.parse(tmp_path)
+    a = audit["example"]
+    assert a["records_with_two_decisions"] == 3 and a["records_with_two_or_more_decisions"] == 4
+    assert a["disagreements_among_two"] == 1 and a["decided_pairs"] == {"r001+r002": 2, "r001+r003": 1}
+    assert a["raters_per_record"] == {0: 1, 1: 1, 2: 3, 3: 1} and a["n_raters"] == 3
+    assert votes[-1]["rater_id"] == votes[1]["rater_id"] == "r002"
+    c.write_benchmark(tmp_path / "out", {}, reviews, records, votes, labels, audit, [])
+    for filename in ("votes.jsonl.gz", "labels.jsonl.gz", "reviews.jsonl", "benchmark.json"):
+        data = (tmp_path / "out" / filename).read_bytes()
+        content = (gzip.decompress(data) if filename.endswith(".gz") else data).decode()
+        assert all(name + " Example" not in content for name in ("Ann", "Bob", "Cal"))
+    saved = list(json_lines(tmp_path / "out/reviews.jsonl"))
+    assert saved[0]["group"] == "niph" and saved[0]["author_status"] == "analysed"
+    assert saved[0]["author_status_reason"] is None and saved[0]["criteria"] is None
+
+
+def test_vembye_shipped_files_and_registry():
+    from pathlib import Path
+    from tiab_exp.humanvotes import vembye
+    config = json.loads(Path(vembye.__file__).with_name("vembye_reviews.json").read_text(encoding="utf-8"))
+    expected = tuple(f"{r['folder']}/{name}" for r in config["reviews"] for name in (r["report"], *r["ris"]))
+    assert vembye.FILES == expected
+    source = next(s for s in fetch.sources() if s["id"] == "vembye2025")
+    assert set(expected) <= {f["path"] for f in source["files"]}
+    assert build.PARSERS["vembye2025"] is vembye
+
+
+@pytest.mark.parametrize("roles,expected", [
+    (("include",), 1), (("exclude",), 0), (("include", "exclude"), None),
+    (("other",), None), (("include", "other"), 1), (("exclude", "other"), 0),
+    (("include", "exclude", "other"), None)])
+def test_vembye_label_role_states(tmp_path, roles, expected):
+    files = {"in.ris": "include", "out.ris": "exclude", "other.ris": "other"}
+    module, config = vembye_fixture(tmp_path, [], {name: ["a"] for name, role in files.items() if role in roles})
+    _, _, votes, labels, audit = module.parse_review(tmp_path, config, {})
+    assert votes == [] and labels[0]["label_ta"] == expected
+    assert audit["conflicting_ris_roles"]["count"] == int("include" in roles and "exclude" in roles)
+    assert audit["other_role_overlap"] == int("other" in roles and len(roles) > 1)
+    assert audit["other_role_records"] == ({"other.ris": 1} if roles == ("other",) else {})
+    assert audit["n_label_ta_pos"] == expected
+    assert labels[0]["label_final"] is labels[0]["label_reference"] is None
+
+
+def test_vembye_decided_pair_limit_and_ties(tmp_path):
+    names = [f"Person {i:02d} Example" for i in range(22)]
+    rows = [(str(i), "(I) Included", [vembye_span(names[0]) + vembye_span(name), "", "", ""])
+            for i, name in enumerate(names[1:])]
+    rows.append(("repeat", "(I) Included", [vembye_span(names[0]) + vembye_span(names[-1]), "", "", ""]))
+    module, config = vembye_fixture(tmp_path, rows)
+    _, _, _, _, audit = module.parse_review(tmp_path, config, c.rater_ids(names))
+    assert list(audit["decided_pairs"].items()) == [("r001+r022", 2)] + [(f"r001+r{i:03d}", 1) for i in range(2, 21)]
+    assert audit["records_with_two_decisions"] == 22 and audit["disagreements_among_two"] == 0

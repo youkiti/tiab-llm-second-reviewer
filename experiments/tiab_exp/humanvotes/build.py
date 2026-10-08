@@ -4,10 +4,10 @@ import argparse
 from pathlib import Path
 
 from ..dataset import sha256
-from . import common, haq, mortensen, vallamchetla
+from . import common, haq, mortensen, vallamchetla, vembye
 from .fetch import sources
 
-PARSERS = {"mortensen2017": mortensen, "vallamchetla2025": vallamchetla, "haq2026": haq}
+PARSERS = {"mortensen2017": mortensen, "vallamchetla2025": vallamchetla, "haq2026": haq, "vembye2025": vembye}
 
 
 def build_source(source, raw_dir, out_dir):
