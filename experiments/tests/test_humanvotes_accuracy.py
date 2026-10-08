@@ -16,6 +16,13 @@ def write_lines(path, rows):
     path.write_bytes(gzip.compress(body, mtime=0) if path.suffix == ".gz" else body)
 
 
+def refresh_hash(bench, name):
+    path = bench / "benchmark.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["files"][name] = sha256(bench / name)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
 @pytest.fixture
 def bench(tmp_path):
     root = tmp_path / "bench"
@@ -115,6 +122,7 @@ def test_outputs_and_markdown(bench, tmp_path, monkeypatch, capsys):
     assert summary["bench"] == str(bench)
     manifest = json.loads((bench / "benchmark.json").read_text(encoding="utf-8"))
     assert summary["benchmark_files"] == manifest["files"]
+    assert summary["verified_files"] == ["labels.jsonl.gz", "reviews.jsonl", "votes.jsonl.gz"]
     assert summary["benchmark_created"] == "fixed"
     for name in ("raters.csv", "rules.csv", "coverage.csv", "summary.json"):
         assert (first / name).read_bytes() == (second / name).read_bytes()
@@ -153,14 +161,34 @@ def test_invalid_votes(bench, tmp_path, change, message):
     else:
         votes.append(votes[0])
     write_lines(bench / "votes.jsonl.gz", votes)
+    refresh_hash(bench, "votes.jsonl.gz")
     out = tmp_path / "out"
     with pytest.raises(ValueError, match=message):
         accuracy.analyze(bench, out)
     assert not out.exists()
 
 
+@pytest.mark.parametrize("change", ["decision", "missing_hash"])
+def test_benchmark_mismatch_writes_nothing(bench, tmp_path, change):
+    if change == "decision":
+        with gzip.open(bench / "votes.jsonl.gz", "rt", encoding="utf-8") as handle:
+            votes = [json.loads(line) for line in handle]
+        votes[0]["decision"] = "include"
+        write_lines(bench / "votes.jsonl.gz", votes)
+    else:
+        path = bench / "benchmark.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        del manifest["files"]["votes.jsonl.gz"]
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+    out = tmp_path / "out"
+    with pytest.raises(ValueError, match=r"benchmark\.json does not match: votes\.jsonl\.gz"):
+        accuracy.analyze(bench, out)
+    assert not out.exists()
+
+
 def test_no_qualifying_review(bench, tmp_path):
     write_lines(bench / "reviews.jsonl", [dict(review_id="a", n_label_final_pos=None)])
+    refresh_hash(bench, "reviews.jsonl")
     out = tmp_path / "out"
     with pytest.raises(ValueError, match="no target reviews"):
         accuracy.analyze(bench, out)

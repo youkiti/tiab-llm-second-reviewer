@@ -15,6 +15,7 @@ any_votes requires k >= 1; any selects i >= 1 and all selects i == k.
 ta_label uses non-null label_ta and selects label_ta == 1. all_records includes
 every record and selects only label_ta == 1, including null TA labels as misses:
 this is a bound, not an accuracy. Coverage exposes null TA and final labels.
+The three input files are checked against benchmark.json; a mismatch is an error.
 """
 
 import argparse
@@ -186,8 +187,13 @@ def markdown(raters, rules, coverage):
 
 
 def analyze(bench, out, reviews=None, show_markdown=False):
-    targets, raters, rules, coverage = tabulate(bench, reviews)
     benchmark = json.loads((Path(bench) / "benchmark.json").read_text(encoding="utf-8"))
+    verified_files = sorted(["reviews.jsonl", "labels.jsonl.gz", "votes.jsonl.gz"])
+    mismatches = [name for name in verified_files
+                  if sha256(Path(bench) / name) != benchmark["files"].get(name)]
+    if mismatches:
+        raise ValueError("benchmark.json does not match: " + ", ".join(mismatches))
+    targets, raters, rules, coverage = tabulate(bench, reviews)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     outputs = {}
@@ -198,7 +204,7 @@ def analyze(bench, out, reviews=None, show_markdown=False):
             writer.writeheader()
             writer.writerows(rows)
         outputs[name] = sha256(out / name)
-    summary = dict(bench=str(bench), benchmark_files=benchmark["files"],
+    summary = dict(bench=str(bench), benchmark_files=benchmark["files"], verified_files=verified_files,
                    benchmark_created=benchmark["created"], reviews=targets,
                    counts=dict(records=sum(r["n_records"] for r in coverage),
                                votes_used=sum(r["n_votes"] for r in raters),

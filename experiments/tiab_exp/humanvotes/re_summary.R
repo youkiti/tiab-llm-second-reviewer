@@ -1,7 +1,10 @@
 # Binomial-normal GLMM with a random intercept per review, using adaptive
 # Gauss-Hermite quadrature with 25 points. re is the proportion in a typical
 # review, with a Wald interval on the logit scale; re_avg is the model average
-# over reviews. tau_zero flags a singular fit; unstable flags logit SD > 3;
+# over reviews. Its interval moves the intercept over its Wald interval with
+# the between-review SD held at its estimate, leaving out uncertainty in that SD;
+# re with its Wald interval is the summary to read.
+# tau_zero flags a singular fit; unstable flags logit SD > 3;
 # sparse flags fewer than 5 reviews with any miss on a sensitivity row;
 # boundary_mass flags >= 10% all-zero/all-one reviews for other measures.
 # single rows count votes (two per record), which are not independent within
