@@ -45,7 +45,7 @@ API キーは `--env-file` の `NAME=value`（引用符可）から読み、空�
 
 `inferencesh` バックエンドは `decision-2.0-lux-9b` と `decision-2.0-vega-27b` を登録し、`INFERENCE_API_KEY` を使う。app ID は `<namespace>/<name>@<version>` で版を固定し、`expected_model` は必須とする。完了応答のモデル名が一致しない場合（欠落も含む）は値を保存せず fatal（終了コード 4）で停止する。Vega は 2026-10-08 時点で HTTP 503 のため実行できず、`expected_model` は初回完了まで未検証である。
 
-POST で作ったタスクを 0.5 秒間隔で GET し、POST 開始から 300 秒を期限とする。status 10 が完了、11 が失敗、12 が取消で、9（アップロード中）も待機を続ける。期限超過は通信エラーとして再試行する。`max_length_exceeded` は再試行せず `no_output` として記録し、再開時も再送しない。それ以外は既存のエラー・読み取り不能の再試行規則を使う。
+POST で作ったタスクを 0.5 秒間隔で GET し、POST 開始から 300 秒を期限とする。status 10 が完了、11 が失敗、12 が取消で、9（アップロード中）も待機を続ける。期限超過は通信エラーとして再試行する。終端状態を確認できずに待機を打ち切ったタスクは、再試行の前にベストエフォートで取消を要求する。`max_length_exceeded` は再試行せず `no_output` として記録し、再開時も再送しない。それ以外は既存のエラー・読み取り不能の再試行規則を使う。
 
 費用は GPU 秒単位で課金され、タスク応答には報告されない。登録単価を 0 にしているため台帳の費用は構造上 0 となり、`--max-cost` では支出を制限できない。支出は別途 `GET /billing/balance` で確認する。
 
@@ -235,3 +235,17 @@ PYTHONUTF8=1 python -m tiab_exp.humanvotes.combine --bench ../simulation/results
 `two_votes` は決定票がちょうど2票、`all_records` は全文献である。`two_votes_ta_pass` と `all_records_ta_pass` はそれぞれから `label_final == 1` かつ `label_ta != 1`（0または null）の文献を除く。`human_single` と `single_or_*` は各文献2票の件数であり、実際の2人から無作為に1人を残す場合の期待値を表す。複数モデルでは陽性判定の和集合 `any` も集計する。
 
 `rules.csv` はレビュー×集合×規則の件数、`ta_recall.csv` は TA 陽性中のモデル陽性数と TA 欠測数、`basis.csv` は最終陽性の対応根拠別件数、`status.csv` はレビュー×モデルの `status_<値>` 別件数・陽性数・出力なし数である。`paired.csv` はヒト2人の OR とヒト1人＋モデルの pooled 感度差・選択割合比およびレビュー単位の対応 bootstrap 95%区間を保存する。分母0の反復は指標ごとに除外して件数を記録し、未定義値は空欄とする。`summary.json` は入力・スコアのハッシュとメタデータ、設定、集合別文献数、CSV のハッシュを保存する。`--markdown` は集計表だけを表示し、文献本文・判定者名・文献単位の行は出力しない。
+
+### 監査の結果を重ねた集計（計画の後に足した表）
+
+最終組み入れの対応づけの監査（`tiab_exp/humanvotes/curation/audit_odd62/REPORT.md`）の結果を、ベンチを書き換えずに重ねて集計する。`docs/experiment_plan_humanvotes.md` の表ではなく、結果を見た後に足した集計として、分けて報告する。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.audit_overlay --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy_audit --markdown
+```
+
+訂正の内容は `tiab_exp/humanvotes/vembye_audit_corrections.json` にある。入力のハッシュと、訂正がベンチと合っていること（対応が実在すること）を確かめてから書き出す。合わなければ何も書かずに止まる。出力先をベンチの中にはできない。
+
+版は 4 つ。`plan` は何も変えない版で、`rules_versions.csv` の `plan` の行は上の `rules.csv` と一致する。`set_aside_pass` は、campbell_voluntary の `uncertainTA.ris` だけにあるレコードを抄録段階の通過とし、同じレビューの保留のみの票を include として数える。`links_strict` は、レビューが引用した文献そのものではないレコード（別の記事、同じ研究の別の版）との対応を外し、対応が残らないレコードを `label_final` 0 にする。同じ文献かどうか不明の対応は外さない。`set_aside_pass+links_strict` は両方。
+
+出力は `rules_versions.csv`（版ごとのレコード単位の件数。列は `rules.csv` と同じ）、`report_rules.csv`（版ごとの報告単位の件数）、`report_links.csv`（報告とレコードの対応ごとの、抄録段階の判定と票数）、`summary.json`。報告単位では、対応づいたレコードのどれかが規則を満たせば、その報告を拾えたと数える。同じ文献の重複レコードの片方だけが除外されていても、見落としにならない。重複レコードは判定者の組が違うことがあるので、報告単位に `single` の規則は無い。検索レコードに対応づかなかった報告は、どの版でも対象に入らない。

@@ -33,10 +33,11 @@ class Clock:
 
 
 class Session:
-    def __init__(self, polls=(), post=None):
+    def __init__(self, polls=(), post=None, cancel=None):
         self.polls = iter(polls)
         self.response = post if post is not None else Response(payload={"data": {"id": "task-1", "status": 1}})
-        self.posts, self.gets, self.closed = [], [], 0
+        self.cancel_response = cancel if cancel is not None else Response()
+        self.posts, self.gets, self.cancels, self.closed = [], [], [], 0
 
     def __call__(self):
         return self
@@ -45,6 +46,11 @@ class Session:
         self.closed += 1
 
     def post(self, url, **kwargs):
+        if url.endswith("/cancel"):
+            self.cancels.append((url, kwargs))
+            if isinstance(self.cancel_response, Exception):
+                raise self.cancel_response
+            return self.cancel_response
         self.posts.append((url, kwargs))
         if isinstance(self.response, Exception):
             raise self.response
@@ -64,6 +70,11 @@ def send(session, clock=None):
         URL, headers=HEADERS, json={"app": "infsh/model@version"}, timeout=(15, 120), allow_redirects=False)
 
 
+def assert_cancelled(session):
+    assert session.cancels == [("https://api.inference.sh/tasks/task-1/cancel",
+                               dict(headers=HEADERS, timeout=(15, 30), allow_redirects=False))]
+
+
 def test_request():
     config = backends.load_registry()["decision-2.0-lux-9b"]
     record = dataset.record("A", 1, "T", "", 0, 0)
@@ -75,13 +86,18 @@ def test_request():
 
 
 @pytest.mark.parametrize("phase", ["post", "get"])
-@pytest.mark.parametrize("error", [requests.exceptions.ConnectionError, requests.exceptions.Timeout])
+@pytest.mark.parametrize("error", [requests.exceptions.ConnectionError, requests.exceptions.Timeout,
+                                   requests.exceptions.ChunkedEncodingError, TimeoutError, ConnectionError])
 def test_transport_propagates(phase, error):
     exc = error("transport")
     session = Session(post=exc) if phase == "post" else Session([exc])
     with pytest.raises(error) as caught:
         send(session)
     assert caught.value is exc
+    if phase == "get":
+        assert_cancelled(session)
+    else:
+        assert not session.cancels
 
 
 @pytest.mark.parametrize("phase", ["post", "get"])
@@ -91,7 +107,9 @@ def test_http_response_unchanged(phase, status):
     session = Session(post=response) if phase == "post" else Session([response])
     assert send(session) is response
     if phase == "post":
-        assert not session.gets
+        assert not session.gets and not session.cancels
+    else:
+        assert_cancelled(session)
 
 
 @pytest.mark.parametrize("phase", ["post", "get"])
@@ -103,11 +121,17 @@ def test_malformed(phase, payload):
     assert result.status_code == 502
     assert result.json() == {"error": "MalformedTaskResponse"}
     assert result.text and result.headers == {}
+    if phase == "get":
+        assert_cancelled(session)
+    else:
+        assert not session.cancels
 
 
 @pytest.mark.parametrize("data", [{}, {"id": None}, {"id": 1}])
 def test_post_requires_string_id(data):
-    assert send(Session(post=Response(payload={"data": data}))).status_code == 502
+    session = Session(post=Response(payload={"data": data}))
+    assert send(session).status_code == 502
+    assert not session.cancels
 
 
 def test_nonterminal_states_and_complete():
@@ -119,6 +143,7 @@ def test_nonterminal_states_and_complete():
     assert response.json() == {"id": "task-1", "provider": "inference.sh", "model": MODEL,
                                "output": completed()["data"]["output"], "usage": {"input_tokens": 244}}
     assert len(session.posts) == 1 and len(session.gets) == 10
+    assert not session.cancels
     assert clock.sleeps == [.5] * 10
     for url, kwargs in session.gets:
         assert url == "https://api.inference.sh/tasks/task-1"
@@ -136,15 +161,19 @@ def test_missing_output(output):
 
 
 def test_over_limit():
-    response = send(Session([Response(payload={"data": {
-        "status": 11, "output": None, "error": "question max_length_exceeded details"}})]))
+    session = Session([Response(payload={"data": {
+        "status": 11, "output": None, "error": "question max_length_exceeded details"}})])
+    response = send(session)
+    assert not session.cancels
     assert response.status_code == 200
     assert response.json() == {"id": "task-1", "provider": "inference.sh", "rejected": "max_length_exceeded"}
 
 
 @pytest.mark.parametrize("status,error", [(11, "x" * 220), (11, None), (12, "cancelled"), (12, None)])
 def test_task_failed(status, error):
-    response = send(Session([Response(payload={"data": {"status": status, "error": error}})]))
+    session = Session([Response(payload={"data": {"status": status, "error": error}})])
+    response = send(session)
+    assert not session.cancels
     assert response.status_code == 502
     assert response.json() == {"error": "TaskFailed: " + str(error or status)}
 
@@ -158,16 +187,52 @@ def test_task_error_key_redacted_before_truncation():
     assert outcome.status == "failed" and KEY[:5] not in outcome.error and "[REDACTED]"[:5] in outcome.error
 
 
-def test_deadline_includes_post():
+@pytest.mark.parametrize("post_seconds", [299, 300])
+def test_deadline_includes_post(post_seconds):
     clock = Clock()
     class SlowSession(Session):
         def post(self, url, **kwargs):
-            clock.now += 299
+            if not url.endswith("/cancel"):
+                clock.now += post_seconds
             return super().post(url, **kwargs)
     session = SlowSession([Response(payload={"data": {"status": 9}})])
     with pytest.raises(requests.exceptions.Timeout):
         send(session, clock)
-    assert clock.now == 300 and len(session.gets) == 1
+    assert clock.now == 300 and len(session.gets) == (1 if post_seconds == 299 else 0)
+    assert_cancelled(session)
+
+
+@pytest.mark.parametrize("error", [requests.exceptions.RequestException, TimeoutError, ConnectionError])
+@pytest.mark.parametrize("outcome", ["transport", "http", "malformed", "deadline"])
+def test_cancel_exception_ignored(error, outcome):
+    check_cancel_failure(error("cancel"), outcome)
+
+
+@pytest.mark.parametrize("outcome", ["transport", "http", "malformed", "deadline"])
+def test_cancel_http_error_ignored(outcome):
+    check_cancel_failure(Response(500), outcome)
+
+
+def check_cancel_failure(cancel, outcome):
+    original = requests.exceptions.Timeout("poll") if outcome == "transport" else Response(503)
+    if outcome == "malformed":
+        original = Response(payload=[])
+    session = Session([original], cancel=cancel)
+    if outcome == "deadline":
+        ticks = iter([0, 300])
+        with pytest.raises(requests.exceptions.Timeout):
+            inferencesh.Session(session, monotonic=lambda: next(ticks)).post(URL, headers=HEADERS)
+    elif outcome == "transport":
+        with pytest.raises(requests.exceptions.Timeout) as caught:
+            send(session)
+        assert caught.value is original
+    else:
+        result = send(session)
+        if outcome == "http":
+            assert result is original
+        else:
+            assert result.status_code == 502 and result.json() == {"error": "MalformedTaskResponse"}
+    assert_cancelled(session)
 
 
 @pytest.mark.parametrize("p", [0, 1, .4])
