@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "sources": [
+    {
+      "id": "mortensen2017",
+      "citation": "Mortensen ML, Adam GP, Trikalinos TA, Kraska T, Wallace BC. An exploration of crowdsourcing citation screening for systematic reviews. Res Synth Methods. 2017;8:366-386.",
+      "doi": "10.1002/jrsm.1252",
+      "data_url": "https://github.com/bwallace/crowd-sourced-ebm",
+      "revision": "297806d9f7db602b1f0c1f046d61a46293a42b53",
+      "license": "none stated",
+      "domain": "medicine",
+      "rater_type": "crowd",
+      "vote_stage": "title_abstract",
+      "caveats": ["votes are crowd workers answering eligibility questions, not the original reviewers", "include/exclude per worker is derived here from the answers, not recorded by the authors", "records are a PubMed subset of each review, not the full search", "no license stated in the repository"],
+      "files": [
+        {"path": "Data/appendicitis.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Data/appendicitis.csv", "sha256": "f52ef0328be09b7d17f951915afa42c80ad79bcafed3dde118bf4c15b6d23b0f", "bytes": 2707263},
+        {"path": "Data/dst.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Data/dst.csv", "sha256": "f6ced2048e673c94bdac8c001d5ce3bcbf6011570c29720f6fde199c2446c4ca", "bytes": 15923225},
+        {"path": "Data/omega3.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Data/omega3.csv", "sha256": "9d5b6572215775c935e36f92f68ca819b3b1b7000a41f673894e31429706cdf1", "bytes": 10536593},
+        {"path": "Data/protonbeam.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Data/protonbeam.csv", "sha256": "db8c460f43a15f3152a88906b87f30f6a3af5c188a95988a97a09cda308c23e8", "bytes": 6233261},
+        {"path": "README.md", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/README.md", "sha256": "6fee83e46083766ef030c4a19b13e6283a4e251839e21ed751ff2d29bc4d1d19", "bytes": 126},
+        {"path": "Results/Appendicitis.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/Appendicitis.csv", "sha256": "5a9c885fe85085299a03c4d3cc90efbde1c297eb076a3451121aedff610f14ee", "bytes": 1672762},
+        {"path": "Results/Appendicitis_Lvl2.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/Appendicitis_Lvl2.csv", "sha256": "d20151cb030d1471dd5482ef6b9e76e7a12e4386814fc3937268a23ad0a24436", "bytes": 1672766},
+        {"path": "Results/Appendicitis_processing.r", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/Appendicitis_processing.r", "sha256": "38e294e052dd29dce3cf63d873cdaf67e6b120831822b51e6ecfcb8ba5fce32e", "bytes": 11886},
+        {"path": "Results/DST.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/DST.csv", "sha256": "8d0a6f46f31c0da2046e5394c0b1d5ae96d81ebd4a13f2b89de00d7fa64671c6", "bytes": 8147041},
+        {"path": "Results/DST_Lvl2.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/DST_Lvl2.csv", "sha256": "c135ed7e929ca4e462d457afc418415c0e47a3749784456b4c74f3e5500fe61a", "bytes": 8147041},
+        {"path": "Results/DST_processing.r", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/DST_processing.r", "sha256": "2137ebc3ec1c97562f70489deb14683a410cd6d90f87a1cae94fb8bf0e109720", "bytes": 10925},
+        {"path": "Results/Omega3.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/Omega3.csv", "sha256": "6d89d1eb96f4d7ee21c5004674035bfa95cf74bbd89635022cdf093c20989831", "bytes": 5714826},
+        {"path": "Results/Omega3_Lvl2.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/Omega3_Lvl2.csv", "sha256": "f0dbe892e4690e238bfb206daa72b998b655f399c125d14b9b54e872f653ee9e", "bytes": 5714826},
+        {"path": "Results/Omega3_processing.r", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/Omega3_processing.r", "sha256": "7580fa98d0c19fb59abdf7cc14715d738ebde2f1b3b0ff32c7c6b2252ac2d913", "bytes": 9017},
+        {"path": "Results/ProtonBeam.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/ProtonBeam.csv", "sha256": "397d16c0e2bb65699563a07ea835eee2b5d64030675d1f6360d0998a44c88dc4", "bytes": 4727463},
+        {"path": "Results/ProtonBeam_Lvl2.csv", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/ProtonBeam_Lvl2.csv", "sha256": "ef4743e0c923a007e0192566f4fde4ba6646c4b745a30f75e6c4fc548e80e1e6", "bytes": 4727463},
+        {"path": "Results/ProtonBeam_processing.r", "url": "https://raw.githubusercontent.com/bwallace/crowd-sourced-ebm/297806d9f7db602b1f0c1f046d61a46293a42b53/Results/ProtonBeam_processing.r", "sha256": "aa12e435f4c2486febc25ab7c7a9bcf1d643a0c5d011deaa124baa2332574409", "bytes": 11941}
+      ]
+    },
+    {
+      "id": "vallamchetla2025",
+      "citation": "Vallamchetla SK, et al. Do it faster with PICOS: Generative AI-Assisted systematic review screening. J Biomed Inform. 2025;168:104860.",
+      "doi": "10.1016/j.jbi.2025.104860",
+      "data_url": "https://data.mendeley.com/datasets/4bgt2p5hrd/1",
+      "revision": "10.17632/4bgt2p5hrd.1",
+      "license": "CC BY-NC 4.0",
+      "domain": "medicine",
+      "rater_type": "trainee",
+      "vote_stage": "title_abstract",
+      "caveats": ["one review", "raters A1 and B1 saw an LLM-generated PICOS summary; only A2 and B2 screened on title and abstract alone", "the reference label is described as expert review; whether it is the post-full-text inclusion is not verified", "non-commercial license"],
+      "files": [{"path": "Screening_articles and decisions.csv", "url": "https://prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com/b60fe6d2-1556-4d44-847f-da52cfe98971", "sha256": "11e8cba6a21f936253e9a2c85d88b942efcdf5401b1e8b7bf5cbcedd0e851425", "bytes": 1963035}]
+    },
+    {
+      "id": "haq2026",
+      "citation": "Haq Y, et al. Cloud Outsourcing Risk Management for Cloud Consumers: A Systematic Literature Review. ACM Comput Surv. 2026;58(12):297.",
+      "doi": "10.1145/3808691",
+      "data_url": "https://github.com/yasir-haq/cloud_risk_SLR",
+      "revision": "a3a13a4f078b71ce7e3b7e47d0b2198528e19f4b",
+      "license": "none stated",
+      "domain": "computing",
+      "rater_type": "author",
+      "vote_stage": "title",
+      "caveats": ["not a health topic", "per-rater votes exist for the title stage only; the abstract stage has only a verdict", "the README says conflicting titles were revisited separately, so the stored votes may not be first-pass votes", "no license stated in the repository"],
+      "files": [
+        {"path": "README.md", "url": "https://raw.githubusercontent.com/yasir-haq/cloud_risk_SLR/a3a13a4f078b71ce7e3b7e47d0b2198528e19f4b/README.md", "sha256": "09c0e49b2debc1db40709581c486a8a42b92842e9a3166f48d847daa0ec6894f", "bytes": 7316},
+        {"path": "data_extraction.csv", "url": "https://raw.githubusercontent.com/yasir-haq/cloud_risk_SLR/a3a13a4f078b71ce7e3b7e47d0b2198528e19f4b/data_extraction.csv", "sha256": "2195be7ccee6c36269bff9741c6233022d53f285fe77413b0b4b8a6458eeb7fa", "bytes": 34901},
+        {"path": "quality_assessment_result.csv", "url": "https://raw.githubusercontent.com/yasir-haq/cloud_risk_SLR/a3a13a4f078b71ce7e3b7e47d0b2198528e19f4b/quality_assessment_result.csv", "sha256": "d0dbfa5130e0386e0c9bd5e597c26faa34f73c99b7607ac26bf4ca906fc0c2ef", "bytes": 10934},
+        {"path": "screening_results_all_records.csv", "url": "https://raw.githubusercontent.com/yasir-haq/cloud_risk_SLR/a3a13a4f078b71ce7e3b7e47d0b2198528e19f4b/screening_results_all_records.csv", "sha256": "dd07b40318e19d518a2fdb2fc26a12c537a54585e9b1636bb31c1801643c53ff", "bytes": 1418976}
+      ]
+    }
+  ]
+}

@@ -54,6 +54,8 @@ PYTHONUTF8=1 python -m tiab_exp.run --dataset ../simulation/results/datasets/sea
 PYTHONUTF8=1 python -m tiab_exp.export --run ../simulation/results/experiments/searchbench/jev-1.13.0/direct/long --dataset ../simulation/results/datasets/searchbench --out ../simulation/results/scores/searchbench_jev_long.jsonl.gz
 PYTHONUTF8=1 python -m tiab_exp.carry --from-run ../simulation/results/experiments/searchbench/jev-1.13.0/direct/long --from-dataset ../simulation/results/datasets/searchbench --to-dataset ../simulation/results/datasets/searchbench_corrected --out ../simulation/results/experiments --model jev-1.13.0
 PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long.jsonl.gz --label-a short --label-b long --out /data/contrast
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.fetch --source all --out ../simulation/results/humanvotes/raw
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.build --source all --raw ../simulation/results/humanvotes/raw --out ../simulation/results/humanvotes/bench
 ```
 
 このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。
