@@ -139,3 +139,38 @@ def test_chan_missing_text(tmp_path, fields):
     row = chan_manual.convert(path, tmp_path / "out").records["A"][0]
     assert row["title"] == row["abstract"] == ""
     assert row["has_title"] is False and row["has_abstract"] is False
+
+
+@pytest.mark.parametrize("label_ta, label", [(None, 0), (0, 1)])
+@pytest.mark.parametrize("flag", [None, False])
+def test_strict_labels(tmp_path, label_ta, label, flag):
+    data = make_data(tmp_path / "data", n=1, reviews=("A",))
+    assert "label_ta_nullable" not in data.manifest
+    rows = [dataset.record("A", 0, "title", "abstract", label_ta, label)]
+    reviews = [dict(data.reviews["A"], **dataset.counts(rows))]
+    options = {} if flag is None else {"label_ta_nullable": flag}
+    with pytest.raises(ValueError, match="invalid record"):
+        dataset.write(tmp_path / "bad", "tiny", "test", {}, reviews, rows, **options)
+    if flag is False:
+        data.manifest["label_ta_nullable"] = False
+    with pytest.raises(ValueError, match="invalid record"):
+        dataset.validate(data.manifest, reviews, rows)
+
+
+@pytest.mark.parametrize("nullable", [False, True])
+def test_nullable_flag_output_difference(tmp_path, nullable):
+    data = make_data(tmp_path / "data", n=1, reviews=("A",))
+    reviews, records = list(data.reviews.values()), data.records["A"]
+    dataset.write(tmp_path / "out", "tiny", "test", {}, reviews, records, label_ta_nullable=nullable)
+    with pytest.raises(ValueError, match="non-empty output differs"):
+        dataset.write(tmp_path / "out", "tiny", "test", {}, reviews, records, label_ta_nullable=not nullable)
+
+
+@pytest.mark.parametrize("field, value", [("label", None), ("label", True), ("label_ta", True),
+                                         ("label_ta", 1.0), ("label_ta", 2)])
+def test_nullable_still_validates_labels(tmp_path, field, value):
+    data = make_data(tmp_path / "data", n=1, reviews=("A",))
+    rows = data.records["A"]
+    rows[0][field] = value
+    with pytest.raises(ValueError, match="invalid record"):
+        dataset.validate(dict(data.manifest, label_ta_nullable=True), list(data.reviews.values()), rows)

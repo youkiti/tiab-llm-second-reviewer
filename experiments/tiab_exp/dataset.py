@@ -64,7 +64,7 @@ def record(review, key, title, abstract, label_ta, label):
 
 
 def counts(records):
-    return dict(n_records=len(records), r_ta=sum(r["label_ta"] for r in records),
+    return dict(n_records=len(records), r_ta=sum(r["label_ta"] == 1 for r in records),
                 r_final=sum(r["label"] for r in records))
 
 
@@ -77,6 +77,9 @@ class Dataset:
 
 
 def validate(manifest, reviews, records):
+    nullable = manifest.get("label_ta_nullable", False)
+    if type(nullable) is not bool:
+        raise ValueError("dataset.json line 1: invalid label_ta_nullable")
     ids, groups = set(), {r["review"]: [] for r in reviews}
     order = [r["review"] for r in reviews]
     if order != sorted(set(order)):
@@ -96,8 +99,10 @@ def validate(manifest, reviews, records):
                 assert type(row["has_" + field]) is bool
                 assert row["has_" + field] == bool(row[field].strip())
             assert type(row["label"]) is int and row["label"] in (0, 1)
-            assert type(row["label_ta"]) is int and row["label_ta"] in (0, 1)
-            assert row["label"] <= row["label_ta"]
+            assert (nullable and row["label_ta"] is None or
+                    type(row["label_ta"]) is int and row["label_ta"] in (0, 1))
+            if not nullable:
+                assert row["label"] <= row["label_ta"]
         except (AssertionError, KeyError, TypeError) as exc:
             raise ValueError(f"review {rid}, records.jsonl.gz line {number}: invalid record") from exc
         ids.add(row["id"])
@@ -119,7 +124,7 @@ def validate(manifest, reviews, records):
         except (AssertionError, KeyError, TypeError) as exc:
             raise ValueError(f"review {rid}, reviews.jsonl line {number}: invalid review/counts") from exc
     totals = dict(reviews=len(reviews), records=len(records),
-                  r_ta=sum(r["label_ta"] for r in records),
+                  r_ta=sum(r["label_ta"] == 1 for r in records),
                   r_final=sum(r["label"] for r in records),
                   no_abstract=sum(not r["has_abstract"] for r in records),
                   no_title=sum(not r["has_title"] for r in records))
@@ -128,7 +133,9 @@ def validate(manifest, reviews, records):
     return groups
 
 
-def write(path, name, adapter, source, reviews, records):
+def write(path, name, adapter, source, reviews, records, *, label_ta_nullable=False):
+    if type(label_ta_nullable) is not bool:
+        raise ValueError("label_ta_nullable must be boolean")
     path = Path(path)
     reviews = sorted(reviews, key=lambda r: r["review"])
     groups = {r["review"]: [] for r in reviews}
@@ -141,14 +148,17 @@ def write(path, name, adapter, source, reviews, records):
                     source=source, criteria_variants=sorted(reviews[0]["criteria"]) if reviews else [],
                     files={k: hashlib.sha256(v).hexdigest() for k, v in blobs.items()},
                     counts=dict(reviews=len(reviews), records=len(records),
-                                r_ta=sum(r["label_ta"] for r in records),
+                                r_ta=sum(r["label_ta"] == 1 for r in records),
                                 r_final=sum(r["label"] for r in records),
                                 no_abstract=sum(not r["has_abstract"] for r in records),
                                 no_title=sum(not r["has_title"] for r in records)))
+    if label_ta_nullable:
+        manifest["label_ta_nullable"] = True
     validate(manifest, reviews, records)
     if path.exists() and any(path.iterdir()):
         old = load(path)
-        if old.manifest["files"] != manifest["files"] or any(
+        if (old.manifest.get("label_ta_nullable", False) != label_ta_nullable or
+                old.manifest["files"] != manifest["files"]) or any(
                 old.manifest[k] != manifest[k] for k in ("name", "adapter", "source")):
             raise ValueError("non-empty output differs from converted dataset")
         return old
