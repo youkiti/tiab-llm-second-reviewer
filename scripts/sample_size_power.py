@@ -60,15 +60,22 @@ def main() -> None:
 
     print("\n== Allowed failures by external-validation n ==")
     print(f"  {'n':>4} {'pi0=0.95':>9} {'pi0=0.90':>9}")
-    for n in (50, 59, 69, 82, 100, 110, 120, 132, 150):
+    for n in (50, 59, 61, 69, 82, 100, 110, 120, 132, 150):
         print(f"  {n:>4} {max_failures(n, 0.95):>9} {max_failures(n, 0.90):>9}")
+
+    # n=61 is the fixed external-validation set of protocol v2.0 (D-35).
+    print("\n== Lower limits at n=61 (protocol v2.0 external validation) ==")
+    print(f"  {'failures':>8} {'lower':>7} {'> 0.90':>7}")
+    for f in range(4):
+        limit = lower_limit(61 - f, 61)
+        print(f"  {f:>8} {limit:>7.4f} {str(limit > 0.90):>7}")
 
     print("\n== Power ==")
     header = f"  {'n':>4} {'pi0':>5} {'allow':>6}" + "".join(
         f" {'true=' + str(p):>10}" for p in (0.95, 0.98, 0.99)
     )
     print(header)
-    for n in (69, 100, 120, 132):
+    for n in (61, 69, 100, 120, 132):
         for pi0 in (0.95, 0.90):
             f = max_failures(n, pi0)
             row = f"  {n:>4} {pi0:>5} {f:>6}" + "".join(
