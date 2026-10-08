@@ -174,7 +174,7 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 
 ## 判定者別の票を持つ公開データ（humanvotes）
 
-判定者別の票を持つ3ソースを独立したベンチマークに変換する。モデル実行や調整は行わない。`experiments/` で次を実行する。`--source` は `all`、`mortensen2017`、`vallamchetla2025`、`haq2026` のいずれか。保存先は引数で指定する。
+判定者別の票を持つ4ソースを独立したベンチマークに変換する。モデル実行や調整は行わない。`experiments/` で次を実行する。`--source` は `all`、`mortensen2017`、`vallamchetla2025`、`haq2026`、`vembye2025` のいずれか。保存先は引数で指定する。
 
 ```bash
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.fetch --source all --out ../simulation/results/humanvotes/raw
@@ -198,3 +198,5 @@ Mortensen は医療4レビューの PubMed 部分集合で、検索結果全体�
 Vallamchetla は医療の1レビュー。A1/B1 は LLM 生成 PICOS 要約を見ており、タイトル・抄録だけなのは A2/B2。B1/B2 は経験が多い群としてフラグを付ける。PICOS 要約本文は出力しない。専門家の参照判定が全文後の組み入れかは未確認のため、Gold_std dataset は reference のみに格納し、TA・final は全件 null。監査に判定者別集計、参照陽性数、参照判定の欠損・解釈不能、空抄録・空 DOI・重複タイトル数を記録する。ライセンスは非商用の CC BY-NC 4.0。
 
 Haq は医療以外のクラウドリスク管理のレビュー。著者2人の票はタイトル段階だけで、抄録段階は verdict のみ。抄録本文は存在せず null。元 README は不一致タイトルを個別に再検討したと記載しているため、保存された票が初回判定とは限らない。TA ラベルは全文評価へ進んだこと、final は最終組み入れを表す。タイトル除外・タイトル Relevant で抄録なし・タイトル Relevant かつ抄録ありで抄録除外は、それぞれ後続段階のセルがすべて空の場合のみ両方0とする。タイトル Relevant かつ抄録ありで抄録 Relevant は TA=1 で全文 Included/Excluded を final=1/0、全文判定が空なら final=null とする（全文ありのセルは Yes または空を許容）。未知の文字列やそれ以外の段階の組み合わせは両方 null として例と件数を監査する。監査には7状態の件数、判定者別集計、両者の非 null 票の不一致、title_vote_final 集計、陽性数、空 DOI 数も含める。リポジトリにライセンスの記載はない。
+
+Vembye は Campbell と NIPH の25レビューの RIS と EPPI-Reviewer の full coding report HTML を読み、U1 と ItemId で結合する。判定者別の票は報告書の列の役割から再構成し、include のみなら組み入れ、exclude のみなら除外、両方なら conflicting、uncertain のみなら uncertain として null にする。tag のみの記入は票にしない。RIS の所属ファイルからタイトル・抄録段階の label_ta を導出し、include と exclude の重複や other のみは null、other との重複は include/exclude で決める。label_final と label_reference は全件 null であり、最終組み入れの参照基準には使えない。I/E/D/S flag はライブラリ内の状態として raw に残すだけで、ラベルや除外条件に使わない。RIS にない報告書行の票は出力せず、報告書にない文献は票なしで残す。重複、矛盾、結合漏れ、未解析セル、判定者数、二人の確定票と不一致などをレビュー別に監査する。判定者名は全レビュー共通で匿名化し、自由記述の注記は出力せず、complete・has_note・also_uncertain のフラグだけを残す。HTML と RIS は UTF-8 BOM 対応で読み、必要時のみ cp1252 にフォールバックして記録する。source_row はレビュー内の RIS レコードの通算0始まり位置である。reviews.jsonl には group、author_status、author_status_reason も保存し、著者が解析に使わなかったレビューも除去しない。独立した二重スクリーニングでないレビューやエビデンス・ギャップマップを含むため、利用時はこれらのフィールドと監査結果を確認する。
