@@ -54,10 +54,15 @@ def tabulate(bench, reviews=None):
         if key in labels:
             raise ValueError("duplicate label record")
         labels[key] = row
+    return targets, *tabulate_rows(metadata, targets, labels, json_lines(root / "votes.jsonl.gz"))
+
+
+def tabulate_rows(metadata, targets, labels, votes):
+    """Compute aggregate rows from target labels, validating all target votes."""
     raters = {}
     decided = defaultdict(Counter)
     seen = set()
-    for vote in json_lines(root / "votes.jsonl.gz"):
+    for vote in votes:
         review = vote["review_id"]
         if review not in targets:
             continue
@@ -136,7 +141,7 @@ def tabulate(bench, reviews=None):
     for review in targets:
         assert sum(r["n_records"] for r in coverage_rows if r["review_id"] == review) == sum(
             key[0] == review for key in labels)
-    return targets, [raters[key] for key in sorted(raters)], [rules[key] for key in sorted(rules)], coverage_rows
+    return [raters[key] for key in sorted(raters)], [rules[key] for key in sorted(rules)], coverage_rows
 
 
 def ratio(y, m):
@@ -186,13 +191,19 @@ def markdown(raters, rules, coverage):
           [[r["review_id"], r["rater_id"], ratio(r["tp"], r["n_final_pos"]), ratio(r["tn"], r["n_final_neg"]), ratio(r["n_include"], r["n_decided"])] for r in raters])
 
 
-def analyze(bench, out, reviews=None, show_markdown=False):
+def verify_bench(bench):
+    """Verify the benchmark input hashes and return its manifest and file names."""
     benchmark = json.loads((Path(bench) / "benchmark.json").read_text(encoding="utf-8"))
     verified_files = sorted(["reviews.jsonl", "labels.jsonl.gz", "votes.jsonl.gz"])
     mismatches = [name for name in verified_files
                   if sha256(Path(bench) / name) != benchmark["files"].get(name)]
     if mismatches:
         raise ValueError("benchmark.json does not match: " + ", ".join(mismatches))
+    return benchmark, verified_files
+
+
+def analyze(bench, out, reviews=None, show_markdown=False):
+    benchmark, verified_files = verify_bench(bench)
     targets, raters, rules, coverage = tabulate(bench, reviews)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

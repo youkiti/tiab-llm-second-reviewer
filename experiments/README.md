@@ -223,3 +223,17 @@ Python の出力は `raters.csv`（レビュー×判定者の票数・欠測・�
 `--markdown` は組み入れ文献の票数別内訳、規則別成績、レビュー間の平均・中央値・範囲と pooled 値、判定者別成績を表示し、分母0は `-` とする。R はレビューごとの変量切片を持つ二項正規モデルで要約し、全レビューと指定 ID を除いた集合を出力する。`re_avg` の区間にはレビュー間分散の不確実性が含まれないため、`re` とその区間を読む。`single` の2票は文献内で独立ではないため区間は狭すぎ、約10レビューでは区間が広い。Rscript は成功時にも 0 以外の終了コードを返すことがあるので、成否は出力ファイルで判定する。
 
 最終組み入れはヒトが抄録段階で通した文献から決まるので、ヒト 2 人の OR に有利である。票が初回の独立判定かどうかは分からない。2 票そろうレコードはレビューの一部で、その成績を全レコードに広げない。`label_final` 0 は「組み入れ報告に対応づかなかった」という意味である。
+
+### 監査の結果を重ねた集計（計画の後に足した表）
+
+最終組み入れの対応づけの監査（`tiab_exp/humanvotes/curation/audit_odd62/REPORT.md`）の結果を、ベンチを書き換えずに重ねて集計する。`docs/experiment_plan_humanvotes.md` の表ではなく、結果を見た後に足した集計として、分けて報告する。
+
+```bash
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.audit_overlay --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy_audit --markdown
+```
+
+訂正の内容は `tiab_exp/humanvotes/vembye_audit_corrections.json` にある。入力のハッシュと、訂正がベンチと合っていること（対応が実在すること）を確かめてから書き出す。合わなければ何も書かずに止まる。出力先をベンチの中にはできない。
+
+版は 4 つ。`plan` は何も変えない版で、`rules_versions.csv` の `plan` の行は上の `rules.csv` と一致する。`set_aside_pass` は、campbell_voluntary の `uncertainTA.ris` だけにあるレコードを抄録段階の通過とし、同じレビューの保留のみの票を include として数える。`links_strict` は、レビューが引用した文献そのものではないレコード（別の記事、同じ研究の別の版）との対応を外し、対応が残らないレコードを `label_final` 0 にする。同じ文献かどうか不明の対応は外さない。`set_aside_pass+links_strict` は両方。
+
+出力は `rules_versions.csv`（版ごとのレコード単位の件数。列は `rules.csv` と同じ）、`report_rules.csv`（版ごとの報告単位の件数）、`report_links.csv`（報告とレコードの対応ごとの、抄録段階の判定と票数）、`summary.json`。報告単位では、対応づいたレコードのどれかが規則を満たせば、その報告を拾えたと数える。同じ文献の重複レコードの片方だけが除外されていても、見落としにならない。重複レコードは判定者の組が違うことがあるので、報告単位に `single` の規則は無い。検索レコードに対応づかなかった報告は、どの版でも対象に入らない。
