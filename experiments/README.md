@@ -8,11 +8,14 @@ Python 3.11、numpy、requests、pytest を使用する。以下はリポジト�
 PYTHONUTF8=1 python -m pytest tests -q -p no:cacheprovider
 PYTHONUTF8=1 python -m tiab_exp.adapters.searchbench --bench-root /data/Cochrane-bench --review-list ../docs/searchbench_reviews.csv --chan-dir /data/Cochrane-bench/data/chen/processed --out ../simulation/results/datasets/searchbench --source-git-revision ba67423
 PYTHONUTF8=1 python -m tiab_exp.adapters.chan_manual --input /data/manual_search.jsonl --out ../simulation/results/datasets/chan_manual
+PYTHONUTF8=1 python -m tiab_exp.adapters.humanvotes --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/datasets/humanvotes-vembye10
 PYTHONUTF8=1 python -m tiab_exp.subset --dataset ../simulation/results/datasets/searchbench --name comparison30 --k 30
 PYTHONUTF8=1 python -m tiab_exp.probe --dataset ../simulation/results/datasets/searchbench --model qwen3.8-27b --criteria long --subset comparison30 --n 40 --out ../simulation/results/probes/trial1 --env-file /secrets/api-keys.txt --max-cost 1
 PYTHONUTF8=1 python -m tiab_exp.run --dataset ../simulation/results/datasets/searchbench --model jev-1.13.0 --criteria short,long --subset comparison30 --out ../simulation/results/experiments --env-file /secrets/api-keys.txt --max-cost 20 --max-error-retries 4
 PYTHONUTF8=1 python -m tiab_exp.export --run ../simulation/results/experiments/searchbench/jev-1.13.0/direct/long --dataset ../simulation/results/datasets/searchbench --out ../simulation/results/scores/searchbench_jev_long.jsonl.gz
 ```
+
+humanvotes アダプターは空でない採用基準のリストを持つレビューだけを変換する。`label_ta` の null は null のまま保存する。`label` は `label_final` であり、1 は最終組み入れ報告に対応する検索レコード、0 は対応しない検索レコードを意味し、全文評価で除外されたことを意味しない。`label_ta_nullable` を有効にして保存し、`label=1` でも `label_ta=1` とは限らない。判定者別の票はコピーしない。
 
 ## データと固定サブセット
 
