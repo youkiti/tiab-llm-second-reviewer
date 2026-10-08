@@ -58,6 +58,7 @@ PYTHONUTF8=1 python -m tiab_exp.contrast --a /data/short.jsonl.gz --b /data/long
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.fetch --source all --out ../simulation/results/humanvotes/raw
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.build --source all --raw ../simulation/results/humanvotes/raw --out ../simulation/results/humanvotes/bench
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.accuracy --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy --markdown
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.audit_overlay --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy_audit --markdown  # 監査の結果を重ねた、計画の後に足した表（ベンチは書き換えない）
 ```
 
 このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。
