@@ -60,6 +60,7 @@ PYTHONUTF8=1 python -m tiab_exp.humanvotes.build --source all --raw ../simulatio
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.combine --bench ../simulation/results/humanvotes/bench/vembye2025 --scores jev=/data/jev.jsonl.gz --scores qwen=/data/qwen.jsonl.gz --out ../simulation/results/humanvotes/combine --markdown
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.accuracy --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy --markdown
 PYTHONUTF8=1 python -m tiab_exp.humanvotes.audit_overlay --bench ../simulation/results/humanvotes/bench/vembye2025 --out ../simulation/results/humanvotes/accuracy_audit --markdown  # 監査の結果を重ねた、計画の後に足した表（ベンチは書き換えない）
+PYTHONUTF8=1 python -m tiab_exp.humanvotes.overlap --bench ../simulation/results/humanvotes/bench/vembye2025 --scores jev=/data/jev.jsonl.gz --scores qwen=/data/qwen.jsonl.gz --out ../simulation/results/humanvotes/overlap --markdown  # ヒトの票と AI の判定の重なり（計画の後に足した表）
 ```
 
 このマシンのコンソールは cp932 なので、Python は常に `PYTHONUTF8=1` を付けて起動する。
