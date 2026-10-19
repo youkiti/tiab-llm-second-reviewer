@@ -277,8 +277,9 @@ def withheld(fit):
     """Plan 7: reasons not to show the estimate (sparse, boundary_mass, variance 0, warnings)."""
     reasons = [name for flag, name in WITHHOLD if fit.get(flag) == "TRUE"]
     # lme4's singular-fit message is the variance-0 flag itself, not a separate warning
+    # (variance 0 is decided by the tau_zero flag only)
     notes = [n for n in fit.get("note", "").split(" | ")
-             if n and not (fit.get("tau_zero") == "TRUE" and n.startswith("boundary (singular) fit"))]
+             if n and not n.startswith("boundary (singular) fit")]
     if fit.get("fitted") != "TRUE":
         reasons.append("当てはめなし")
     elif notes:
@@ -328,6 +329,8 @@ def d31_list(args):
         criteria = reviews[rid].get("criteria", {}).get(args.criteria)
         if not criteria:
             raise ValueError(f"missing {args.criteria} criteria: {rid}")
+        if set(s.ids) != set(b[rid].ids):
+            raise ValueError(f"score record ids differ: {rid}")
         lookup = dict(zip(b[rid].ids, b[rid].p))
         # SOP 3.2 and 3.3: final inclusions with a valid output below the threshold; missing
         # outputs went to the human check and are not read.

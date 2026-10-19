@@ -118,6 +118,8 @@ def test_withheld():
     assert e.withheld(dict(base, note="Model failed to converge")) == ["警告"]
     assert e.withheld(dict(base, sparse="TRUE")) == ["sparse"]
     assert e.withheld(dict(base, boundary_mass="TRUE")) == ["boundary_mass"]
+    # the singular-fit message alone is not a warning; variance 0 comes from tau_zero only
+    assert e.withheld(dict(base, note="boundary (singular) fit: see help('isSingular')")) == []
     assert e.withheld(dict(base, fitted="FALSE", note="not fitted")) == ["当てはめなし"]
 
 
@@ -166,6 +168,20 @@ def test_d31_list(tmp_path):
     assert [r["record_id"] for r in rows] == ["x1", "y1"]
     assert rows[0]["r_final"] == "3" and rows[0]["qwen_p"] == "0.5" and rows[1]["qwen_p"] == ""
     assert rows[1]["criteria_ref"] == "ds/reviews.jsonl#y.criteria.long"
+
+
+def test_d31_list_rejects_record_ids(tmp_path):
+    records = [dict(id=rid, review="x", label=1, label_ta=1, p=.1, has_abstract=True)
+               for rid in ("x1", "x2")]
+    scores(tmp_path / "a.gz", records)
+    scores(tmp_path / "b.gz", [records[0], dict(records[1], id="x3")])
+    data = tmp_path / "ds"
+    data.mkdir()
+    (data / "reviews.jsonl").write_text(json.dumps(dict(review="x", criteria={"long": "c"})) + "\n",
+                                        encoding="utf-8")
+    with pytest.raises(ValueError, match="score record ids differ: x"):
+        e.main(["d31-list", "--scores-a", str(tmp_path / "a.gz"), "--scores-b", str(tmp_path / "b.gz"),
+                "--dataset", str(data), "--out", str(tmp_path / "d31.csv")])
 
 
 def test_d31_sensitivity(inputs):
