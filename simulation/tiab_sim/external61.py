@@ -503,7 +503,13 @@ def study_masks(args, expected):
                 reproduced[key] = dict(run_human_arm(arm, ds), n=ds.n)
             if mode == "independent":
                 event_arms = ("hybrid_fixed", "adaptive_stratified")
-                batches = {int(stored[arms[arm], review].get("calib_batch") or 500) for arm in event_arms}
+                batches = set()
+                for arm in event_arms:
+                    procedure = arms[arm]
+                    batch = stored[procedure, review].get("calib_batch")
+                    if batch is None or batch == "":
+                        raise ValueError(f"runs.csv missing calib_batch: {procedure} {review}")
+                    batches.add(int(batch))
                 if len(batches) != 1:
                     raise ValueError(f"calib_batch rows disagree: s2a_hybrid s2b_adaptive {review}")
                 recorded = {}
@@ -576,6 +582,10 @@ def study_sensitivity(args):
     for procedure in PROCEDURES:
         for review in sorted(expected):
             key = (procedure, review)
+            if key not in rows:
+                raise ValueError(f"missing table row: {procedure} {review}")
+            if key not in masks:
+                raise ValueError(f"missing mask: {procedure} {review}")
             sa, row, mask = scores[review], rows[key], masks[key]
             if (len(sa.ids), int(sa.label.sum()), int((mask & sa.label).sum())) != (
                     row["n"], row["r_final"], row["tp_final"]):
@@ -598,7 +608,8 @@ def study_sensitivity(args):
     manifest = dict(input_sha256={k: _hash(v) for k, v in inputs.items()},
                     label_sha256={review: _hash(path) for review, path in labels.items()},
                     threshold=args.threshold, master_seed=args.master_seed, config="protocol_v115",
-                    git_revision=git_revision(), reviews=len(expected), final_records=args.expect_r,
+                    git_revision=git_revision(), reviews=len(expected),
+                    final_records=sum(int(scores[review].label.sum()) for review in expected),
                     studies=total, records_with_multiple_studies=multiple,
                     analysis="post hoc: added after the external-validation results were seen")
     out = Path(args.out)

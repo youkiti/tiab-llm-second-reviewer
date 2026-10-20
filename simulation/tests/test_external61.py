@@ -244,7 +244,9 @@ def study_inputs(tmp_path):
     sources = []
     for review, (n, r, ta) in counts.items():
         path = labels / f"PMC{review}.jsonl"
-        path.write_text("".join(json.dumps(dict(pmid=str(i), study_id=[f"study{i}"] if i < r else None,
+        path.write_text("".join(json.dumps(dict(pmid=str(i), study_id=(["study0"] if review == "a" and i == 1 else
+                                                         ["study2", "studyX"] if review == "b" and i == 2 else
+                                                         [f"study{i}"]) if i < r else None,
                                                label="included" if i < r else "abstract_excluded")) + "\n"
                                 for i in range(n)), encoding="utf-8")
         sources.append(dict(path="original\\labels\\" + path.name, sha256=e._hash(path)))
@@ -280,17 +282,45 @@ def study_inputs(tmp_path):
 
 
 def test_study_sensitivity(study_inputs, tmp_path, capsys):
+    from tiab_sim.replay import load_scores
+
     e.main(study_inputs + ["--markdown"])
     table = {(r["procedure"], r["review"]): r for r in read(tmp_path / "table/reviews.csv")}
+    mappings = {}
+    for review in "abc":
+        path = tmp_path / f"bench/data/processed/tiny/search_screen_benchmark/labels/PMC{review}.jsonl"
+        studies = {}
+        for line in path.read_text(encoding="utf-8").splitlines():
+            label = json.loads(line)
+            if label["label"] == "included":
+                for study in label["study_id"]:
+                    studies.setdefault(study, set()).add(f"{review}:{label['pmid']}")
+        mappings[review] = studies
+    found_a, found_b = [], []
+    for path, found in ((tmp_path / "a.gz", found_a), (tmp_path / "b.gz", found_b)):
+        for review, scores_ in load_scores(path).items():
+            found.extend(rid for rid, final, p in zip(scores_.ids, scores_.label, scores_.p)
+                         if final and (p >= .3 or p != p))
+    simple_found = {"s4_either": set(found_a) | set(found_b),
+                    "ref_a_alone": set(found_a), "ref_b_alone": set(found_b)}
     rows = read(tmp_path / "study/reviews.csv")
     assert len(rows) == 36
     for row in rows:
         original = table[row["procedure"], row["review"]]
         for field in ("n", "r_final", "tp_final", "effort"):
             assert float(row[field]) == float(original[field])
-        for study, record in (("r_study", "r_final"), ("tp_study", "tp_final"),
-                              ("fn_study", "fn_final"), ("sens_study", "sens_final"), ("fail_study", "fail")):
-            assert row[study] == original[record]
+        studies = mappings[row["review"]]
+        r_study, tp_study = int(row["r_study"]), int(row["tp_study"])
+        assert r_study == len(studies)
+        if row["procedure"] in simple_found:
+            found = simple_found[row["procedure"]]
+            assert int(row["tp_final"]) == len(found & set().union(*studies.values()))
+            assert tp_study == sum(bool(records & found) for records in studies.values())
+        else:
+            assert 0 <= tp_study <= r_study
+            if row["tp_final"] == row["r_final"]:
+                assert tp_study == r_study
+        assert int(row["fn_study"]) == r_study - tp_study
         assert "pass" not in row
     saved = {(r["procedure"], r["stratum"]): r for r in read(tmp_path / "table/judgement.csv")}
     for row in read(tmp_path / "study/summary.csv"):
@@ -298,17 +328,25 @@ def test_study_sensitivity(study_inputs, tmp_path, capsys):
         for field in ("reviews", "evaluable"):
             assert row[field] == original[field]
         for output, source in (("failures_record", "failures"), ("lower95_record", "lower95"),
-                               ("failures_study", "failures"), ("successes_study", "successes"),
-                               ("lower95_study", "lower95"), ("reviews_with_missed_study", "reviews_with_fn"),
-                               ("missed_studies", "fn_final"), ("r_study_total", "r_final_total"),
-                               ("pooled_sens_study", "pooled_sens"), ("fn_record", "fn_final")):
+                               ("fn_record", "fn_final")):
             assert row[output] == original[source]
+        subset = [r for r in rows if r["procedure"] == row["procedure"] and (
+            row["stratum"] == "all" or
+            (int(r["r_final"]) < 20) == (row["stratum"] == "r_final<20"))]
+        assert int(row["r_study_total"]) == sum(int(r["r_study"]) for r in subset)
+        assert int(row["missed_studies"]) == sum(int(r["fn_study"]) for r in subset)
+        assert int(row["reviews_with_missed_study"]) == sum(int(r["fn_study"]) > 0 for r in subset)
         assert "pass" not in row
     missed = read(tmp_path / "study/missed.csv")
-    assert missed and all(r["records"] == "1" for r in missed)
+    assert missed
+    for row in missed:
+        records = mappings[row["review"]][row["study_id"]]
+        assert int(row["records"]) == len(records)
+        assert set(row["record_ids"].split("|")) == records
     manifest = json.loads((tmp_path / "study/manifest.json").read_text(encoding="utf-8"))
+    # One shared study removes a study; one record with two study ids adds one.
     assert (manifest["reviews"], manifest["final_records"], manifest["studies"]) == (3, 28, 28)
-    assert manifest["records_with_multiple_studies"] == 0
+    assert manifest["records_with_multiple_studies"] == 1
     assert len(manifest["input_sha256"]) == 10 and len(manifest["label_sha256"]) == 3
     assert manifest["analysis"] == "post hoc: added after the external-validation results were seen"
     assert capsys.readouterr().out.endswith("study-sensitivity: 3 reviews, 28 studies\n")
@@ -318,6 +356,24 @@ def test_study_sensitivity(study_inputs, tmp_path, capsys):
     row["fn_final"] = str(int(row["fn_final"]) + 1)
     e._write(tmp_path / "table/reviews.csv", rows)
     with pytest.raises(ValueError, match=f"{row['procedure']} {row['review']}"):
+        e.main(study_inputs)
+
+
+@pytest.mark.parametrize("arm,procedure", [("hybrid_fixed", "s2a_hybrid"),
+                                           ("adaptive_stratified", "s2b_adaptive")])
+@pytest.mark.parametrize("missing_column", [False, True])
+def test_study_sensitivity_missing_calib_batch(study_inputs, tmp_path, arm, procedure, missing_column):
+    path = tmp_path / "independent/runs.csv"
+    rows = read(path)
+    if missing_column:
+        for row in rows:
+            row.pop("calib_batch")
+        procedure = "s2a_hybrid"
+    else:
+        row = next(r for r in rows if r["arm"] == arm and r["scenario_id"] == "replay_a")
+        row["calib_batch"] = ""
+    e._write(path, rows)
+    with pytest.raises(ValueError, match=f"runs.csv missing calib_batch: {procedure} a"):
         e.main(study_inputs)
 
 
