@@ -14,9 +14,14 @@ Usage:
 
 import argparse
 import csv
+import hashlib
+import json
+import subprocess
 import random
 import statistics
 from pathlib import Path
+
+from matplotlib.lines import Line2D
 
 import matplotlib
 
@@ -24,6 +29,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 TARGET = 0.95
+XMIN = 0.48
 N_REVIEWS = 61
 
 # Display order and labels. The first eight rows are the judged rows (protocol 13);
@@ -63,7 +69,15 @@ def read_rows(path, sens_col, fail_col):
         got = rows.get(proc, [])
         if len(got) != N_REVIEWS or len({g[0] for g in got}) != N_REVIEWS:
             raise ValueError(f"{path}: {proc} has {len(got)} rows, expected {N_REVIEWS} distinct reviews")
+    lowest = min(g[1] for proc, _ in PROCEDURES for g in rows[proc])
+    if lowest < XMIN:
+        raise ValueError(f"{path}: sensitivity {lowest} is below the axis limit {XMIN}; widen XMIN")
     return rows
+
+
+def sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
 
 
 def main():
@@ -71,20 +85,22 @@ def main():
     ap.add_argument("--reports", required=True, help="table/reviews.csv (report unit)")
     ap.add_argument("--studies", required=True, help="posthoc-study/out/reviews.csv (study unit)")
     ap.add_argument("--out", required=True, help="output path without extension (.png and .pdf are written)")
-    ap.add_argument("--seed", type=int, default=20261020, help="seed for the vertical jitter")
+    ap.add_argument("--seed", type=int, default=20260719, help="seed for the vertical jitter (master seed; cosmetic only)")
     args = ap.parse_args()
 
     reports = read_rows(args.reports, "sens_final", "fail")
     studies = read_rows(args.studies, "sens_study", "fail_study")
+    for proc, _ in PROCEDURES:
+        if {g[0] for g in reports[proc]} != {g[0] for g in studies[proc]}:
+            raise ValueError(f"{proc}: the report-unit and study-unit files cover different reviews")
     rng = random.Random(args.seed)
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})
     fig, ax = plt.subplots(figsize=(8.6, 6.4))
-    xmin = 0.48
     n = len(PROCEDURES)
     for i, (proc, label) in enumerate(PROCEDURES):
         y = n - 1 - i
-        if i == 8:
+        if proc.startswith("ref_") and not PROCEDURES[i - 1][0].startswith("ref_"):
             ax.axhline(y + 0.5, color="#bbbbbb", linewidth=0.8)
         for data, offset, face in ((reports, 0.18, REPORT_COLOR), (studies, -0.18, "white")):
             xs = [s for _, s, _, _ in data[proc]]
@@ -103,7 +119,7 @@ def main():
     ax.set_yticks(range(n))
     ax.set_yticklabels([label for _, label in reversed(PROCEDURES)], color=INK)
     ax.set_ylim(-0.6, n - 0.4)
-    ax.set_xlim(xmin, 1.01)
+    ax.set_xlim(XMIN, 1.01)
     ax.set_xlabel("Sensitivity for final inclusions in each review", color=INK)
     ax.tick_params(axis="y", length=0)
     ax.tick_params(axis="x", colors=MUTED)
@@ -118,17 +134,36 @@ def main():
     ax.set_xticks([0.5, 0.6, 0.7, 0.8, TARGET, 1.0])
     ax.set_xticklabels(["0.5", "0.6", "0.7", "0.8", "0.95", "1.0"])
     handles = [
-        ax.scatter([], [], s=16, facecolors=REPORT_COLOR, edgecolors=REPORT_COLOR, label="Counted by report (primary)"),
-        ax.scatter([], [], s=16, facecolors="white", edgecolors=STUDY_COLOR, label="Counted by study (post hoc)"),
+        Line2D([], [], linestyle="none", marker="o", markersize=4, markerfacecolor=REPORT_COLOR,
+               markeredgecolor=REPORT_COLOR, alpha=0.75, label="Counted by report (primary)"),
+        Line2D([], [], linestyle="none", marker="o", markersize=4, markerfacecolor="white",
+               markeredgecolor=STUDY_COLOR, alpha=0.9, label="Counted by study (post hoc)"),
     ]
     ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.09), ncol=2, frameon=False, fontsize=8)
     fig.subplots_adjust(left=0.33, right=0.74, top=0.92, bottom=0.15)
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    for ext in ("png", "pdf"):
-        fig.savefig(out.with_suffix(f".{ext}"), dpi=300)
-    print(f"wrote {out}.png and {out}.pdf ({n} procedures x {N_REVIEWS} reviews, report and study units)")
+    paths = [out.parent / f"{out.name}.{ext}" for ext in ("png", "pdf")]
+    for p in paths:
+        fig.savefig(p, dpi=300)
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                            cwd=Path(__file__).resolve().parent).stdout.strip()
+    manifest = {
+        "script_commit": commit,
+        "seed": args.seed,
+        "inputs": {name: {"path": str(Path(p).resolve()), "sha256": sha256(p)}
+                   for name, p in (("reports", args.reports), ("studies", args.studies))},
+        "outputs": [str(p) for p in paths],
+        "rows": {proc: {"below_target_reports": sum(g[2] for g in reports[proc]),
+                        "below_target_studies": sum(g[2] for g in studies[proc]),
+                        "effort_median": statistics.median(g[3] for g in reports[proc])}
+                 for proc, _ in PROCEDURES},
+    }
+    manifest_path = out.parent / f"{out.name}.manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    print(f"wrote {', '.join(map(str, paths))} and {manifest_path} "
+          f"({n} procedures x {N_REVIEWS} reviews; commit {commit[:8]})")
 
 
 if __name__ == "__main__":
