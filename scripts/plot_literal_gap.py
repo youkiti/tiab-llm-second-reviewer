@@ -59,19 +59,19 @@ def per_review(path, threshold, strong):
                 a["strong_ta_excl"] += r["label_ta"] == 0
     rows, dropped = [], []
     for review, a in sorted(acc.items()):
-        if a["final"] == 0 or a["strong_ta_known"] == 0:
-            dropped.append(dict(review=review, reason="no final inclusions" if a["final"] == 0 else "no strong Jev positives with known label_ta"))
+        if a["final"] == 0:
+            dropped.append(dict(review=review, reason="no final inclusions"))
             continue
         rows.append(dict(review=review, **a, broader=a["final_jev_neg"] / a["final"],
                          narrower=a["jev_pos_ta_excl"] / a["jev_pos_ta_known"] if a["jev_pos_ta_known"] else None,
-                         narrower_strong=a["strong_ta_excl"] / a["strong_ta_known"]))
+                         narrower_strong=a["strong_ta_excl"] / a["strong_ta_known"] if a["strong_ta_known"] else None))
     return rows, len(acc), dropped
 
 
 def summary(rows, key):
-    v = [r[key] for r in rows]
+    v = [r[key] for r in rows if r[key] is not None]
     q = statistics.quantiles(v, n=4, method="exclusive") if len(v) >= 2 else [None, None, None]
-    return dict(median=statistics.median(v), min=min(v), max=max(v), q1=q[0], q3=q[2],
+    return dict(n=len(v), median=statistics.median(v), min=min(v), max=max(v), q1=q[0], q3=q[2],
                 quartile_method="statistics.quantiles exclusive")
 
 
@@ -114,9 +114,10 @@ def main():
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})
     fig, ax = plt.subplots(figsize=(6.4, 5.6))
     for name, rows in data.items():
-        ax.scatter([r["broader"] for r in rows], [r["narrower_strong"] for r in rows], s=34, marker=MARKERS[name],
+        pts = [r for r in rows if r["narrower_strong"] is not None]
+        ax.scatter([r["broader"] for r in pts], [r["narrower_strong"] for r in pts], s=34, marker=MARKERS[name],
                    facecolors=COLORS[name], edgecolors="white", linewidths=1.2, alpha=0.85,
-                   label=f"{LABELS[name]} (n={len(rows)})", zorder=3)
+                   label=f"{LABELS[name]} ({len(pts)} of {len(rows)} reviews with a strong positive)", zorder=3)
     ax.set_xlim(-0.02, 1.02)
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlabel("Team broader than the criteria text:\nshare of final inclusions that Jev called negative", color=INK)
