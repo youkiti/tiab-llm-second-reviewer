@@ -70,6 +70,8 @@ def per_review(path, threshold, strong):
 
 def summary(rows, key):
     v = [r[key] for r in rows if r[key] is not None]
+    if not v:
+        return dict(n=0)
     q = statistics.quantiles(v, n=4, method="exclusive") if len(v) >= 2 else [None, None, None]
     return dict(n=len(v), median=statistics.median(v), min=min(v), max=max(v), q1=q[0], q3=q[2],
                 quartile_method="statistics.quantiles exclusive")
@@ -96,7 +98,10 @@ def main():
         rows, n_reviews, dropped = per_review(path, a.threshold, a.strong_threshold)
         data[name] = rows
         manifest["inputs"][name] = dict(path=path, sha256=sha256(path))
-        manifest["sets"][name] = dict(reviews_in_file=n_reviews, reviews_plotted=len(rows), dropped=dropped,
+        manifest["sets"][name] = dict(reviews_in_file=n_reviews, reviews_with_broader=len(rows), dropped=dropped,
+                                      reviews_plotted=sum(r["narrower_strong"] is not None for r in rows),
+                                      no_strong_positive=[r["review"] for r in rows if r["narrower_strong"] is None],
+                                      narrower_threshold_positives=summary(rows, "narrower"),
                                       broader=summary(rows, "broader"), narrower_strong=summary(rows, "narrower_strong"))
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     with open(out / "reviews.csv", "w", newline="", encoding="utf-8") as fh:
@@ -121,7 +126,7 @@ def main():
     ax.set_xlim(-0.02, 1.02)
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlabel("Team broader than the criteria text:\nshare of final inclusions that Jev called negative", color=INK)
-    ax.set_ylabel("Team narrower than the criteria text:\nshare of strong Jev positives (p \u2265 0.9)\nexcluded at title/abstract", color=INK)
+    ax.set_ylabel(f"Team narrower than the criteria text:\nshare of strong Jev positives (p \u2265 {a.strong_threshold:g})\nexcluded at title/abstract", color=INK)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
