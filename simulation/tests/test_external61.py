@@ -212,6 +212,136 @@ def test_d31_sensitivity(inputs):
 RSCRIPT = os.environ.get("TIAB_RSCRIPT") or shutil.which("Rscript")
 
 
+def test_study_counts(tmp_path):
+    studies = {"shared": {"a:1", "a:2"}, "second": {"a:2"}, "missed": {"a:3"}}
+    counts, missed = e.study_counts("p", "a", studies, {"a:2"})
+    assert counts == dict(r_study=3, tp_study=2, fn_study=1, sens_study=2 / 3, fail_study=True)
+    e._write(tmp_path / "missed.csv", missed)
+    assert read(tmp_path / "missed.csv") == [dict(procedure="p", review="a", study_id="missed",
+                                                 records="1", record_ids="a:3")]
+    assert e.study_counts("p", "a", studies, {"a:2", "a:3"})[0]["fail_study"] is False
+    assert e.study_counts("p", "a", {}, set())[0]["sens_study"] is None
+    assert e.study_counts("p", "a", {}, set())[0]["fail_study"] is None
+
+
+@pytest.fixture
+def study_inputs(tmp_path):
+    from tiab_sim import compare, readdepth
+    from tiab_sim.synth import HumanParams
+
+    counts = {"a": (36, 6, 10), "b": (40, 22, 26), "c": (30, 0, 4)}
+    records = [dict(id=f"{review}:{i}", review=review, label=int(i < r), label_ta=int(i < ta),
+                    p=None if i == 1 else (.8 if i % 3 == 0 else .1), has_abstract=i != 1)
+               for review, (n, r, ta) in counts.items() for i in range(n)]
+    a, b = tmp_path / "a.gz", tmp_path / "b.gz"
+    scores(a, records)
+    scores(b, [dict(r, p=.3 if i % 5 == 0 else .05) for i, r in enumerate(reversed(records))])
+    review_list = tmp_path / "list.csv"
+    e._write(review_list, [dict(cochrane_id=review, pmcid="PMC" + review, tier="tiny",
+                                n_records=n, r_final=r, r_ta=ta) for review, (n, r, ta) in counts.items()])
+    labels = tmp_path / "bench/data/processed/tiny/search_screen_benchmark/labels"
+    labels.mkdir(parents=True)
+    sources = []
+    for review, (n, r, ta) in counts.items():
+        path = labels / f"PMC{review}.jsonl"
+        path.write_text("".join(json.dumps(dict(pmid=str(i), study_id=[f"study{i}"] if i < r else None,
+                                               label="included" if i < r else "abstract_excluded")) + "\n"
+                                for i in range(n)), encoding="utf-8")
+        sources.append(dict(path="original\\labels\\" + path.name, sha256=e._hash(path)))
+    dataset = tmp_path / "dataset"
+    dataset.mkdir()
+    e._json(dataset / "dataset.json", dict(source=dict(files=sources)))
+    common = ["--scores-a", str(a), "--scores-b", str(b), "--review-list", str(review_list)]
+    for mode in ("independent", "dependent"):
+        arms = "all_human,human_llm_union,dual_human"
+        if mode == "independent":
+            arms += ",hybrid_fixed,adaptive_stratified"
+        args = ["replay", "--scores", str(a), "--configs", "protocol_v115", "--arms", arms,
+                "--out", str(tmp_path / mode), "--calib-batch", "17"]
+        if mode == "dependent":
+            args += ["--rho-hl", "0.5", "--rho-hh", "0.25"]
+        compare.main(args)
+        common += ["--runs-" + mode, str(tmp_path / mode)]
+    _, datasets = compare.build_replay_set(compare.load_scores(a), .3,
+                                          human=HumanParams(h_se=.87, h_se_ta=.87, h_sp=.8))
+    outcomes = readdepth.Outcomes(datasets)
+    depth = []
+    for review, (n, r, _) in counts.items():
+        for rule, read_n in (("round1", 10), ("round2", 20), ("round3", n)):
+            ev = outcomes.outcome(review, read_n, 0)
+            depth.append(dict(rule=rule, review=review, n=n, r_final=r, read_n=read_n, **ev))
+    e._write(tmp_path / "depth.csv", depth)
+    common += ["--readdepth", str(tmp_path / "depth.csv")]
+    v.main(["table", *common, "--out", str(tmp_path / "table")])
+    return ["study-sensitivity", *common, "--table", str(tmp_path / "table"),
+            "--dataset", str(dataset), "--bench-root", str(tmp_path / "bench"),
+            "--out", str(tmp_path / "study"), "--expect-reviews", "3", "--expect-records", "106",
+            "--expect-r", "28"]
+
+
+def test_study_sensitivity(study_inputs, tmp_path, capsys):
+    e.main(study_inputs + ["--markdown"])
+    table = {(r["procedure"], r["review"]): r for r in read(tmp_path / "table/reviews.csv")}
+    rows = read(tmp_path / "study/reviews.csv")
+    assert len(rows) == 36
+    for row in rows:
+        original = table[row["procedure"], row["review"]]
+        for field in ("n", "r_final", "tp_final", "effort"):
+            assert float(row[field]) == float(original[field])
+        for study, record in (("r_study", "r_final"), ("tp_study", "tp_final"),
+                              ("fn_study", "fn_final"), ("sens_study", "sens_final"), ("fail_study", "fail")):
+            assert row[study] == original[record]
+        assert "pass" not in row
+    saved = {(r["procedure"], r["stratum"]): r for r in read(tmp_path / "table/judgement.csv")}
+    for row in read(tmp_path / "study/summary.csv"):
+        original = saved[row["procedure"], row["stratum"]]
+        for field in ("reviews", "evaluable"):
+            assert row[field] == original[field]
+        for output, source in (("failures_record", "failures"), ("lower95_record", "lower95"),
+                               ("failures_study", "failures"), ("successes_study", "successes"),
+                               ("lower95_study", "lower95"), ("reviews_with_missed_study", "reviews_with_fn"),
+                               ("missed_studies", "fn_final"), ("r_study_total", "r_final_total"),
+                               ("pooled_sens_study", "pooled_sens"), ("fn_record", "fn_final")):
+            assert row[output] == original[source]
+        assert "pass" not in row
+    missed = read(tmp_path / "study/missed.csv")
+    assert missed and all(r["records"] == "1" for r in missed)
+    manifest = json.loads((tmp_path / "study/manifest.json").read_text(encoding="utf-8"))
+    assert (manifest["reviews"], manifest["final_records"], manifest["studies"]) == (3, 28, 28)
+    assert manifest["records_with_multiple_studies"] == 0
+    assert len(manifest["input_sha256"]) == 10 and len(manifest["label_sha256"]) == 3
+    assert manifest["analysis"] == "post hoc: added after the external-validation results were seen"
+    assert capsys.readouterr().out.endswith("study-sensitivity: 3 reviews, 28 studies\n")
+    rows = read(tmp_path / "table/reviews.csv")
+    row = next(r for r in rows if int(r["r_final"]) > 0)
+    row["tp_final"] = str(int(row["tp_final"]) - 1)
+    row["fn_final"] = str(int(row["fn_final"]) + 1)
+    e._write(tmp_path / "table/reviews.csv", rows)
+    with pytest.raises(ValueError, match=f"{row['procedure']} {row['review']}"):
+        e.main(study_inputs)
+
+
+@pytest.mark.parametrize("error", ["hash", "set", "empty", "null", "duplicate", "blank", "missing", "multiple"])
+def test_study_label_checks(tmp_path, error):
+    from tiab_sim.replay import load_scores
+
+    scores(tmp_path / "a.gz", [dict(id="a:1", review="a", label=1, label_ta=1, p=.1, has_abstract=True)])
+    e._write(tmp_path / "list.csv", [dict(cochrane_id="a", pmcid="PMCa", tier="tiny")])
+    folder = tmp_path / "data/processed/tiny/search_screen_benchmark/labels"
+    folder.mkdir(parents=True)
+    path = folder / "PMCa.jsonl"
+    study_id = {"empty": [], "null": None, "duplicate": ["s", "s"], "blank": [""]}.get(error, ["s"])
+    path.write_text(json.dumps(dict(label="included", pmid="2" if error == "set" else "1",
+                                    study_id=study_id)) + "\n", encoding="utf-8")
+    entry = dict(path="labels/PMCa.jsonl", sha256="wrong" if error == "hash" else e._hash(path))
+    files = [] if error == "missing" else [entry, entry] if error == "multiple" else [entry]
+    e._json(tmp_path / "dataset.json", dict(source=dict(files=files)))
+    message = "included record set" if error == "set" else "study_id" if error in (
+        "empty", "null", "duplicate", "blank") else "sha256"
+    with pytest.raises(ValueError, match=message):
+        e.study_mapping(tmp_path / "list.csv", tmp_path, tmp_path, load_scores(tmp_path / "a.gz"))
+
+
 @pytest.mark.skipif(not RSCRIPT, reason="Rscript not available (set TIAB_RSCRIPT)")
 def test_re_glmm_script(tmp_path):
     rows = []

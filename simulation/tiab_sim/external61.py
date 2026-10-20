@@ -14,6 +14,8 @@ d31-list       plan 8 and 9 step 7: Jev-negative final inclusions for the princi
                investigator's reading under docs/abstract_undecidable_sop.md. No judgement here.
 d31-sensitivity plan 8: the 8 rows without the reviews the principal investigator marked, beside
                the values with every review. The main judgement is not changed.
+study-sensitivity plan 7: post hoc study-level sensitivity, added after the results were seen;
+               reference scoring outside PROTOCOL.md 12.1. No pass column.
 """
 
 import argparse
@@ -22,6 +24,7 @@ import gzip
 import json
 import math
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -403,6 +406,212 @@ def d31_sensitivity(args):
     print(f"d31-sensitivity: {len(excluded)} reviews excluded", flush=True)
 
 
+def study_mapping(review_list, dataset, bench_root, scores):
+    """Post hoc, added after results were seen: reference scoring outside PROTOCOL.md 12.1.
+
+    Study membership for docs/experiment_plan_external61.md 7, checked against frozen inputs.
+    """
+    sources = json.loads(Path(dataset, "dataset.json").read_text(encoding="utf-8"))["source"]["files"]
+    mappings, paths = {}, {}
+    multiple = 0
+    for row in _csv(review_list):
+        review, pmcid = row["cochrane_id"], row["pmcid"]
+        suffix = f"labels/{pmcid}.jsonl"
+        entries = [s for s in sources if s["path"].replace("\\", "/").endswith(suffix)]
+        path = Path(bench_root) / "data" / "processed" / row["tier"] / "search_screen_benchmark" / suffix
+        if len(entries) != 1 or not path.is_file() or _hash(path) != entries[0]["sha256"]:
+            raise ValueError(f"label sha256 differs or missing entry: {review}")
+        studies, included = {}, set()
+        for line in path.read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            if record["label"] != "included":
+                continue
+            ids = record.get("study_id")
+            if (not isinstance(ids, list) or not ids or
+                    any(not isinstance(s, str) or not s.strip() for s in ids) or len(set(ids)) != len(ids)):
+                raise ValueError(f"invalid included study_id: {review}")
+            rid = f"{review}:{record['pmid']}"
+            if rid in included:
+                raise ValueError(f"duplicate included record: {review} {rid}")
+            included.add(rid)
+            multiple += len(ids) > 1
+            for study in ids:
+                studies.setdefault(study, set()).add(rid)
+        final = {rid for rid, label in zip(scores[review].ids, scores[review].label) if label == 1}
+        if included != final:
+            raise ValueError(f"included record set differs: {review}")
+        mappings[review], paths[review] = studies, path
+    return mappings, paths, multiple
+
+
+def study_counts(procedure, review, studies, found):
+    missed = [dict(procedure=procedure, review=review, study_id=study, records=len(ids),
+                   record_ids="|".join(sorted(ids))) for study, ids in sorted(studies.items())
+              if not ids & found]
+    r = len(studies)
+    tp = r - len(missed)
+    return dict(r_study=r, tp_study=tp, fn_study=r - tp,
+                sens_study=tp / r if r else None,
+                fail_study=20 * tp < 19 * r if r else None), missed
+
+
+def study_masks(args, expected):
+    from . import readdepth, runner, validation
+    from .human_arms import run_human_arm
+    from .replay import load_scores
+    from .synth import HumanParams
+
+    validation.score_rows(args.scores_a, args.scores_b, args.threshold, expected)
+    a, b = load_scores(args.scores_a), load_scores(args.scores_b)
+    masks, reproduced = {}, {}
+    for review, sa in a.items():
+        sb = b[review]
+        lookup = dict(zip(sb.ids, sb.p))
+        pa, pb = sa.p, np.array([lookup[rid] for rid in sa.ids])
+        positive_a, positive_b = np.isnan(pa) | (pa >= args.threshold), np.isnan(pb) | (pb >= args.threshold)
+        for procedure, positive in (("s4_either", positive_a | positive_b),
+                                    ("ref_a_alone", positive_a), ("ref_b_alone", positive_b)):
+            masks[procedure, review] = positive
+    for mode, arms in validation.RUN_PROCEDURES.items():
+        folder = Path(getattr(args, "runs_" + mode))
+        validation.run_manifest(folder / "manifest.json", mode, _hash(args.scores_a),
+                                args.threshold, args.master_seed)
+        stored = {}
+        for row in _csv(folder / "runs.csv"):
+            if row["config"] != "protocol_v115" or int(row["rep"]) != 0 or row["arm"] not in arms:
+                continue
+            procedure = arms[row["arm"]]
+            review = row["scenario_id"].removeprefix("replay_")
+            key = (procedure, review)
+            if not row["scenario_id"].startswith("replay_") or review not in expected or key in stored:
+                raise ValueError(f"duplicate or unknown run: {procedure} {review}")
+            stored[key] = row
+        for procedure in arms.values():
+            for review in expected:
+                if (procedure, review) not in stored:
+                    raise ValueError(f"missing run: {procedure} {review}")
+        human = HumanParams(h_se=.87, h_se_ta=.87, h_sp=.8,
+                            rho_hl=validation.RHO_HL[mode], rho_hh=validation.RHO_HH[mode])
+        scenarios, datasets = compare.build_replay_set(a, args.threshold, args.master_seed,
+                                                      rep=0, human=human, missing="as_is")
+        for scenario in scenarios:
+            review = scenario.scenario_id.removeprefix("replay_")
+            ds = datasets[scenario.scenario_id]
+            for arm in ("human_llm_union", "dual_human"):
+                key = (arms[arm], review)
+                masks[key] = ds.human1 | (ds.llm_positive if arm == "human_llm_union" else ds.human2)
+                reproduced[key] = dict(run_human_arm(arm, ds), n=ds.n)
+            if mode == "independent":
+                event_arms = ("hybrid_fixed", "adaptive_stratified")
+                batches = {int(stored[arms[arm], review].get("calib_batch") or 500) for arm in event_arms}
+                if len(batches) != 1:
+                    raise ValueError(f"calib_batch rows disagree: s2a_hybrid s2b_adaptive {review}")
+                recorded = {}
+                runs = runner.run_one(replace(scenario, calib_batch=batches.pop(),
+                                               **compare.CONFIGS["protocol_v115"]), 0,
+                                      args.master_seed, event_arms, dataset=ds,
+                                      checked_callback=recorded.__setitem__)
+                for run in runs:
+                    key = (arms[run["arm"]], review)
+                    mask = np.zeros(ds.n, dtype=bool)
+                    mask[recorded[run["arm"]]] = True
+                    masks[key], reproduced[key] = mask, run
+        for key, saved in stored.items():
+            for field in ("tp_final", "unique_human", "n"):
+                if int(saved[field]) != int(reproduced[key][field]):
+                    raise ValueError(f"runs.csv {field} differs: {key[0]} {key[1]}")
+        if mode == "independent":
+            outcomes = readdepth.Outcomes(datasets)
+            seen = set()
+            for row in _csv(args.readdepth):
+                key = ("s3_readdepth_" + row["rule"], row["review"])
+                if row["rule"] not in ("round1", "round2", "round3") or row["review"] not in expected or key in seen:
+                    raise ValueError(f"duplicate or unknown readdepth: {key[0]} {key[1]}")
+                seen.add(key)
+                ev = outcomes.outcome(row["review"], int(row["read_n"]), 0, keep_mask=True)
+                for field in ("unique_human", "tp_final"):
+                    if int(row[field]) != int(ev[field]):
+                        raise ValueError(f"readdepth {field} differs: {key[0]} {key[1]}")
+                masks[key] = ev["revealed_mask"]
+            for rule in ("round1", "round2", "round3"):
+                for review in expected:
+                    if ("s3_readdepth_" + rule, review) not in seen:
+                        raise ValueError(f"missing readdepth: s3_readdepth_{rule} {review}")
+    return a, masks
+
+
+def study_summary(rows, studies):
+    result = []
+    for procedure in PROCEDURES:
+        group = [r for (p, _), r in rows.items() if p == procedure]
+        for stratum, subset in (("all", group), ("r_final<20", [r for r in group if r["r_final"] < 20]),
+                                ("r_final>=20", [r for r in group if r["r_final"] >= 20])):
+            record = judgement(subset, procedure, stratum)
+            study = judgement([dict(r, r_final=s["r_study"], tp_final=s["tp_study"],
+                                    fn_final=s["fn_study"], sens_final=s["sens_study"], fail=s["fail_study"])
+                               for r in subset for s in [studies[procedure, r["review"]]]], procedure, stratum)
+            result.append(dict(procedure=procedure, label=LABELS[procedure], stratum=stratum,
+                               reviews=record["reviews"], evaluable=record["evaluable"],
+                               failures_record=record["failures"], lower95_record=record["lower95"],
+                               failures_study=study["failures"], successes_study=study["successes"],
+                               lower95_study=study["lower95"], reviews_with_missed_study=study["reviews_with_fn"],
+                               missed_studies=study["fn_final"], r_study_total=study["r_final_total"],
+                               pooled_sens_study=study["pooled_sens"], fn_record=record["fn_final"]))
+    return result
+
+
+def study_sensitivity(args):
+    """Post hoc: added after the external-validation results were seen.
+
+    Reference scoring outside PROTOCOL.md 12.1; docs/experiment_plan_external61.md 7.
+    The main judgement is unchanged and no pass column is written.
+    """
+    if not 0 <= args.threshold <= 1:
+        raise ValueError("threshold must lie in [0, 1]")
+    rows, expected = load_table(args.table, args.review_list,
+                                (args.expect_reviews, args.expect_records, args.expect_r))
+    scores, masks = study_masks(args, expected)
+    mappings, labels, multiple = study_mapping(args.review_list, args.dataset, args.bench_root, scores)
+    result, missed, studies = [], [], {}
+    for procedure in PROCEDURES:
+        for review in sorted(expected):
+            key = (procedure, review)
+            sa, row, mask = scores[review], rows[key], masks[key]
+            if (len(sa.ids), int(sa.label.sum()), int((mask & sa.label).sum())) != (
+                    row["n"], row["r_final"], row["tp_final"]):
+                raise ValueError(f"table record counts differ: {procedure} {review}")
+            found = {rid for rid, final, yes in zip(sa.ids, sa.label, mask) if final and yes}
+            counts, absent = study_counts(procedure, review, mappings[review], found)
+            studies[key] = counts
+            result.append(dict(procedure=procedure, review=review, n=row["n"], r_final=row["r_final"],
+                               tp_final=row["tp_final"], **counts, effort=row["effort"]))
+            missed.extend(absent)
+    summary = study_summary(rows, studies)
+    inputs = dict(table_reviews=Path(args.table) / "reviews.csv", review_list=Path(args.review_list),
+                  scores_a=Path(args.scores_a), scores_b=Path(args.scores_b), readdepth=Path(args.readdepth),
+                  dataset=Path(args.dataset) / "dataset.json")
+    for mode in ("independent", "dependent"):
+        folder = Path(getattr(args, "runs_" + mode))
+        inputs["runs_" + mode] = folder / "runs.csv"
+        inputs["manifest_" + mode] = folder / "manifest.json"
+    total = sum(len(s) for s in mappings.values())
+    manifest = dict(input_sha256={k: _hash(v) for k, v in inputs.items()},
+                    label_sha256={review: _hash(path) for review, path in labels.items()},
+                    threshold=args.threshold, master_seed=args.master_seed, config="protocol_v115",
+                    git_revision=git_revision(), reviews=len(expected), final_records=args.expect_r,
+                    studies=total, records_with_multiple_studies=multiple,
+                    analysis="post hoc: added after the external-validation results were seen")
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    _write(out / "reviews.csv", result)
+    _write(out / "summary.csv", summary)
+    _write(out / "missed.csv", missed, columns=["procedure", "review", "study_id", "records", "record_ids"])
+    _json(out / "manifest.json", manifest)
+    if args.markdown:
+        _print_table([r for r in summary if r["stratum"] == "all"], tuple(summary[0]))
+    print(f"study-sensitivity: {len(expected)} reviews, {total} studies", flush=True)
+
+
 def _expect(parser):
     # plan 2.1: 61 reviews, 383,511 records, R = 2,629
     parser.add_argument("--expect-reviews", type=int, default=61)
@@ -432,9 +641,17 @@ def main(argv=None):
         s.add_argument("--" + name, required=True)
     s.add_argument("--markdown", action="store_true")
     _expect(s)
+    t = commands.add_parser("study-sensitivity")
+    for name in ("table", "review-list", "scores-a", "scores-b", "readdepth", "runs-independent",
+                 "runs-dependent", "dataset", "bench-root", "out"):
+        t.add_argument("--" + name, required=True)
+    t.add_argument("--threshold", type=float, default=.3)
+    t.add_argument("--master-seed", type=int, default=MASTER_SEED)
+    t.add_argument("--markdown", action="store_true")
+    _expect(t)
     args = parser.parse_args(argv)
     {"prepare": prepare, "report": report, "d31-list": d31_list,
-     "d31-sensitivity": d31_sensitivity}[args.command](args)
+     "d31-sensitivity": d31_sensitivity, "study-sensitivity": study_sensitivity}[args.command](args)
 
 
 if __name__ == "__main__":
