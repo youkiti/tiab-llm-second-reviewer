@@ -307,3 +307,28 @@ A はつながる。B はつながるが、主の表（特異度0.80）だけで
 - [x] 特異度0.98の感度分析（PR #64）と研究単位の感度（PR #68）
 - [ ] 図1の描き直し（レビューごとの点で）
 - [ ] 「一般集団の中の異常あり」の型の件数を数える（結果を見た後の集計）
+
+## 11. 続きを別の機種で進めるとき（引き継ぎ、2026-10-20）
+
+2026-10-20 に、作業を Windows の開発機から DGX Spark に移すことにした。ここまでの決定と数字は、この文書とリポジトリの記録（`docs/results_external61.md`、`docs/pre_registration_exploration.md`）にすべてある。git の管理外の実行フォルダは、Google ドライブのマイドライブ `coding-data/tiab-screening-simulation/` に zip で控えてある。
+
+**データの置き場**
+
+| 中身 | Drive の場所 | 展開先 |
+|---|---|---|
+| 外部検証61の実行フォルダ（スコア、再生、判定の表、7・8節の集計、D-31 の判定、特異度0.98の感度分析） | `external61/round1-20261020.zip` | `simulation/results/external61-20261008/` |
+| 研究単位の感度の実行フォルダ | `external61/round1-posthoc-study-20261020.zip`（上に重ねて展開） | `simulation/results/external61-20261008/posthoc-study/` |
+| Vembye の実票と AI の判定の実行フォルダ（表示7の元の `combine/re_summary.csv` を含む） | `vembye/humanvotes-ai-20261008-20261020.zip` | `simulation/results/humanvotes-ai-20261008/` |
+| Vembye のベンチ（公開データ、最終組み入れ、監査） | `vembye/humanvotes-20261020.zip` | `simulation/results/humanvotes/` |
+
+それぞれのフォルダの README に、SHA-256、対応するコミット、流し直し方がある。外部検証61の README のスクリプトには Windows のパス（`C:/tmp/wt-tiab-run` など）が書かれているので、流し直すときは読み替える。API キーは zip に入っていない。
+
+**写しの Doc**（読んでコメントするためのもの。直すときはこの文書を先に直す）
+
+- 論文の骨子：https://claude.ai/code/artifact/d7515cc8-4d4b-4147-be99-816f31f2ddc3
+- 結果の提示順：https://claude.ai/code/artifact/6f3795e1-2c58-4104-ac0a-1546410282dc
+
+**残りの作業の入り口**
+
+- **図1の描き直し：** 使うのは `table/reviews.csv`（レビュー × 手順ごとの感度と労力。報告単位）と `posthoc-study/out/reviews.csv`（研究単位）。今の下書きは、手順ごとの未達の数を点で示したもので、Doc に埋め込んである。本番は、レビューごとの感度を点で描き、0.95の線を引く形にしたい（6節）。主の判定は報告単位のまま。研究単位の値は結果を見た後の集計として区別して描く。
+- **「異常あり」の型の数え上げ：** D-31 の判定の書き出し（`analysis/d31/judgements-20261020/records/`、文献79件）には、この型を記録した列もメモも無い。数えるには、段1で「除外とは言えない」とした66件を読み直す作業が要る。何をこの型に数えるかの基準を、読む前に決めて書いておく。数えた結果は結果を見た後の集計として分け、D-31 の判定と副次の集計は変えない。Sol の下読み（`analysis/d31/sol/`）の理由の欄は、読み直しの手がかりに使える。
