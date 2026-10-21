@@ -223,7 +223,9 @@ def shared_noise(base, layout, mode, review, rep, master_seed):
     with probability 0.5 (half) or always (full); ``independent`` returns e1 and e2 unchanged.
     The shared draws and the coin flips come from a separate stream and do not depend on the
     mode, so the modes are paired. The model term and the marginals are unchanged because the
-    shared draw is standard normal.
+    shared draw is standard normal. ``full`` shares each human's own noise term only; with a
+    non-zero human-LLM correlation the decisions within a study can still differ, because the LLM
+    term differs per report (this is the design of P1c).
     """
     if mode not in SHARE_MODES:
         raise ValueError(f"unknown sharing mode: {mode}")
@@ -790,6 +792,10 @@ def write_manifest(out, inputs, args, grids):
             raise ValueError("seed, threshold or review limit differ from the output folder's manifest")
         manifest["input_sha256"] = {**old["input_sha256"], **hashes}
         manifest["grids"] = old["grids"]
+        for analysis, grid in grids.items():
+            seen = old["grids"].get(analysis)
+            if seen is not None and (seen["reps"] != grid["reps"] or seen["configs"] != grid["configs"]):
+                raise ValueError(f"{analysis} was started in this output folder with different reps or configs")
         manifest["git_revisions_seen"] = sorted(set(old.get("git_revisions_seen", [old["git_revision"]])) |
                                                 {manifest["git_revision"]})
     manifest["grids"].update(grids)
@@ -807,7 +813,7 @@ def parse_list(text, cast):
 
 
 def run_simulated(args, analysis, configs, inputs, mapping_args=None):
-    write_manifest(args.out, inputs, args, {analysis: [c["id"] for c in configs]})
+    write_manifest(args.out, inputs, args, {analysis: dict(configs=[c["id"] for c in configs], reps=args.reps)})
     tasks = [(analysis, rep, config, None) for rep in range(args.reps) for config in configs]
     return execute(analysis, tasks, args.out, context_arguments(args, mapping_args), args.workers, args.time_only)
 
@@ -832,7 +838,7 @@ def command_p1d(args):
 def command_p1e(args):
     ctx = Context(args.scores_a, args.review_list, args.threshold, args.master_seed, args.reviews)
     write_manifest(args.out, dict(scores_a=args.scores_a, review_list=args.review_list), args,
-                   dict(p1e=list(H_SE)))
+                   dict(p1e=dict(configs=list(parse_list(args.h_se, float)), reps=None)))
     run_analytic(ctx, args.out, parse_list(args.h_se, float))
     print("p1e: analytic pass probabilities written", flush=True)
 
@@ -844,7 +850,7 @@ def command_p1f(args):
     configs = strategy_configs(parse_list(args.corr, str))
     inputs = dict(scores_a=args.scores_a, review_list=args.review_list, readdepth=args.readdepth,
                   runs_independent=Path(args.runs_independent) / "runs.csv")
-    write_manifest(args.out, inputs, args, {"p1f": [c["id"] for c in configs]})
+    write_manifest(args.out, inputs, args, {"p1f": dict(configs=[c["id"] for c in configs], reps=None)})
     tasks = [("p1f", 0, config, review) for config in configs for review in ctx.reviews]
     return execute("p1f", tasks, args.out, context_arguments(args, extra=extra), args.workers, args.time_only)
 

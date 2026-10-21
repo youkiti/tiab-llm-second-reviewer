@@ -8,6 +8,7 @@ from scipy.stats import binom
 
 from tiab_exp.dataset import sha256
 from tiab_exp.humanvotes import combine, posthoc_astra_cost as cost
+from tiab_exp.humanvotes.posthoc_astra import decided_votes
 
 
 def write_rows(path, rows):
@@ -61,7 +62,7 @@ def loaded(fixture):
 
 def cells_and_rules(fixture):
     benchmark, files, provenance, targets, metadata, labels, decided, models, votes = loaded(fixture)
-    cells = cost.two_vote_cells(targets, labels, decided, models)
+    cells = cost.two_vote_cells(targets, labels, decided_votes(votes), models)
     rules = combine.tabulate(targets, metadata, labels, decided, models)[0]
     return cells, rules
 
@@ -69,9 +70,9 @@ def cells_and_rules(fixture):
 def test_cells_count_the_two_vote_records(fixture):
     cells, _ = cells_and_rules(fixture)
     assert sum(sum(c.values()) for c in cells.values()) == 8
-    assert cells["a"][1, 1, 1] == 1
-    assert cells["a"][1, 0, 1] == 1
-    assert cells["b"][1, 2, 0] == 1
+    assert cells["a"][1, 1, 0, 1] == 1
+    assert cells["a"][1, 0, 0, 1] == 1
+    assert cells["b"][1, 1, 1, 0] == 1
 
 
 @pytest.mark.parametrize("p_final,p_other,rule", [(1.0, 1.0, "single_or_jev"), (0.0, 0.0, "human_single")])
@@ -97,7 +98,7 @@ def test_all_final_rereads_pass_and_no_other_reproduces_single_or_jev_sensitivit
 
 
 def test_no_rereads_equals_human_single_even_with_high_pass_probabilities():
-    cells = {"x": {(1, 1, 0): 3, (1, 2, 0): 2, (0, 0, 0): 5}}
+    cells = {"x": {(1, 1, 0, 0): 3, (1, 1, 1, 0): 2, (0, 0, 0, 0): 5}}
     (row,) = [cost.reread_row("x", cost.review_totals(cells["x"]), 0.95, 0.5)]
     assert row["reread_votes_final"] == row["reread_votes_other"] == 0
     assert row["expected_tp_final"] == 3 + 4
@@ -105,24 +106,28 @@ def test_no_rereads_equals_human_single_even_with_high_pass_probabilities():
 
 
 def test_probability_of_reaching_the_level_is_the_binomial_tail():
-    # ten final records both raters excluded and Jev positive: R = 20, 20 re-read votes, 19 needed
-    totals = cost.review_totals({(1, 0, 1): 10})
+    # ten final records both raters excluded and Jev positive: each single-human workflow has R = 10
+    # records and needs all 10 re-reads to pass (20 x gain >= 19 x 10 gives gain = 10 > 9.5)
+    totals = cost.review_totals({(1, 0, 0, 1): 10})
     assert (totals["r_final"], totals["reread_final"]) == (20, 20)
+    assert [(w["r_final"], w["base_tp"], w["reread_final"]) for w in totals["workflows"]] == [(10, 0, 10)] * 2
+    assert cost.need_gain(10, 0) == 10
     row = cost.reread_row("x", totals, 0.95, 0.1)
-    assert row["prob_sensitivity_ge_095"] == pytest.approx(binom.sf(18, 20, 0.95))
-    assert row["prob_sensitivity_ge_095"] == pytest.approx(20 * 0.95**19 * 0.05 + 0.95**20)
+    assert row["prob_ge_095_a"] == row["prob_ge_095_b"] == pytest.approx(0.95**10)
+    assert row["prob_sensitivity_ge_095"] == pytest.approx(0.95**10)
+    assert row["prob_sensitivity_ge_095"] < binom.sf(18, 20, 0.95)
     assert cost.reread_row("x", totals, 1.0, 0.0)["prob_sensitivity_ge_095"] == 1.0
     assert cost.reread_row("x", totals, 0.0, 0.0)["prob_sensitivity_ge_095"] == 0.0
 
 
 def test_level_already_reached_needs_no_gain():
-    totals = cost.review_totals({(1, 2, 0): 20, (1, 0, 1): 1})
+    totals = cost.review_totals({(1, 1, 1, 0): 20, (1, 0, 0, 1): 1})
     assert cost.need_gain(totals["r_final"], totals["base_tp"]) == 0
     assert cost.reread_row("x", totals, 0.0, 0.0)["prob_sensitivity_ge_095"] == 1.0
 
 
 def test_effort_counts_one_judgment_per_reread():
-    cells = {(1, 0, 1): 2, (0, 1, 1): 3, (0, 0, 0): 5}
+    cells = {(1, 0, 0, 1): 2, (0, 1, 0, 1): 3, (0, 0, 0, 0): 5}
     totals = cost.review_totals(cells)
     row = cost.reread_row("x", totals, 0.9, 0.2)
     reads = 2 * 2 + 3 * 1
@@ -225,3 +230,12 @@ def test_commands_write_tables_and_manifests(fixture, tmp_path):
     manifest = json.loads((tmp_path / "p4g" / "manifest.json").read_text(encoding="utf-8"))
     assert (manifest["strict_records"], manifest["broad_records"], manifest["target_records"]) == (2, 3, 4)
     assert (tmp_path / "p4g" / "p4g_vembye.csv").is_file()
+
+
+def test_reach_probability_is_the_mean_of_the_two_workflows():
+    # A includes both final records, B excludes both and Jev is positive: A is at 1.0, B needs both re-reads
+    totals = cost.review_totals({(1, 1, 0, 1): 2})
+    row = cost.reread_row("x", totals, 0.9, 0.1)
+    assert row["prob_ge_095_a"] == 1.0
+    assert row["prob_ge_095_b"] == pytest.approx(0.9**2)
+    assert row["prob_sensitivity_ge_095"] == pytest.approx((1.0 + 0.9**2) / 2)

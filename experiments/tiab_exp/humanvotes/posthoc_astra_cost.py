@@ -14,8 +14,12 @@ record with probability ``p_final`` when it is a final inclusion and ``p_other``
 values are exact expectations from the counts of (final label, include votes, Jev decision)
 cells; nothing is simulated. Votes pass independently, so the final inclusions a review gains
 back are Binomial(re-read final-inclusion votes, p_final); the probability that a review reaches
-sensitivity 0.95 is the binomial tail on that count, with the review's sensitivity taken in
-vote units (R = 2 x final inclusions) as combine does. Effort is 0.5 + re-reads / (2 n) with n
+sensitivity 0.95 is computed per single-human workflow: the two votes of a record are split into
+workflow A (the rater whose ``rater_id`` sorts first, as ``posthoc_astra.decided_votes`` orders
+them) and workflow B, and each workflow reaches 0.95 when the binomial count of its own re-read
+final inclusions is large enough (records, not votes: R is the final-inclusion record count). The
+review's probability is the mean of the two workflows. The expected counts, selection and effort
+are linear and stay in vote units (R = 2 x final inclusions) as combine does. Effort is 0.5 + re-reads / (2 n) with n
 the vote-weighted record count, i.e. one judgment per re-read against the 2N judgments of two
 raters on every record. ``p_other`` affects the full-text share and the effort, not the
 sensitivity. With ``p_final = 1`` and ``p_other = 1`` every Jev-positive excluded vote passes,
@@ -41,7 +45,7 @@ from scipy.stats import binom
 
 from ..dataset import json_write, sha256
 from . import combine
-from .posthoc_astra import git_revision
+from .posthoc_astra import decided_votes, git_revision
 
 PLAN = "docs/posthoc_astra_plan.md"
 P_FINAL = (0.75, 0.85, 0.95, 1.0)
@@ -49,8 +53,8 @@ P_OTHER = (0.05, 0.10, 0.25, 0.50)
 LEVEL = (19, 20)
 MODEL = "jev"
 P2C_REVIEW_FIELDS = ("review_id p_final p_other n r_final expected_tp_final expected_missed expected_sensitivity "
-                     "prob_sensitivity_ge_095 expected_selected selected_share effort reread_votes_final "
-                     "reread_votes_other").split()
+                     "prob_sensitivity_ge_095 prob_ge_095_a prob_ge_095_b expected_selected selected_share effort "
+                     "reread_votes_final reread_votes_other").split()
 P2C_POOLED_FIELDS = ("p_final p_other reviews n r_final expected_tp_final expected_missed expected_sensitivity "
                      "expected_reviews_ge_095 selected_share effort").split()
 P2C_REFERENCE_FIELDS = ("scope rule n r_final tp_final missed sensitivity reviews_ge_095 selected_share "
@@ -70,28 +74,49 @@ def need_gain(r_final, base_tp):
     return max(0, -((num * r_final - den * base_tp) // -den))
 
 
-def two_vote_cells(targets, labels, decided, scores, model=MODEL):
-    """Counts per review of two-vote records by (final label, include votes, model decision)."""
+def two_vote_cells(targets, labels, votes_by_record, scores, model=MODEL):
+    """Counts per review of two-vote records by (final label, vote A, vote B, model decision).
+
+    ``votes_by_record`` is ``posthoc_astra.decided_votes``: include flags ordered by rater_id, so
+    A is the rater whose id sorts first.
+    """
     cells = {review: Counter() for review in targets}
     for (review, record_id), label in labels.items():
-        counts = decided[review, record_id]
-        if counts["k"] != 2:
+        flags = votes_by_record.get((review, record_id), [])
+        if len(flags) != 2:
             continue
         decision = scores[model][f"{review}:{record_id}"]["decision"]
-        cells[review][label["label_final"], counts["i"], decision] += 1
+        cells[review][label["label_final"], flags[0], flags[1], decision] += 1
     return cells
 
 
 def review_totals(cells):
-    """Vote-weighted totals of one review's cells."""
+    """Vote-weighted totals of one review's cells, and the same counts per single-human workflow."""
     n = 2 * sum(cells.values())
-    r_final = 2 * sum(c for (final, _, _), c in cells.items() if final == 1)
-    base_selected = sum(c * i for (_, i, _), c in cells.items())
-    base_tp = sum(c * i for (final, i, _), c in cells.items() if final == 1)
-    reread_final = sum(c * (2 - i) for (final, i, d), c in cells.items() if final == 1 and d == 1)
-    reread_other = sum(c * (2 - i) for (final, i, d), c in cells.items() if final == 0 and d == 1)
+    r_final = 2 * sum(c for (final, _, _, _), c in cells.items() if final == 1)
+    base_selected = sum(c * (a + b) for (_, a, b, _), c in cells.items())
+    base_tp = sum(c * (a + b) for (final, a, b, _), c in cells.items() if final == 1)
+    reread_final = sum(c * (2 - a - b) for (final, a, b, d), c in cells.items() if final == 1 and d == 1)
+    reread_other = sum(c * (2 - a - b) for (final, a, b, d), c in cells.items() if final == 0 and d == 1)
+    workflows = []
+    for position in (1, 2):
+        workflows.append(dict(
+            r_final=sum(c for key, c in cells.items() if key[0] == 1),
+            base_tp=sum(c * key[position] for key, c in cells.items() if key[0] == 1),
+            reread_final=sum(c for key, c in cells.items()
+                             if key[0] == 1 and key[position] == 0 and key[3] == 1)))
     return dict(n=n, r_final=r_final, base_selected=base_selected, base_tp=base_tp,
-                reread_final=reread_final, reread_other=reread_other)
+                reread_final=reread_final, reread_other=reread_other, workflows=workflows)
+
+
+def reach_probability(r_final, base_tp, reread_final, p_final):
+    """Probability that one workflow reaches sensitivity 0.95: binomial tail on its re-read final inclusions."""
+    need = need_gain(r_final, base_tp)
+    if need <= 0:
+        return 1.0
+    if need > reread_final:
+        return 0.0
+    return float(binom.sf(need - 1, reread_final, p_final))
 
 
 def reread_row(review, totals, p_final, p_other):
@@ -99,16 +124,12 @@ def reread_row(review, totals, p_final, p_other):
     t = totals
     expected_tp = t["base_tp"] + p_final * t["reread_final"]
     selected = t["base_selected"] + p_final * t["reread_final"] + p_other * t["reread_other"]
-    need = need_gain(t["r_final"], t["base_tp"])
-    if need <= 0:
-        reach = 1.0
-    elif need > t["reread_final"]:
-        reach = 0.0
-    else:
-        reach = float(binom.sf(need - 1, t["reread_final"], p_final))
+    reach_a, reach_b = (reach_probability(w["r_final"], w["base_tp"], w["reread_final"], p_final)
+                        for w in t["workflows"])
     return dict(review_id=review, p_final=p_final, p_other=p_other, n=t["n"], r_final=t["r_final"],
                 expected_tp_final=expected_tp, expected_missed=t["r_final"] - expected_tp,
-                expected_sensitivity=frac(expected_tp, t["r_final"]), prob_sensitivity_ge_095=reach,
+                expected_sensitivity=frac(expected_tp, t["r_final"]), prob_sensitivity_ge_095=(reach_a + reach_b) / 2,
+                prob_ge_095_a=reach_a, prob_ge_095_b=reach_b,
                 expected_selected=selected, selected_share=frac(selected, t["n"]),
                 effort=0.5 + (t["reread_final"] + t["reread_other"]) / (2 * t["n"]) if t["n"] else None,
                 reread_votes_final=t["reread_final"], reread_votes_other=t["reread_other"])
@@ -257,7 +278,7 @@ def analyze_p2c(bench, scores, out, show_markdown=False, threshold=0.3):
     benchmark, files, provenance, targets, metadata, labels, decided, models, votes = load(bench, scores, threshold)
     if MODEL not in models:
         raise ValueError("P2c needs a score file named jev")
-    cells = two_vote_cells(targets, labels, decided, models)
+    cells = two_vote_cells(targets, labels, decided_votes(votes), models)
     rules = combine.tabulate(targets, metadata, labels, decided, models)[0]
     reviews, pooled = p2c_tables(cells)
     reference = reference_rows(rules, cells)

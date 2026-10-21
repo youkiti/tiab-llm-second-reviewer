@@ -220,13 +220,26 @@ def test_resume_does_not_duplicate_rows(inputs, tmp_path):
     run_p1a(inputs, out, "2")
     assert read(out / "p1a.csv") == first
     assert read(out / "p1b.csv") == first_b
-    run_p1a(inputs, out, "3")
-    assert len(read(out / "p1a.csv")) == 3 * 2 * 2 * 2
     keys = [(r["config"], r["rep"], r["procedure"]) for r in read(out / "p1a.csv")]
     assert len(keys) == len(set(keys))
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["master_seed"] == runner.MASTER_SEED and manifest["reps"] == 3
+    assert manifest["master_seed"] == runner.MASTER_SEED and manifest["reps"] == 2
+    assert manifest["grids"]["p1a"]["reps"] == 2 and len(manifest["grids"]["p1a"]["configs"]) == 4
     assert set(manifest["input_sha256"]) == {"scores_a", "review_list"}
+
+
+def test_restart_with_other_reps_or_configs_is_refused(inputs, tmp_path):
+    scores_path, listing = inputs
+    out = tmp_path / "out"
+    run_p1a(inputs, out, "2")
+    before = read(out / "p1a.csv")
+    for reps in ("1", "3"):
+        with pytest.raises(ValueError, match="different reps or configs"):
+            run_p1a(inputs, out, reps)
+    with pytest.raises(ValueError, match="different reps or configs"):
+        pa.main(["p1a", "--scores-a", str(scores_path), "--review-list", str(listing), "--out", str(out),
+                 "--reps", "2", "--h-se", "0.87", "--h-sp", "0.80", "--corr", "none,primary"])
+    assert read(out / "p1a.csv") == before
 
 
 def test_resume_drops_torn_last_line(inputs, tmp_path):
