@@ -146,7 +146,7 @@
 ## レビューと、残りの作業の引き継ぎ
 
 - **コードのレビュー：** 実装は Sonnet の実装役、差分のレビューは Claude（commander）。PR #76 の差分を codex（`gpt-6.1-sol`、high、読み取り専用、差分を埋め込んで依頼）がレビューし、4件の指摘のうち2件を直した（P2c の到達の確率を手順ごとに計算する、再開のときに反復の数や格子が違えば止める）。残りの2件は直さない：P1c の「完全共有」は計画どおり人自身の誤りの項を共有する設計で、相関ありでは AI の項が報告ごとに違うので判定がそろわないことを docstring に書いた。しきい値を動かした判定で戦略2・3を計算し直していないことは、P4d に書いたとおり。
-- **2026-10-21 の続き（Windows の開発機）：** P1c を流し、P4c・P4e の定義を計算の前に計画書へ書き足し（`43f8d40`）、P4c・P4e を実装した（`9b2c11e`。実装は codex `gpt-6.1-sol`、差分のレビューは Claude）。P1c・P4c の結果は上の各節。P4e は、Jev に渡していない基準の節（ベンチが本文 XML の基準の節を解析した `gold/task1_protocol.jsonl` の節ごとの文章）を Claude が61件すべて読んで判定し、逐語の引用が原文にあることを `p4e-verify` で照合した。研究責任者の確認の後に、P4e の節に書き足す。
+- **2026-10-21 の続き（Windows の開発機）：** P1c を流し、P4c・P4e の定義を計算の前に計画書へ書き足し（`43f8d40`）、P4c・P4e を実装した（`9b2c11e`。実装は codex `gpt-6.1-sol`、差分のレビューは Claude）。P1c・P4c の結果は上の各節。P4e は、Jev に渡していない基準の節（ベンチが本文 XML の基準の節を解析した `gold/task1_protocol.jsonl` の節ごとの文章）を Claude が61件すべて読んで判定し、逐語の引用がその文章と本文 XML の両方にあることを `p4e-verify --xml-text` で照合した（61件、問題0件）。XML 側の範囲は「Criteria for considering studies」の節と、その隣に置かれた題に outcome を含む節である。計画書は前者の小節だけを書いていたが、新しい版のレビュー9件ではアウトカムの節が基準の節の外（Methods の下の隣の節）にあり、ベンチの解析もそこから取っていた。研究責任者の確認の後に、P4e の節に書き足す。
 - **残り3つ（P1c・P4c・P4e）は、Windows の開発機で流す**（研究責任者の選択、2026-10-21）。要るデータは開発機にある：`simulation/results/external61-20261008/datasets/external61`（dataset.json、reviews.jsonl の基準の文章）と Cochrane-bench のデータ（`search_screen_benchmark/labels/`、レビュー本文）。
     - P1c は実装済み（`python -m tiab_sim.posthoc_astra p1c --scores-a … --review-list docs/external61_reviews.csv --dataset …/datasets/external61 --bench-root <Cochrane-bench> --out <新しいフォルダ> --workers N`、続けて `summarize`）。研究の対応づけは `tiab_sim.external61.study_mapping` を使う。
     - P4c（family の重なり）と P4e（基準の抽出の範囲）は未実装。計画書 P4c・P4e の定義どおりに、開発機で実装してから流す。

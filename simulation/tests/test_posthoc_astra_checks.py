@@ -328,7 +328,8 @@ def write_json_lines(path, rows):
     path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
 
 
-def bench_review(tmp_path, rid, pmcid, title, pmids=(), tier="cc-by", wrapped=False):
+def bench_review(tmp_path, rid, pmcid, title, pmids=(), tier="cc-by", wrapped=False,
+                 criteria_title="Criteria for considering studies for this review", criteria_text="", after_criteria=""):
     entry = dict(cochrane_id=rid, pmcid=pmcid, tier=tier)
     path = tmp_path / "bench" / "data" / "processed" / tier / "search_screen_benchmark" / "labels"
     write_json_lines(path / (pmcid + ".jsonl"),
@@ -339,9 +340,9 @@ def bench_review(tmp_path, rid, pmcid, title, pmids=(), tier="cc-by", wrapped=Fa
     text = (
         '<article><back><ref-list><ref><article-title>Reference title</article-title></ref></ref-list></back>'
         f'<front><article-meta><title-group><article-title>{title}</article-title></title-group>'
-        '</article-meta></front><body><sec><title>Criteria for considering studies for this review</title>'
+        f'</article-meta></front><body><sec><title>{criteria_title}</title>{criteria_text}'
         '<sec><title>Types of studies</title><sec><title>Nested title</title></sec></sec>'
-        '<sec><title>Types of outcome measures</title></sec></sec></body></article>')
+        f'<sec><title>Types of outcome measures</title></sec></sec>{after_criteria}</body></article>')
     path.write_text(f"<pmc-articleset>{text}</pmc-articleset>" if wrapped else text, encoding="utf-8")
     return entry
 
@@ -426,13 +427,17 @@ def test_p4c_missing_sources(overlap_args, tmp_path, missing):
 
 @pytest.fixture
 def extract_args(tmp_path):
-    entries = [bench_review(tmp_path, "A", "PMC1", "Title"),
-               bench_review(tmp_path, "B", "PMC2", "Other title", tier="cc-by-nc")]
+    sibling = ('<sec><title>Outcome measures</title><p>Must report death.</p></sec>'
+               '<sec><title>Data analysis</title><p>Not criteria.</p></sec>')
+    entries = [bench_review(tmp_path, "A", "PMC1", "Title", wrapped=True, criteria_text="Any\n hos pital",
+                            after_criteria=sibling),
+               bench_review(tmp_path, "B", "PMC2", "Other title", tier="cc-by-nc", criteria_title="Other section")]
     write_entries(tmp_path / "external.csv", entries)
     protocol = dict(cochrane_id="A", pmcid="PMC1", tier="cc-by", objectives=" Aim ",
                     eligibility=dict(types_of_studies=" Trials ", types_of_participants=" ",
-                                     types_of_interventions="Drug", types_of_outcomes=" Must report survival. ",
-                                     arbitrary_section=" Any hospital ", empty_section=" \n"))
+                                     types_of_interventions="Drug",
+                                     types_of_outcomes=" Must report survival. Must report death. ",
+                                     arbitrary_section=" Any hospital Not criteria. ", empty_section=" \n"))
     write_json_lines(tmp_path / "bench/data/processed/cc-by/gold/task1_protocol.jsonl", [protocol])
     write_json_lines(tmp_path / "bench/data/processed/cc-by-nc/gold/task1_protocol.jsonl",
                      [dict(cochrane_id="B", pmcid="PMC2", tier="cc-by-nc", eligibility={})])
@@ -445,18 +450,53 @@ def extract_args(tmp_path):
             "--out", str(tmp_path / "out")]
 
 
-def test_p4e_extract_outside_sections(extract_args, tmp_path):
+def test_p4e_extract_outside_sections(extract_args, tmp_path, capsys):
     pc.main(extract_args)
     rows = pc._csv(tmp_path / "out/p4e_sections.csv")
     assert rows[0]["passed_sections"] == "Objectives;Types of studies;Types of interventions"
     assert rows[0]["outside_sections"] == "types_of_outcomes;arbitrary_section"
-    assert rows[0]["outside_chars"] == str(len("Must report survival.") + len("Any hospital"))
+    assert rows[0]["outside_chars"] == str(len("Must report survival. Must report death.")
+                                           + len("Any hospital Not criteria."))
     assert rows[0]["criteria_chars"] == str(len(pc.json_lines(tmp_path / "reviews.jsonl")[0]["criteria"]["long"]))
-    assert rows[0]["xml_criteria_subsections"] == "Types of studies;Types of outcome measures"
+    assert rows[0]["xml_criteria_subsections"] == "Types of studies;Types of outcome measures;Outcome measures"
     assert pc.json_lines(tmp_path / "out/p4e_outside.jsonl") == [
-        dict(review="A", sections=dict(types_of_outcomes="Must report survival.", arbitrary_section="Any hospital")),
+        dict(review="A", sections=dict(types_of_outcomes="Must report survival. Must report death.",
+                                       arbitrary_section="Any hospital Not criteria.")),
         dict(review="B", sections={})]
-    assert (tmp_path / "out/manifest.json").is_file()
+    assert pc.json_lines(tmp_path / "out/p4e_xml_criteria.jsonl") == [
+        dict(review="A", text="Criteria for considering studies for this review Any\n hos pital "
+                               "Types of studies Nested title Types of outcome measures "
+                               "Outcome measures Must report death."),
+        dict(review="B", text="")]
+    assert "reviews without XML criteria section: 1" in capsys.readouterr().out
+    manifest = json.loads((tmp_path / "out/manifest.json").read_text(encoding="utf-8"))
+    assert "p4e_xml_criteria.jsonl" in manifest["outputs"]
+
+
+@pytest.mark.parametrize("section, text, valid", [
+    ("arbitrary_section", "Any hospital", True),
+    ("types_of_outcomes", "Must report death.", True),
+    ("types_of_outcomes", "Must report survival.", False),
+    ("arbitrary_section", "Not criteria.", False)])
+def test_p4e_verify_xml_quotes(extract_args, tmp_path, section, text, valid):
+    pc.main(extract_args)
+    write_json_lines(tmp_path / "judgments.jsonl", [
+        dict(review="A", applies=True, kinds=["other"], quotes=[dict(section=section, text=text)]),
+        dict(review="B", applies=False, kinds=[], quotes=[])])
+    args = ["p4e-verify", "--outside", str(tmp_path / "out/p4e_outside.jsonl"),
+            "--xml-text", str(tmp_path / "out/p4e_xml_criteria.jsonl"),
+            "--judgments", str(tmp_path / "judgments.jsonl"), "--out", str(tmp_path / "verified")]
+    if valid:
+        pc.main(args)
+        assert pc._csv(tmp_path / "verified/p4e_problems.csv") == []
+        manifest = json.loads((tmp_path / "verified/manifest.json").read_text(encoding="utf-8"))
+        assert manifest["input_sha256"]["xml_text"] == pc._hash(tmp_path / "out/p4e_xml_criteria.jsonl")
+        assert manifest["parameters"]["xml_check"] is True
+    else:
+        with pytest.raises(ValueError, match="judgment problems"):
+            pc.main(args)
+        assert pc._csv(tmp_path / "verified/p4e_problems.csv") == [
+            dict(review="A", problem=f"quote not in XML: {section}")]
 
 
 def test_p4e_extract_mismatching_long(extract_args, tmp_path):
@@ -505,6 +545,13 @@ def test_p4e_verify_valid(verify_args, tmp_path):
     summary = {r["group"]: int(r["reviews"]) for r in pc._csv(tmp_path / "out/p4e_summary.csv")}
     assert summary == {"total reviews": 2, "applies": 1, "outcome": 1, "comparator": 1, "setting": 0, "other": 0}
     assert (tmp_path / "out/manifest.json").is_file()
+
+
+def test_p4e_verify_missing_xml_text(verify_args, tmp_path):
+    write_json_lines(tmp_path / "xml.jsonl", [dict(review="A", text="studies reporting survival.")])
+    with pytest.raises(ValueError, match="judgment problems"):
+        pc.main(verify_args + ["--xml-text", str(tmp_path / "xml.jsonl")])
+    assert pc._csv(tmp_path / "out/p4e_problems.csv") == [dict(review="B", problem="missing XML text")]
 
 
 def test_p4e_verify_collects_all_problems(verify_args, tmp_path):

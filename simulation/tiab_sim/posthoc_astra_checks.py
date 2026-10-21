@@ -18,9 +18,9 @@ p4b  P4b  stop-test sample: approximate fraction 1 - 0.05^(1/K0) with K0 = floor
 p4c  P4c  review overlap from review lists, development IDs, benchmark labels and XML titles;
           writes related pairs, per-review counts, summaries and an exclusion list.
 p4e-extract  P4e  protocol sections checked against frozen reviews.jsonl and XML subsection titles;
-                 writes section counts and outside-section text for reading.
-p4e-verify   P4e  outside-section text and reader judgments; writes problems, checked judgments
-                 and counts of reviews per kind of eligibility condition.
+                 writes section counts, outside-section text and XML criteria text for quote checks.
+p4e-verify   P4e  quotes checked against outside-section text and optional XML criteria text;
+                 writes problems, checked judgments and review counts per eligibility kind.
 p4d  P4d  threshold curve 0.05 to 0.95 (step 0.05) for Jev, Qwen, Jev-or-Qwen and one human +
           Jev (rep 0, sensitivity 0.87, specificity 0.80, no correlation), and the pass/fail of
           the rows s1 (no and primary-dependent correlation), s4_either and ref_a_alone at
@@ -542,6 +542,13 @@ def xml_path(root, entry):
     return Path(root) / "data" / "raw" / entry["tier"] / "pmc_xml" / (entry["pmcid"] + ".xml")
 
 
+def review_article(path):
+    article = ET.parse(path).getroot()
+    if article.tag != "article":
+        article = article.find("article")  # PMC files wrap the article in pmc-articleset
+    return article
+
+
 def combined_hash(root, paths):
     """SHA-256 of sorted relative-path and file-hash lines, with a final newline."""
     lines = sorted(f"{path.relative_to(root).as_posix()} {_hash(path)}\n" for path in set(paths))
@@ -570,9 +577,7 @@ def command_p4c(args):
         included[rid] = {r["pmid"] for r in json_lines(path) if r["label"] == "included"}
         labels.append(path)
         path = xml_path(root, entry)
-        article = ET.parse(path).getroot()
-        if article.tag != "article":
-            article = article.find("article")  # PMC files wrap the article in pmc-articleset
+        article = review_article(path)
         title = None if article is None else article.find("./front/article-meta/title-group/article-title")
         if title is None or not "".join(title.itertext()).strip():
             raise ValueError(f"missing review title: {rid}")
@@ -653,7 +658,8 @@ def command_p4e_extract(args):
     frozen = {}
     for row in json_lines(args.reviews_jsonl):
         frozen.setdefault(row["review"], []).append(row)
-    rows, outside, mismatches, xmls = [], [], [], []
+    rows, outside, mismatches, xmls, xml_criteria = [], [], [], [], []
+    missing_criteria = 0
     for rid, entry in entries.items():
         matches = protocols.get((entry["tier"], entry["pmcid"]), [])
         if len(matches) != 1 or matches[0]["cochrane_id"] != rid:
@@ -670,18 +676,30 @@ def command_p4e_extract(args):
                     if key not in {k for _, k in PASSED_CRITERIA} and text.strip()}
         path = xml_path(root, entry)
         xmls.append(path)
-        titles = []
-        for sec in ET.parse(path).getroot().iter("sec"):
+        titles, criteria_text = [], []
+        article = review_article(path)
+        parents = {child: parent for parent in article.iter() for child in parent} if article is not None else {}
+        for sec in article.iter("sec") if article is not None else ():
             title = sec.find("title")
             if title is not None and "criteria for considering studies" in "".join(title.itertext()).casefold():
+                criteria_text.append(" ".join(sec.itertext()))
                 for child in sec.findall("sec"):
                     child_title = child.find("title")
                     if child_title is not None:
                         titles.append("".join(child_title.itertext()).strip())
+                # Newer reviews put the outcome section beside the criteria section, not inside it.
+                for sibling in parents[sec].findall("sec") if sec in parents else ():
+                    sibling_title = sibling.find("title")
+                    if (sibling is not sec and sibling_title is not None
+                            and "outcome" in "".join(sibling_title.itertext()).casefold()):
+                        criteria_text.append(" ".join(sibling.itertext()))
+                        titles.append("".join(sibling_title.itertext()).strip())
         rows.append(dict(review=rid, passed_sections=";".join(h for h, t in parts if t.strip()),
                          criteria_chars=len(long), outside_sections=";".join(sections),
                          outside_chars=sum(map(len, sections.values())), xml_criteria_subsections=";".join(titles)))
         outside.append(dict(review=rid, sections=sections))
+        xml_criteria.append(dict(review=rid, text=" ".join(criteria_text)))
+        missing_criteria += not criteria_text
     if mismatches:
         raise ValueError(f"rebuilt long criteria differ: {', '.join(mismatches)}")
     tables = [("p4e_sections.csv", rows, ["review", "passed_sections", "criteria_chars", "outside_sections",
@@ -690,10 +708,14 @@ def command_p4e_extract(args):
     filename = "p4e_outside.jsonl"
     (Path(args.out) / filename).write_text(
         "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in outside), encoding="utf-8")
+    xml_filename = "p4e_xml_criteria.jsonl"
+    (Path(args.out) / xml_filename).write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in xml_criteria), encoding="utf-8")
+    print(f"p4e-extract: reviews without XML criteria section: {missing_criteria}", flush=True)
     write_manifest(args.out, "p4e-extract", inputs,
                    dict(passed="Objectives and non-empty study, participant and intervention sections",
                         outside="all other non-empty eligibility sections; stripped text"),
-                   [t[0] for t in tables] + [filename], dict(xml=combined_hash(root, xmls)))
+                   [t[0] for t in tables] + [filename, xml_filename], dict(xml=combined_hash(root, xmls)))
 
 
 def command_p4e_verify(args):
@@ -709,6 +731,11 @@ def command_p4e_verify(args):
         if rid in outside:
             problem(rid, "duplicate outside review")
         outside[rid] = row["sections"]
+    xml_text = None
+    if args.xml_text is not None:
+        xml_text = {row["review"]: "".join(row["text"].split()) for row in json_lines(args.xml_text)}
+        for rid in sorted(outside.keys() - xml_text.keys()):
+            problem(rid, "missing XML text")
     judgments = json_lines(args.judgments)
     seen = set()
     for row in judgments:
@@ -718,6 +745,8 @@ def command_p4e_verify(args):
         seen.add(rid)
         if rid not in outside:
             problem(rid, "unknown review")
+        if xml_text is not None and rid not in xml_text and rid not in outside:
+            problem(rid, "missing XML text")
         applies, kinds, quotes = row.get("applies"), row.get("kinds"), row.get("quotes")
         if not isinstance(applies, bool):
             problem(rid, "applies must be a bool")
@@ -748,6 +777,9 @@ def command_p4e_verify(args):
                 problem(rid, "quote not found: empty or invalid text")
             elif " ".join(text.split()) not in " ".join(outside[rid][section].split()):
                 problem(rid, f"quote not found: {section}")
+            if (xml_text is not None and rid in xml_text and isinstance(text, str)
+                    and "".join(text.split()) not in xml_text[rid]):
+                problem(rid, f"quote not in XML: {section}")
     for rid in sorted(outside.keys() - seen):
         problem(rid, "missing review")
     tables = [("p4e_problems.csv", problems, ["review", "problem"])]
@@ -762,8 +794,12 @@ def command_p4e_verify(args):
     tables.extend([("p4e_judgments.csv", rows, ["review", "applies", "kinds", "n_quotes", "note"]),
                    ("p4e_summary.csv", summary, ["group", "reviews"])])
     emit(args.out, tables[1:], args.markdown)
-    write_manifest(args.out, "p4e-verify", dict(outside=args.outside, judgments=args.judgments),
-                   dict(kinds=list(CRITERIA_KINDS), quotes="case-sensitive substring after whitespace collapse"),
+    inputs = dict(outside=args.outside, judgments=args.judgments)
+    if args.xml_text is not None:
+        inputs["xml_text"] = args.xml_text
+    write_manifest(args.out, "p4e-verify", inputs,
+                   dict(kinds=list(CRITERIA_KINDS), quotes="case-sensitive substring after whitespace collapse",
+                        xml_check=args.xml_text is not None),
                    [t[0] for t in tables])
 
 
@@ -875,7 +911,7 @@ def main(argv=None):
     common("p4b", scores_a=True, review_list=True)
     common("p4c", review_list=True, dev_review_list=True, dev_ids=True, bench_root=True)
     common("p4e-extract", review_list=True, reviews_jsonl=True, bench_root=True)
-    common("p4e-verify", outside=True, judgments=True)
+    common("p4e-verify", outside=True, judgments=True).add_argument("--xml-text")
     common("p4d", scores_a=True, scores_b=True, review_list=True, table=True)
     common("p4g", readings=True, confirmed=True)
     common("p2", scores_a=True, scores_b=True, review_list=True, table=True, runs_independent=True, readdepth=True)
