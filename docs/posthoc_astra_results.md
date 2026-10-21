@@ -121,7 +121,24 @@
     | 8. 4 Jev か Qwen | 8、0.776 | 7、0.722 |
 
     読み方：開発に使ったレビューと組み入れ研究を共有するレビューを除いても、未達は同じか1件減るだけだった。下限が下がるのは分母が44に減るためで、44レビューでは未達1件で下限が0.90を下回る（未達0件で0.934）。合否は言い直さない。
-- **P4e 基準の抽出の範囲：** 抽出と Claude の判定は済み、研究責任者の確認待ち（2026-10-21）。確定してから書き足す。
+- **P4e 基準の抽出の範囲**（2026-10-21、Windows の開発機。定義は計画書の「P4c・P4e の定義の補い」、`43f8d40` で固定。出所 `simulation/results/posthoc-astra-20261021/p4e/`、コード `6b4cca3`。確定した判定 `judgments_confirmed.jsonl` の SHA-256 `71055f6028dc…`、`verify_confirmed/p4e_summary.csv` `f7c997014807…`）：
+
+    Jev に渡した長い基準は、55レビューで Objectives と Types of studies・participants・interventions の4節、5レビューで Types of interventions を欠く3節、1レビューで2節（Objectives と Types of studies）だった。渡していない節は、52レビューでアウトカムの節だけ、9レビューで index test・target condition・reference standard（DTA の4レビュー）、関心の現象・設定・その他の条件（質的・スコーピングの5レビュー）だった。
+
+    Claude が61件すべてで判定し、研究責任者が確認ページ（https://claude.ai/artifact/5H2AyZrtN45jbxEzsUobao）で61件すべてに同意した（2026-10-21 02:29〜02:31 UTC、違うとした件と書き込みのメモは0件。保存した判定は `p4e/confirmed/`）。根拠の引用は、渡していない節の文章と本文 XML の両方に逐語であることを照合した（問題0件）。
+
+    | 渡していない節に、組み入れを左右する条件がある | レビュー |
+    |---|---:|
+    | あり | 32 |
+    | 　アウトカム（例：あるアウトカムを報告した研究だけを組み入れる） | 22 |
+    | 　その他（DTA の index test と参照基準4、質的レビューの関心の現象4、予後のレビューの推定値の種類1、スコーピングの提供方法1） | 10 |
+    | 　設定（LMIC と地域の事業、一次・地域の医療） | 2 |
+    | 　比較対照 | 0 |
+    | なし | 29 |
+
+    種類は重複して数える（設定の2レビューは、どちらも「その他」にも入る）。「なし」の29レビューは、アウトカムを並べただけか、アウトカムを組み入れの条件にしないと書いたもの（例：「Reporting one or more of the outcomes listed here was not an inclusion criterion」）である。
+
+    読み方：61レビューの半数で、組み入れを左右する条件の一部を Jev に渡していなかった。多くは「あるアウトカムを報告した研究に限る」という条件で、題名と抄録だけでは判断しにくい種類である。DTA と質的のレビューでは、index test や関心の現象のような中心の条件も渡っていなかった。この点検は条件の有無を数えたもので、渡していない条件が Jev の見落としや陽性の数をどれだけ動かしたかは計算していない。
 
 ## P2 費用（61レビューと Vembye）
 
@@ -146,7 +163,7 @@
 ## レビューと、残りの作業の引き継ぎ
 
 - **コードのレビュー：** 実装は Sonnet の実装役、差分のレビューは Claude（commander）。PR #76 の差分を codex（`gpt-6.1-sol`、high、読み取り専用、差分を埋め込んで依頼）がレビューし、4件の指摘のうち2件を直した（P2c の到達の確率を手順ごとに計算する、再開のときに反復の数や格子が違えば止める）。残りの2件は直さない：P1c の「完全共有」は計画どおり人自身の誤りの項を共有する設計で、相関ありでは AI の項が報告ごとに違うので判定がそろわないことを docstring に書いた。しきい値を動かした判定で戦略2・3を計算し直していないことは、P4d に書いたとおり。
-- **2026-10-21 の続き（Windows の開発機）：** P1c を流し、P4c・P4e の定義を計算の前に計画書へ書き足し（`43f8d40`）、P4c・P4e を実装した（`9b2c11e`。実装は codex `gpt-6.1-sol`、差分のレビューは Claude）。P1c・P4c の結果は上の各節。P4e は、Jev に渡していない基準の節（ベンチが本文 XML の基準の節を解析した `gold/task1_protocol.jsonl` の節ごとの文章）を Claude が61件すべて読んで判定し、逐語の引用がその文章と本文 XML の両方にあることを `p4e-verify --xml-text` で照合した（61件、問題0件）。XML 側の範囲は「Criteria for considering studies」の節と、その隣に置かれた題に outcome を含む節である。計画書は前者の小節だけを書いていたが、新しい版のレビュー9件ではアウトカムの節が基準の節の外（Methods の下の隣の節）にあり、ベンチの解析もそこから取っていた。研究責任者の確認の後に、P4e の節に書き足す。
+- **2026-10-21 の続き（Windows の開発機）：** P1c を流し、P4c・P4e の定義を計算の前に計画書へ書き足し（`43f8d40`）、P4c・P4e を実装した（`9b2c11e`。実装は codex `gpt-6.1-sol`、差分のレビューは Claude）。P1c・P4c の結果は上の各節。P4e は、Jev に渡していない基準の節（ベンチが本文 XML の基準の節を解析した `gold/task1_protocol.jsonl` の節ごとの文章）を Claude が61件すべて読んで判定し、逐語の引用がその文章と本文 XML の両方にあることを `p4e-verify --xml-text` で照合した（61件、問題0件）。XML 側の範囲は「Criteria for considering studies」の節と、その隣に置かれた題に outcome を含む節である。計画書は前者の小節だけを書いていたが、新しい版のレビュー9件ではアウトカムの節が基準の節の外（Methods の下の隣の節）にあり、ベンチの解析もそこから取っていた。研究責任者が確認ページで61件すべてに同意し、P4e の節に書き足した。これで P1〜P4 の解析はすべて済んだ。
 - **残り3つ（P1c・P4c・P4e）は、Windows の開発機で流す**（研究責任者の選択、2026-10-21）。要るデータは開発機にある：`simulation/results/external61-20261008/datasets/external61`（dataset.json、reviews.jsonl の基準の文章）と Cochrane-bench のデータ（`search_screen_benchmark/labels/`、レビュー本文）。
     - P1c は実装済み（`python -m tiab_sim.posthoc_astra p1c --scores-a … --review-list docs/external61_reviews.csv --dataset …/datasets/external61 --bench-root <Cochrane-bench> --out <新しいフォルダ> --workers N`、続けて `summarize`）。研究の対応づけは `tiab_sim.external61.study_mapping` を使う。
     - P4c（family の重なり）と P4e（基準の抽出の範囲）は未実装。計画書 P4c・P4e の定義どおりに、開発機で実装してから流す。
