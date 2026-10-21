@@ -349,7 +349,13 @@ A はつながる。B はつながるが、主の表（特異度0.80）だけで
     - 関連報告：MECIR C42（必須）は "Collate multiple reports of the same study, so that each study, rather than each report, is the unit of interest in the review." とし、"Secondary reports of a study should not be discarded" とする。Handbook 4.6.3 の手順は、抄録の段階では "authors should generally be over-inclusive at this stage" とし、報告を研究に紐づけるのは全文を取り寄せた後である。二次解析や付随研究の報告を、抄録の段階でどう判定するかの操作的な規則は見つからなかった。
     - 部分集団：MECIR C6（強く望ましい。必須ではない）は "Define in advance how studies that include only a subset of relevant participants will be addressed." とするが、扱っているのは1つの研究に適格な参加者と不適格な参加者が混ざる場合（例：年齢の区切り）で、参加者全員がレビューの対象の一部に限られる研究（この研究の部分集団型）ではない。Handbook 3.2.1 は、部分集団について "limiting the scope of the review to exclude certain subpopulations; or maintaining the breadth of the review and addressing subpopulations in the analysis" の2つを挙げるが、範囲を広く保ったときに、部分集団だけを対象にした研究を抄録の段階で組み入れると基準の文面に書くことまでは求めていない。MECIR C5（必須）は参加者の基準を "Predefining unambiguous criteria for participants" とする。
     - 含意として書く形：現行の指針は、関連報告は全文の段階で研究に紐づけ、部分集団はレビューの範囲の問題として扱う、という構造になっている。抄録のスクリーニング（人でも AI でも）で文面どおりに読む判定者のために、(1) 組み入れた試験の二次解析・付随研究を抄録の段階で残す規則と、(2) 範囲を広く保つ場合に、部分集団だけを対象にした研究を組み入れることを、基準の文面に操作的に書くよう、MECIR の C5・C6・C42 の周辺と Handbook 3.2.1・4.6 に加えることを提案する。
-- **書き方の注意：** この研究は、基準を操作的に書いた場合の効果を測っていない。観測した見落としの型から導いた含意として書き、「基準を直せば AI だけで足りる」とは書かない。
+- **報告ガイドラインの側にも同じ型の議論がある（Jiang ら 2026、npj Digit Med、doi:10.1038/s41746-026-03318-6。2026-10-21 に本文と補足資料を読んだ。引用は原文と照合した）：**
+    - 筋：SPIRIT 2013・CONSORT 2010 の1項目には複数の要素が入っており、項目単位の「書いてある／ない」では完全性を測り違える。83項目を119の問いに分け、問いごとに専門家が判定の指示を書き、根拠の文の検索（PubMedBERT）と GPT-5 の回答の2段で判定した（F1 0.822）。結びは "decomposing checklist items into their constituent elements more faithfully operationalizes the intent of reporting guidelines"。
+    - 反論への答え方：根拠の文を専門家の注釈に置き換えた上限（F1 0.893、+7.1点）、例を1つ足す（+0.6〜0.8点）、手書きの指示と LLM が作った指示の比較（手書きが +0.8点）、全文を直接読ませる（F1 0.476）、GPT-5 と Qwen-2.5 の比較（差は約2点）、2人の注釈者の一致（AC1 0.782）。チェックリストの見直しは、実験からではなく注釈者の一致から述べている（"there might be room to improve the guidelines to promote greater reliability"。一致が最も低かったのは "whether adjusted analyzes were pre-specified or conducted post hoc" で AC1 0.33）。
+    - この研究との共通点：残る誤りが、基準そのものが判断を要するところに集まり、指針の文書を操作的にする方向の結論になる。
+    - 違い：Jiang らが実験で動かしたのは AI 側の作り（根拠の検索、例、指示、モデル）で、効いたのは「何を読ませるか」（+7.1点）だった。指示の精密さとして測れるのは手書きと自動生成の差（+0.8点）だけで、項目単位の問いと要素単位の問いを同じモデルで比べた実験も、専門家の指示を外した条件も無い。この研究も、基準の精密さを動かしたのは開発段階の短い基準と長い基準の比較だけで、感度の差は +0.007［−0.031, +0.035］、人手確認に回る件数は0.77倍だった（DECISIONS.md D-32）。どちらの研究も「基準を操作的にすれば判定がそろう」を直接は示していない。
+    - 論の向き：Jiang らは「人も割れるので指針を直す余地がある」。この研究は「線はレビューチームの解釈で決まり、文面どおりに読む判定者（AI でもヒトでも）には引けない」。直すべきは AI への指示文ではなく、人が書く基準の文面だ、と言える。
+- **書き方の注意：** この研究は、基準を操作的に書いた場合の効果を、開発段階の短い基準と長い基準の比較（上）でしか測っていない。直接の検証は事後の実験として計画した（`docs/posthoc_operational_criteria_plan.md`、2026-10-21。結果を見る前に固定）。結果が出るまでは、観測した見落としの型から導いた含意として書き、「基準を直せば AI だけで足りる」とは書かない。
 
 ## 8. 限界と、書き方で避けること
 
