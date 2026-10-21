@@ -64,7 +64,7 @@ GROUP_FIELDS = ("group n reviews a_ok a_pos b_ok b_pos b_neg a_novalue b_novalue
                 "share_a share_b diff diff_low diff_high").split()
 FLIP_FIELDS = "set compared flips stored_neg_a_pos stored_pos_a_neg stored_novalue a_novalue".split()
 FLIP_RECORD_FIELDS = "set id review stored_p a_p a_status".split()
-BAND_FIELDS = "measure group count of band".split()
+BAND_FIELDS = "measure group count of missing band".split()
 STATUS_FIELDS = "set variant status count".split()
 
 
@@ -198,7 +198,13 @@ def frozen_s3(path, frame, source_files, total=S3_PER_STRATUM):
         saved = json.loads(path.read_text(encoding="utf-8"))
         if saved.get("source_files") != source_files:
             raise ValueError("frozen S3 sample was drawn from different source files")
+        if saved.get("per_stratum") != total:
+            raise ValueError("frozen S3 sample was drawn for a different size per stratum")
         for stratum in STRATA:
+            sizes = {r: len(ids) for r, ids in frame[stratum].items()}
+            allocation = saved["allocation"][stratum]
+            if sum(allocation.values()) != total or allocation != allocate(sizes, total):
+                raise ValueError("frozen S3 allocation differs from the current stratum sizes")
             known = {i for ids in frame[stratum].values() for i in ids}
             if not {i for ids in saved["ids"][stratum].values() for i in ids} <= known:
                 raise ValueError("frozen S3 sample holds ids outside the current frame")
@@ -277,6 +283,20 @@ def membership_entry(kind, row, score, **extra):
     return dict(set=kind, review=row["review"], orig_p=score["p"], orig_status=score["status"], **extra)
 
 
+def write_membership(path, member, out):
+    """Write membership.json only when absent; an existing one must be identical, and a dataset
+    must not already sit in ``out`` without it."""
+    path, out = Path(path), Path(out)
+    if path.exists():
+        if json.loads(path.read_text(encoding="utf-8")) != json.loads(json.dumps(member)):
+            raise ValueError("membership.json exists and differs from the new membership")
+        return
+    if out.exists() and any(out.iterdir()):
+        raise ValueError("dataset exists without membership.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    dataset.json_write(path, member)
+
+
 def build(out, frozen, results=RESULTS, total=S3_PER_STRATUM):
     p = paths(results)
     out, frozen = Path(out), Path(frozen)
@@ -333,7 +353,7 @@ def build(out, frozen, results=RESULTS, total=S3_PER_STRATUM):
     for review in reviews:
         review.update(dataset.counts(groups[review["review"]]))
     membership_path = frozen / "membership.json"
-    dataset.json_write(membership_path, member)
+    write_membership(membership_path, member, out)
     inputs = [p[k] for k in ("s1_csv", "s1_confirmed", "s1_prompts", "s1_scores", "vembye_scores",
                              "vembye_prompts", "vembye_confirmed", "vembye_readings")]
     inputs += [Path(p["bench"]) / name for name in ("benchmark.json", "reviews.jsonl", "labels.jsonl.gz",
@@ -538,9 +558,15 @@ def bands(recs):
     b_pos = sum(r["b"] == 1 for r in count)
     rescued_a = sum(r["a"] == 0 and r["b"] == 1 for r in count)
     rescued_stored = sum(stored_decision(r["m"]) == 0 and r["b"] == 1 for r in count)
-    return [dict(measure=m, group="S1 count", count=c, of=len(count), band=band(c))
-            for m, c in (("b_positive", b_pos), ("rescued_vs_a", rescued_a),
-                         ("rescued_vs_stored", rescued_stored))]
+    missing_b = sum(r["b"] is None for r in count)
+    missing_a = sum(r["a"] is None or r["b"] is None for r in count)
+    missing_stored = sum(stored_decision(r["m"]) is None or r["b"] is None for r in count)
+    rows = []
+    for measure, c, missing in (("b_positive", b_pos, missing_b), ("rescued_vs_a", rescued_a, missing_a),
+                                ("rescued_vs_stored", rescued_stored, missing_stored)):
+        rows.append(dict(measure=measure, group="S1 count", count=c, of=len(count), missing=missing,
+                         band="incomplete" if missing else band(c)))
+    return rows
 
 
 def status_counts(recs):

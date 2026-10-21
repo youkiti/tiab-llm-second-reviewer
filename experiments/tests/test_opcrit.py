@@ -227,3 +227,66 @@ def test_summarize_refuses_a_ledger_with_another_instruction_hash(tmp_path):
     path.write_text(dataset.encode(row) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="instruction hash"):
         opcrit.summarize(data.path, runs, frozen, tmp_path / "out", reps=10)
+
+
+def test_frozen_sample_requires_the_same_size_per_stratum(tmp_path):
+    path = tmp_path / "s3_sample.json"
+    files = {"records.jsonl.gz": "x" * 64}
+    opcrit.frozen_s3(path, make_frame(), files, 20)
+    stamp = path.read_bytes()
+    with pytest.raises(ValueError, match="different size"):
+        opcrit.frozen_s3(path, make_frame(), files, 30)
+    assert path.read_bytes() == stamp
+
+
+def test_frozen_sample_allocation_must_match_current_stratum_sizes(tmp_path):
+    path = tmp_path / "s3_sample.json"
+    files = {"records.jsonl.gz": "x" * 64}
+    opcrit.frozen_s3(path, make_frame(), files, 20)
+    larger = make_frame()
+    larger["ta_pos"]["b"] = larger["ta_pos"]["b"] + [f"b:extra{i}" for i in range(30)]
+    with pytest.raises(ValueError, match="allocation differs"):
+        opcrit.frozen_s3(path, larger, files, 20)
+
+
+def test_membership_is_written_once_and_never_overwritten(tmp_path):
+    path = tmp_path / "frozen" / "membership.json"
+    out = tmp_path / "out"
+    first = {"r1:1": dict(set="S1", review="r1", final="count")}
+    opcrit.write_membership(path, first, out)
+    original = path.read_bytes()
+    opcrit.write_membership(path, first, out)
+    assert path.read_bytes() == original
+    changed = {"r1:1": dict(set="S1", review="r1", final="not")}
+    with pytest.raises(ValueError, match="differs"):
+        opcrit.write_membership(path, changed, out)
+    assert path.read_bytes() == original
+
+
+def test_membership_refuses_an_existing_dataset_without_it(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "dataset.json").write_text("{}", encoding="utf-8")
+    path = tmp_path / "frozen" / "membership.json"
+    with pytest.raises(ValueError, match="without membership"):
+        opcrit.write_membership(path, {}, out)
+    assert not path.exists()
+
+
+def test_bands_are_incomplete_while_decisions_are_missing(tmp_path):
+    a = {"r1:1": ("ok", 0.1), "r1:2": ("ok", 0.5), "r1:3": ("ok", 0.1), "r2:1": ("ok", 0.1), "r2:2": ("ok", 0.1)}
+    data, runs, frozen = make_fixture(tmp_path, a, {})
+    tables = opcrit.summarize(data.path, runs, frozen, tmp_path / "out", reps=10)
+    rows = tables["bands.csv"][1]
+    assert [r["band"] for r in rows] == ["incomplete"] * 3
+    assert [r["missing"] for r in rows] == [3, 3, 3]
+
+
+def test_bands_with_complete_rows_keep_their_reading_guide_band(tmp_path):
+    a = {"r1:1": ("ok", 0.1), "r1:2": ("ok", 0.5), "r1:3": ("ok", 0.1), "r2:1": ("ok", 0.1), "r2:2": ("ok", 0.1)}
+    b = {k: ("ok", 0.6) for k in a}
+    data, runs, frozen = make_fixture(tmp_path, a, b)
+    tables = opcrit.summarize(data.path, runs, frozen, tmp_path / "out", reps=10)
+    rows = tables["bands.csv"][1]
+    assert [r["missing"] for r in rows] == [0, 0, 0]
+    assert [r["band"] for r in rows] == ["le5"] * 3
