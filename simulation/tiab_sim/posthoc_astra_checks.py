@@ -1,6 +1,6 @@
 """Post hoc checks of the achievement thresholds, the stopping-test sample, the positive
 threshold, the subgroup-type definition and the full-text cost (docs/posthoc_astra_plan.md
-P4a, P4b, P4d, P4g and P2a, P2b).
+P4a, P4b, P4c, P4d, P4e, P4g and P2a, P2b).
 
 Post hoc: added after the external-validation results were seen. Reference scoring outside
 PROTOCOL.md 12.1. No output here decides pass or fail and nothing rewrites the stored replay or
@@ -15,6 +15,12 @@ p4b  P4b  stop-test sample: approximate fraction 1 - 0.05^(1/K0) with K0 = floor
           (docs/manuscript_outline.md 4.2) and the exact hypergeometric sample
           ``stopping.m_min`` on the records left once all R_TA positives are found. R_TA is the
           number of title/abstract positives, not the number found when the test starts.
+p4c  P4c  review overlap from review lists, development IDs, benchmark labels and XML titles;
+          writes related pairs, per-review counts, summaries and an exclusion list.
+p4e-extract  P4e  protocol sections checked against frozen reviews.jsonl and XML subsection titles;
+                 writes section counts, outside-section text and XML criteria text for quote checks.
+p4e-verify   P4e  quotes checked against outside-section text and optional XML criteria text;
+                 writes problems, checked judgments and review counts per eligibility kind.
 p4d  P4d  threshold curve 0.05 to 0.95 (step 0.05) for Jev, Qwen, Jev-or-Qwen and one human +
           Jev (rep 0, sensitivity 0.87, specificity 0.80, no correlation), and the pass/fail of
           the rows s1 (no and primary-dependent correlation), s4_either and ref_a_alone at
@@ -40,8 +46,11 @@ Every command writes CSV files and ``manifest.json`` (input hashes, commit, para
 """
 
 import argparse
+import hashlib
 import json
 import math
+import re
+import xml.etree.ElementTree as ET
 from dataclasses import replace
 from pathlib import Path
 
@@ -491,11 +500,12 @@ def p2b_summary(wide, costs):
     return cheaper, kstar
 
 
-def write_manifest(out, command, inputs, parameters, outputs):
+def write_manifest(out, command, inputs, parameters, outputs, input_digests=None):
     manifest = dict(analysis=f"post hoc: added after the external-validation results were seen ({PLAN})",
                     command=command, input_sha256={k: _hash(v) for k, v in inputs.items()},
                     git_revision=git_revision(), parameters=parameters,
                     outputs={name: _hash(Path(out) / name) for name in outputs})
+    manifest["input_sha256"].update(input_digests or {})
     _json(Path(out) / "manifest.json", manifest)
 
 
@@ -513,6 +523,284 @@ def emit(out, tables, markdown):
 def compare_blank(row):
     """Printable copy of a row: None shows as an empty cell, floats to 4 decimals."""
     return {k: ("" if v is None else f"{v:.4f}" if isinstance(v, float) else v) for k, v in row.items()}
+
+
+def json_lines(path):
+    with Path(path).open(encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def review_entries(path):
+    rows = _csv(path)
+    result = {r["cochrane_id"]: r for r in rows}
+    if len(result) != len(rows):
+        raise ValueError(f"duplicate review in {path}")
+    return result
+
+
+def xml_path(root, entry):
+    return Path(root) / "data" / "raw" / entry["tier"] / "pmc_xml" / (entry["pmcid"] + ".xml")
+
+
+def review_article(path):
+    article = ET.parse(path).getroot()
+    if article.tag != "article":
+        article = article.find("article")  # PMC files wrap the article in pmc-articleset
+    return article
+
+
+def combined_hash(root, paths):
+    """SHA-256 of sorted relative-path and file-hash lines, with a final newline."""
+    lines = sorted(f"{path.relative_to(root).as_posix()} {_hash(path)}\n" for path in set(paths))
+    return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()
+
+
+def normalized_title(text):
+    return " ".join("".join(c if c.isalnum() else " " for c in text.casefold()).split())
+
+
+def command_p4c(args):
+    """P4c: related review pairs and external reviews related to development reviews."""
+    external = review_entries(args.review_list)
+    development = review_entries(args.dev_review_list)
+    ids = {line.strip() for line in Path(args.dev_ids).read_text(encoding="utf-8").splitlines() if line.strip()}
+    if ids - development.keys():
+        raise ValueError(f"unknown development IDs: {sorted(ids - development.keys())}")
+    if ids & external.keys():
+        raise ValueError(f"review IDs in both sets: {sorted(ids & external.keys())}")
+    root = Path(args.bench_root)
+    entries = {**external, **{rid: development[rid] for rid in ids}}
+    included, titles, labels, xmls = {}, {}, [], []
+    for rid, entry in entries.items():
+        path = (root / "data" / "processed" / entry["tier"] / "search_screen_benchmark"
+                / "labels" / (entry["pmcid"] + ".jsonl"))
+        included[rid] = {r["pmid"] for r in json_lines(path) if r["label"] == "included"}
+        labels.append(path)
+        path = xml_path(root, entry)
+        article = review_article(path)
+        title = None if article is None else article.find("./front/article-meta/title-group/article-title")
+        if title is None or not "".join(title.itertext()).strip():
+            raise ValueError(f"missing review title: {rid}")
+        titles[rid] = normalized_title("".join(title.itertext()))
+        xmls.append(path)
+    pairs = []
+    reviews = {rid: dict(review=rid, included=len(included[rid]), related_dev_reviews=0,
+                         shared_pmids_dev=set(), related_61_reviews=0) for rid in sorted(external)}
+    ordered = sorted(external) + sorted(ids)
+    for i, a in enumerate(ordered):
+        for b in ordered[i + 1:]:
+            shared = included[a] & included[b]
+            same_id = re.sub(r"\.pub\d+$", "", a, flags=re.I) == re.sub(r"\.pub\d+$", "", b, flags=re.I)
+            same_title = bool(titles[a] and titles[a] == titles[b])
+            if not (shared or same_id or same_title):
+                continue
+            set_pair = "61-189" if a in external and b in ids else "61-61" if a in external else "189-189"
+            pairs.append(dict(set_pair=set_pair, review_a=a, review_b=b, shared_pmids=len(shared),
+                              included_a=len(included[a]), included_b=len(included[b]),
+                              same_cochrane_id=same_id, same_title=same_title))
+            if set_pair == "61-189":
+                reviews[a]["related_dev_reviews"] += 1
+                reviews[a]["shared_pmids_dev"].update(shared)
+            elif set_pair == "61-61":
+                reviews[a]["related_61_reviews"] += 1
+                reviews[b]["related_61_reviews"] += 1
+    pairs.sort(key=lambda r: (r["set_pair"], r["review_a"], r["review_b"]))
+    summary = []
+    for name in ("61-189", "61-61", "189-189"):
+        group = [r for r in pairs if r["set_pair"] == name]
+        summary.append(dict(set_pair=name, related_pairs=len(group),
+                            shared_pmids=sum(r["shared_pmids"] > 0 for r in group),
+                            same_cochrane_id=sum(r["same_cochrane_id"] for r in group),
+                            same_title=sum(r["same_title"] for r in group),
+                            reviews=len({r[k] for r in group for k in ("review_a", "review_b")})))
+    for row in reviews.values():
+        row["shared_pmids_dev"] = len(row["shared_pmids_dev"])
+        row["excluded"] = row["related_dev_reviews"] > 0
+    tables = [("p4c_pairs.csv", pairs, ["set_pair", "review_a", "review_b", "shared_pmids", "included_a",
+                                       "included_b", "same_cochrane_id", "same_title"]),
+              ("p4c_reviews.csv", list(reviews.values()), ["review", "included", "related_dev_reviews",
+                                                         "shared_pmids_dev", "related_61_reviews", "excluded"]),
+              ("p4c_summary.csv", summary, ["set_pair", "related_pairs", "shared_pmids", "same_cochrane_id",
+                                           "same_title", "reviews"])]
+    emit(args.out, tables, args.markdown)
+    excluded = [rid for rid, row in reviews.items() if row["excluded"]]
+    filename = "p4c_excluded_reviews.txt"
+    (Path(args.out) / filename).write_text(
+        "# External reviews related to development reviews by included PMID, ID or title.\n"
+        + "".join(rid + "\n" for rid in excluded), encoding="utf-8")
+    write_manifest(args.out, "p4c", dict(review_list=args.review_list, dev_review_list=args.dev_review_list,
+                                        dev_ids=args.dev_ids),
+                   dict(related="shared included PMID, ID without .pubN suffix, or equal normalized title",
+                        title="casefold; Unicode non-alphanumeric runs become one space; strip"),
+                   [t[0] for t in tables] + [filename],
+                   dict(labels=combined_hash(root, labels), xml=combined_hash(root, xmls)))
+    counts = ", ".join(f"{r['set_pair']}={r['related_pairs']}" for r in summary)
+    print(f"p4c: {len(excluded)} external reviews excluded; related pairs: {counts}", flush=True)
+
+
+PASSED_CRITERIA = (("Types of studies", "types_of_studies"),
+                   ("Types of participants", "types_of_participants"),
+                   ("Types of interventions", "types_of_interventions"))
+CRITERIA_KINDS = ("comparator", "outcome", "setting", "other")
+
+
+def command_p4e_extract(args):
+    """P4e: reproduce frozen criteria and expose the remaining eligibility sections."""
+    entries = review_entries(args.review_list)
+    root = Path(args.bench_root)
+    inputs = dict(review_list=args.review_list, reviews_jsonl=args.reviews_jsonl)
+    protocols = {}
+    for tier in ("cc-by", "cc-by-nc"):
+        path = root / "data" / "processed" / tier / "gold" / "task1_protocol.jsonl"
+        inputs[tier] = path
+        for row in json_lines(path):
+            protocols.setdefault((row["tier"], row["pmcid"]), []).append(row)
+    frozen = {}
+    for row in json_lines(args.reviews_jsonl):
+        frozen.setdefault(row["review"], []).append(row)
+    rows, outside, mismatches, xmls, xml_criteria = [], [], [], [], []
+    missing_criteria = 0
+    for rid, entry in entries.items():
+        matches = protocols.get((entry["tier"], entry["pmcid"]), [])
+        if len(matches) != 1 or matches[0]["cochrane_id"] != rid:
+            raise ValueError(f"missing, duplicate or mismatched protocol: {rid}")
+        protocol = matches[0]
+        eligibility = protocol.get("eligibility", {})
+        parts = [("Objectives", protocol.get("objectives", ""))] + [
+            (heading, eligibility.get(key, "")) for heading, key in PASSED_CRITERIA]
+        long = "\n\n".join(f"{heading}: {text.strip()}" for heading, text in parts if text.strip())
+        stored = frozen.get(rid, [])
+        if len(stored) != 1 or stored[0]["criteria"]["long"] != long:
+            mismatches.append(rid)
+        sections = {key: text.strip() for key, text in eligibility.items()
+                    if key not in {k for _, k in PASSED_CRITERIA} and text.strip()}
+        path = xml_path(root, entry)
+        xmls.append(path)
+        titles, criteria_text = [], []
+        article = review_article(path)
+        parents = {child: parent for parent in article.iter() for child in parent} if article is not None else {}
+        for sec in article.iter("sec") if article is not None else ():
+            title = sec.find("title")
+            if title is not None and "criteria for considering studies" in "".join(title.itertext()).casefold():
+                criteria_text.append(" ".join(sec.itertext()))
+                for child in sec.findall("sec"):
+                    child_title = child.find("title")
+                    if child_title is not None:
+                        titles.append("".join(child_title.itertext()).strip())
+                # Newer reviews put the outcome section beside the criteria section, not inside it.
+                for sibling in parents[sec].findall("sec") if sec in parents else ():
+                    sibling_title = sibling.find("title")
+                    if (sibling is not sec and sibling_title is not None
+                            and "outcome" in "".join(sibling_title.itertext()).casefold()):
+                        criteria_text.append(" ".join(sibling.itertext()))
+                        titles.append("".join(sibling_title.itertext()).strip())
+        rows.append(dict(review=rid, passed_sections=";".join(h for h, t in parts if t.strip()),
+                         criteria_chars=len(long), outside_sections=";".join(sections),
+                         outside_chars=sum(map(len, sections.values())), xml_criteria_subsections=";".join(titles)))
+        outside.append(dict(review=rid, sections=sections))
+        xml_criteria.append(dict(review=rid, text=" ".join(criteria_text)))
+        missing_criteria += not criteria_text
+    if mismatches:
+        raise ValueError(f"rebuilt long criteria differ: {', '.join(mismatches)}")
+    tables = [("p4e_sections.csv", rows, ["review", "passed_sections", "criteria_chars", "outside_sections",
+                                        "outside_chars", "xml_criteria_subsections"])]
+    emit(args.out, tables, args.markdown)
+    filename = "p4e_outside.jsonl"
+    (Path(args.out) / filename).write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in outside), encoding="utf-8")
+    xml_filename = "p4e_xml_criteria.jsonl"
+    (Path(args.out) / xml_filename).write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in xml_criteria), encoding="utf-8")
+    print(f"p4e-extract: reviews without XML criteria section: {missing_criteria}", flush=True)
+    write_manifest(args.out, "p4e-extract", inputs,
+                   dict(passed="Objectives and non-empty study, participant and intervention sections",
+                        outside="all other non-empty eligibility sections; stripped text"),
+                   [t[0] for t in tables] + [filename, xml_filename], dict(xml=combined_hash(root, xmls)))
+
+
+def command_p4e_verify(args):
+    """P4e: collect judgment problems before tabulating validated reader decisions."""
+    outside = {}
+    problems = []
+
+    def problem(review, message):
+        problems.append(dict(review=review, problem=message))
+
+    for row in json_lines(args.outside):
+        rid = row["review"]
+        if rid in outside:
+            problem(rid, "duplicate outside review")
+        outside[rid] = row["sections"]
+    xml_text = None
+    if args.xml_text is not None:
+        xml_text = {row["review"]: "".join(row["text"].split()) for row in json_lines(args.xml_text)}
+        for rid in sorted(outside.keys() - xml_text.keys()):
+            problem(rid, "missing XML text")
+    judgments = json_lines(args.judgments)
+    seen = set()
+    for row in judgments:
+        rid = row.get("review", "")
+        if rid in seen:
+            problem(rid, "duplicate judgment")
+        seen.add(rid)
+        if rid not in outside:
+            problem(rid, "unknown review")
+        if xml_text is not None and rid not in xml_text and rid not in outside:
+            problem(rid, "missing XML text")
+        applies, kinds, quotes = row.get("applies"), row.get("kinds"), row.get("quotes")
+        if not isinstance(applies, bool):
+            problem(rid, "applies must be a bool")
+        if not isinstance(kinds, list):
+            problem(rid, "kinds must be a list")
+            kinds = []
+        if any(kind not in CRITERIA_KINDS for kind in kinds):
+            problem(rid, "invalid kind")
+        if any(kind in kinds[:i] for i, kind in enumerate(kinds)):
+            problem(rid, "duplicate kinds")
+        if applies is True and not kinds:
+            problem(rid, "applies true requires kinds")
+        if applies is False and kinds:
+            problem(rid, "applies false requires empty kinds")
+        if not isinstance(quotes, list):
+            problem(rid, "quotes must be a list")
+            quotes = []
+        if applies is True and not quotes:
+            problem(rid, "applies true requires quotes")
+        for quote in quotes:
+            if not isinstance(quote, dict) or not isinstance(quote.get("section"), str):
+                problem(rid, "invalid quote section")
+                continue
+            section, text = quote["section"], quote.get("text")
+            if section not in outside.get(rid, {}):
+                problem(rid, f"unknown section: {section}")
+            elif not isinstance(text, str) or not " ".join(text.split()):
+                problem(rid, "quote not found: empty or invalid text")
+            elif " ".join(text.split()) not in " ".join(outside[rid][section].split()):
+                problem(rid, f"quote not found: {section}")
+            if (xml_text is not None and rid in xml_text and isinstance(text, str)
+                    and "".join(text.split()) not in xml_text[rid]):
+                problem(rid, f"quote not in XML: {section}")
+    for rid in sorted(outside.keys() - seen):
+        problem(rid, "missing review")
+    tables = [("p4e_problems.csv", problems, ["review", "problem"])]
+    emit(args.out, tables, args.markdown)
+    if problems:
+        raise ValueError(f"{len(problems)} judgment problems: see p4e_problems.csv")
+    rows = [dict(review=r["review"], applies=r["applies"], kinds=";".join(r["kinds"]),
+                 n_quotes=len(r["quotes"]), note=r.get("note", "")) for r in judgments]
+    summary = [dict(group="total reviews", reviews=len(rows)),
+               dict(group="applies", reviews=sum(r["applies"] for r in judgments))]
+    summary.extend(dict(group=kind, reviews=sum(kind in r["kinds"] for r in judgments)) for kind in CRITERIA_KINDS)
+    tables.extend([("p4e_judgments.csv", rows, ["review", "applies", "kinds", "n_quotes", "note"]),
+                   ("p4e_summary.csv", summary, ["group", "reviews"])])
+    emit(args.out, tables[1:], args.markdown)
+    inputs = dict(outside=args.outside, judgments=args.judgments)
+    if args.xml_text is not None:
+        inputs["xml_text"] = args.xml_text
+    write_manifest(args.out, "p4e-verify", inputs,
+                   dict(kinds=list(CRITERIA_KINDS), quotes="case-sensitive substring after whitespace collapse",
+                        xml_check=args.xml_text is not None),
+                   [t[0] for t in tables])
 
 
 def command_p4a(args):
@@ -621,11 +909,16 @@ def main(argv=None):
 
     common("p4a", table=True)
     common("p4b", scores_a=True, review_list=True)
+    common("p4c", review_list=True, dev_review_list=True, dev_ids=True, bench_root=True)
+    common("p4e-extract", review_list=True, reviews_jsonl=True, bench_root=True)
+    common("p4e-verify", outside=True, judgments=True).add_argument("--xml-text")
     common("p4d", scores_a=True, scores_b=True, review_list=True, table=True)
     common("p4g", readings=True, confirmed=True)
     common("p2", scores_a=True, scores_b=True, review_list=True, table=True, runs_independent=True, readdepth=True)
     args = parser.parse_args(argv)
-    {"p4a": command_p4a, "p4b": command_p4b, "p4d": command_p4d, "p4g": command_p4g, "p2": command_p2}[args.command](args)
+    {"p4a": command_p4a, "p4b": command_p4b, "p4c": command_p4c, "p4d": command_p4d,
+     "p4e-extract": command_p4e_extract, "p4e-verify": command_p4e_verify,
+     "p4g": command_p4g, "p2": command_p2}[args.command](args)
 
 
 if __name__ == "__main__":
