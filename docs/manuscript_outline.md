@@ -463,9 +463,9 @@ A はつながる。B はつながるが、主の表（特異度0.80）だけで
 - 労力に、A と同じ「1件1分」の時間換算を感度分析として併記する（どちらも実測ではない）。
 - A の22-SR（142,504件、組み入れ768件）は、私たちが開発段階で Jev を流した Chan の22レビューと同じ集合。同じデータでの並べ方を検討できる（A の見落としは17/768）。
 
-## 10. タイトル案、未決と残りの作業
+## 10. タイトル、未決と残りの作業
 
-タイトル案：*Can a large language model replace the second human screener? Pre-specified external validation across 61 systematic reviews and a check against real dual-screening votes*（codex の案は *Human oversight and review-level reliability in AI-assisted evidence screening*）。
+タイトル：*Is one human all you need? A large language model as the second screener in de novo systematic reviews*（18語。2026-10-21、研究責任者の選択）。短く「all you need」を使い、副題に de novo を入れる。結果は人と AI の誤りが独立な場合に限るので、言い切りでなく問いの形にした。以前の案は *Can a large language model replace the second human screener? Pre-specified external validation across 61 systematic reviews and a check against real dual-screening votes*（codex の案は *Human oversight and review-level reliability in AI-assisted evidence screening*）。
 
 **決まったこと（2026-10-19〜20）**
 
@@ -479,7 +479,7 @@ A はつながる。B はつながるが、主の表（特異度0.80）だけで
 
 **未決**
 
-- タイトル。
+- なし（タイトルは 2026-10-21 に決めた）。
 
 **残りの作業**
 
