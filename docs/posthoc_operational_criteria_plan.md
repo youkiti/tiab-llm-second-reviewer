@@ -33,11 +33,11 @@ Additional rule on participants: A study is eligible when all of its participant
 - **A（元の基準）：** 長い基準のまま、もう一度流す。保存済みの出力値との差で、同じ要求を繰り返したときの揺れを測る。
 - **B（一文を足した基準）：** 3節の文を足した基準で流す。
 
-記録ごとに A と B を続けて送り、実行の時期の違いが片方に偏らないようにする。
+既存の実行系（`tiab_exp.run`）で、2つの基準を1つのデータセットの基準の版として持たせ、レビューごとに A、B の順で続けて流す。実行の時期の違いが片方に偏らないようにするためである。A の指示文は、元の実行の `prompts.jsonl` に残る指示文と SHA-256 が一致することを、実行の前に確かめる（一致しなければ止める）。
 
 | 集合 | 中身 | 件数 | 置き場（Spark） | 測るもの |
 |---|---|---:|---|---|
-| S1 | 61レビュー側の D-31 段1で「除外とは言えない」とした66件（うち部分集団型29件・8レビュー、ほか37件）。もとの判定ではすべて Jev の出力値が0.3未満 | 66 | `simulation/results/external61-20261008/analysis/d31/subgroup-20261020/input.json`（題名・抄録・基準の文章を含む）、確定は同じ場所の `confirmed.json`（欄 `final`） | 主：部分集団型29件のうち B で陽性（p≥0.3）になった件数。副：ほか37件 |
+| S1 | 61レビュー側の D-31 段1で「除外とは言えない」とした66件（うち部分集団型29件・8レビュー、ほか37件）。もとの判定ではすべて Jev の出力値が0.3未満 | 66 | `simulation/results/external61-20261008/analysis/d31/subgroup-20261020/input.json`（題名・抄録・基準の文章を含む）、確定は同じ場所の `confirmed.json`（欄 `final`） | 主：部分集団型29件のうち B で陽性（p≥0.3）になった件数。副：ほか37件。題名・抄録は `external61-20261008/analysis/d31/jev_negative_final.csv`、基準の文章は元の実行の `runs/external61/jev-1.13.0/prompts.jsonl` の指示文から取り出す |
 | S2 | Vembye の10レビューの最終組み入れ335件（`tiab_exp.humanvotes.combine` の `two_votes` の集合）。部分集団型69件を含む | 335 | `simulation/results/humanvotes/bench/vembye2025/`、部分集団の確定は `humanvotes-ai-20261008/analysis/subgroup-20261020/confirmed.json` | B で陽性のままか（もとは333件が陽性で、上限に近い。悪化しないかの確認） |
 | S3 | Vembye の10レビューの、最終組み入れでない記録（90,074件）からの抽出。抄録段階で陽性だったもの（3,206件）から500件、陰性だったもの（86,626件）から500件。どちらもレビューの件数に比例して層別し、master seed 20260719 から専用の名前 `posthoc-operational-s3` で導いた乱数で1回だけ選び、選んだ ID を実行前にファイルに凍結する | 1,000 | 同上の `records.jsonl.gz`・`labels.jsonl.gz`、出力値は `humanvotes-ai-20261008/scores/jev.jsonl.gz` | 一文を足したことで陽性が増える割合（特異度の費用）。抄録段階の陽性と陰性で分けて示す |
 
