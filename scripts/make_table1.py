@@ -1,0 +1,239 @@
+"""Make descriptive manuscript Table 1 (post hoc).
+
+This table was added after the external-validation results were seen and is
+post hoc. Inputs under --root: external61-20261008/datasets/external61/reviews.jsonl,
+external61-20261008/review_types.csv,
+searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl,
+searchbench-20261001/stage5-ex014513/reviews189.txt, and
+humanvotes-ai-20261008/datasets/humanvotes-vembye10/reviews.jsonl.
+Ignores criteria. Writes table1.csv, table1.md and manifest.json under --out;
+--docs-copy optionally receives table1.md. Quartiles use the exclusive method.
+"""
+
+import argparse
+import csv
+import hashlib
+import json
+import shutil
+import statistics
+import subprocess
+from datetime import date
+from pathlib import Path
+
+HEADERS = ("Characteristic", "External validation (61 reviews)", "Development (189 reviews)", "Vembye (10 reviews)")
+TYPE_NAMES = ("intervention", "diagnostic", "qualitative")
+
+
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        required = {"review", "type", "search_cutoff", "cutoff_2023_or_later", "r_final_ge20"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError(f"{path}: missing required columns")
+        return list(reader)
+
+
+def search_date(value, path, review, allow_missing=False):
+    if allow_missing and value in (None, ""):
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+        if parsed.isoformat() != value:
+            raise ValueError("expected YYYY-MM-DD")
+        return parsed
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{path}: invalid search date for {review}: {value!r}") from exc
+
+
+def load_reviews(path):
+    reviews = {}
+    with path.open(encoding="utf-8") as handle:
+        for number, line in enumerate(handle, 1):
+            try:
+                row = json.loads(line)
+                review = row["review"]
+                if not isinstance(review, str) or not review.strip() or review in reviews:
+                    raise ValueError("empty or duplicate review id")
+                for field in ("n_records", "r_final", "r_ta"):
+                    if type(row[field]) is not int or row[field] < 0:
+                        raise ValueError(f"{field} must be a non-negative integer")
+                if max(row["r_final"], row["r_ta"]) > row["n_records"]:
+                    raise ValueError("invalid record denominator or positive counts")
+                reviews[review] = row
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"{path}: line {number}: {exc}") from exc
+    return reviews
+
+
+def load_development(path, list_path):
+    reviews = load_reviews(path)
+    ids = list_path.read_text(encoding="utf-8").splitlines()
+    if any(not review.strip() for review in ids) or len(ids) != len(set(ids)):
+        raise ValueError(f"{list_path}: blank or duplicate review ids")
+    missing = set(ids) - reviews.keys()
+    if missing:
+        raise ValueError(f"{list_path}: ids missing from {path}: {sorted(missing)}")
+    selected = {review: reviews[review] for review in ids}
+    if len(selected) != 189:
+        raise ValueError(f"{list_path}: expected 189 selected reviews from {path}, found {len(selected)}")
+    return selected
+
+
+def load_types(path, reviews):
+    types = {}
+    for number, row in enumerate(read_csv(path), 2):
+        review = row["review"]
+        if review not in reviews or review in types or row["type"] not in TYPE_NAMES:
+            raise ValueError(f"{path}: row {number}: unknown/duplicate review or invalid type")
+        types[review] = row
+    if types.keys() != reviews.keys():
+        raise ValueError(f"{path}: review ids do not match the external set")
+    for review, row in types.items():
+        cutoff = search_date(row["search_cutoff"], path, review)
+        meta = reviews[review].get("meta")
+        if not isinstance(meta, dict):
+            raise ValueError(f"{path}: {review} has no dataset search date to compare")
+        if meta.get("search_cutoff") != cutoff.isoformat():
+            raise ValueError(f"{path}: search_cutoff disagrees with reviews.jsonl for {review}")
+        flags = {
+            "cutoff_2023_or_later": int(cutoff >= date(2023, 1, 1)),
+            "r_final_ge20": int(reviews[review]["r_final"] >= 20),
+        }
+        for field, expected in flags.items():
+            if row[field] != str(expected):
+                raise ValueError(f"{path}: inconsistent {field} for {review}")
+    return [sum(row["type"] == name for row in types.values()) for name in TYPE_NAMES]
+
+
+def number(value):
+    return f"{value:,.2f}".rstrip("0").rstrip(".")
+
+
+def distribution(values, path, percentage=False):
+    if len(values) < 2:
+        raise ValueError(f"{path}: at least two values are required for quartiles")
+    q1, _, q3 = statistics.quantiles(values, n=4, method="exclusive")
+    median = statistics.median(values)
+    if percentage:
+        return f"{median:.1f}% [{q1:.1f}%, {q3:.1f}%]"
+    return f"{number(median)} [{number(q1)}, {number(q3)}]"
+
+
+def count_percent(count, total):
+    return f"{count:,} ({100 * count / total:.1f}%)"
+
+
+def summarize(reviews, path, record_dates=False, allow_missing=False, type_counts=None):
+    rows = list(reviews.values())
+    n = len(rows)
+    if n < 2:
+        raise ValueError(f"{path}: at least two reviews are required")
+    totals = {field: sum(row[field] for row in rows) for field in ("n_records", "r_final", "r_ta")}
+    cells = [f"{n:,}"]
+    for field in ("n_records", "r_final", "r_ta"):
+        cells.append(f"{totals[field]:,}; {distribution([row[field] for row in rows], path)}")
+    if any(row["n_records"] == 0 for row in rows):
+        raise ValueError(f"{path}: selected review has zero records")
+    cells.append(distribution([100 * row["r_final"] / row["n_records"] for row in rows], path, percentage=True))
+    small_final = sum(row["r_final"] < 20 for row in rows)
+    small_ta = sum(row["r_ta"] <= 18 for row in rows)
+    cells.append(count_percent(small_final, n))
+    cells.append(count_percent(small_ta, n))
+    cells.append(" / ".join(f"{value:,}" for value in type_counts) if type_counts is not None else "not recorded")
+    counts = dict(reviews=n, **totals, r_final_lt20=small_final, r_ta_le18=small_ta)
+    if type_counts is not None:
+        counts["review_types"] = dict(zip(TYPE_NAMES, type_counts))
+    if record_dates:
+        dates = []
+        for row in rows:
+            meta = row.get("meta", {})
+            if not isinstance(meta, dict):
+                raise ValueError(f"{path}: invalid meta for {row['review']}")
+            cutoff = search_date(meta.get("search_cutoff"), path, row["review"], allow_missing)
+            if cutoff is not None:
+                dates.append(cutoff)
+        recent = sum(value >= date(2023, 1, 1) for value in dates)
+        missing = n - len(dates)
+        span = f"{min(dates)} to {max(dates)}" if dates else "not recorded"
+        cell = f"{span}; {count_percent(recent, n)}"
+        if allow_missing:
+            cell += f"; missing: {missing:,}"
+        cells.append(cell)
+        counts.update(search_dates_recorded=len(dates), search_dates_missing=missing, search_dates_ge2023=recent)
+    else:
+        cells.append("not recorded")
+    return cells, counts
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, required=True, help="simulation/results directory")
+    parser.add_argument("--out", type=Path, required=True, help="output directory")
+    parser.add_argument("--docs-copy", type=Path, help="optional directory for the Markdown copy")
+    args = parser.parse_args()
+    paths = {name: args.root / relative for name, relative in (
+        ("external", "external61-20261008/datasets/external61/reviews.jsonl"),
+        ("types", "external61-20261008/review_types.csv"),
+        ("development", "searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl"),
+        ("development_ids", "searchbench-20261001/stage5-ex014513/reviews189.txt"),
+        ("vembye", "humanvotes-ai-20261008/datasets/humanvotes-vembye10/reviews.jsonl"),
+    )}
+    external = load_reviews(paths["external"])
+    development = load_development(paths["development"], paths["development_ids"])
+    vembye = load_reviews(paths["vembye"])
+    for name, reviews, expected in (("external", external, 61), ("vembye", vembye, 10)):
+        if len(reviews) != expected:
+            raise ValueError(f"{paths[name]}: expected {expected} reviews, found {len(reviews)}")
+    types = load_types(paths["types"], external)
+    columns = []
+    counts = {}
+    for name, reviews, dated, missing, type_counts in (
+        ("external", external, True, False, types),
+        ("development", development, True, True, None),
+        ("vembye", vembye, False, False, None),
+    ):
+        cells, counts[name] = summarize(reviews, paths[name], dated, missing, type_counts)
+        columns.append(cells)
+    labels = (
+        "Reviews (n)",
+        "Records: total; per review median [Q1, Q3]",
+        "Final inclusions: total; per review median [Q1, Q3]",
+        "Abstract-stage positives (r_ta): total; per review median [Q1, Q3]",
+        "Final inclusions / records: per review median [Q1, Q3] (%)",
+        "Reviews with fewer than 20 final inclusions: n (%)",
+        "Reviews with 18 or fewer abstract-stage positives: n (%)",
+        "Review type: intervention / diagnostic accuracy / qualitative (n)",
+        "Last search date: range; on or after 2023-01-01, n (%)",
+    )
+    table = [(label, *(column[i] for column in columns)) for i, label in enumerate(labels)]
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent,
+        capture_output=True, text=True, check=True
+    ).stdout.strip()
+    args.out.mkdir(parents=True, exist_ok=True)
+    with (args.out / "table1.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(HEADERS)
+        writer.writerows(table)
+    markdown = ["| " + " | ".join(HEADERS) + " |", "| " + " | ".join(["---"] * 4) + " |"]
+    markdown.extend("| " + " | ".join(row) + " |" for row in table)
+    (args.out / "table1.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
+    manifest = dict(commit=commit, post_hoc=True, quartile_method="statistics.quantiles exclusive",
+                    inputs={name: dict(path=str(path.resolve()), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+                            for name, path in paths.items()}, counts=counts, table_rows=len(table),
+                    outputs=["table1.csv", "table1.md", "manifest.json"])
+    if args.docs_copy is not None:
+        args.docs_copy.mkdir(parents=True, exist_ok=True)
+        destination = args.docs_copy / "table1.md"
+        if destination.resolve() != (args.out / destination.name).resolve():
+            shutil.copyfile(args.out / destination.name, destination)
+        manifest["docs_copy"] = str(destination.resolve())
+    (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(counts, indent=2))
+    print(f"Outputs: {args.out.resolve()}")
+    if args.docs_copy is not None:
+        print(f"Docs copy: {destination.resolve()}")
+
+
+if __name__ == "__main__":
+    main()
