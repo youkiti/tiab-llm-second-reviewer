@@ -15,7 +15,9 @@ sample holds no positive, so with an imperfect human whose specificity is sp, th
 none of the m sampled negatives is misjudged positive is sp**m; this is reported for
 sp = 0.80, 0.98 and 0.995, assuming errors independent across records with a constant
 rate (the human's misses among the r_ta positives are ignored). With sp of 0.98 or lower the
-test almost never passes; at 0.995 it passes in a minority of reviews with small m. Input under --root: searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl
+first test almost never passes; at 0.995 it passes in a minority of reviews with small m.
+This covers the first test only: under spend a failed test moves its sample to the read set
+and later tests can use smaller samples, which this script does not simulate. Input under --root: searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl
 and searchbench-20261001/stage5-ex014513/reviews189.txt. Writes bound.csv and manifest.json.
 """
 
