@@ -1,14 +1,14 @@
-"""Effort lower bound for any ranking combined with the spend stopping test (post hoc).
+"""Effort of a perfect ranking that finds every positive before the spend stopping test (post hoc).
 
 Added after the external-validation results were seen; post hoc arithmetic.
 Under a perfect ranking, every abstract-stage positive (r_ta) is read first. One stopping
 test on the remaining U = N - r_ta records then needs m_min(U, k0(r_ta), level) records
 (target recall 0.95). The primary level is 0.025, the level of the first test under spend
 (PROTOCOL.md 10.2: test t at 0.05 / 2**t); 0.05, a single unspent test, is reported for
-reference. Effort (read fraction) = (r_ta + m) / N. This is the
-effort of a perfect ranking that finds every abstract-stage positive before one test; a real
-ranking reads less only by stopping before it has found them, and a later test uses a smaller
-alpha. Input under --root: searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl
+reference. Effort (read fraction) = (r_ta + m) / N. This is not a lower bound for every
+ranking: a procedure that tests before it has found every positive (within the same k0 band,
+or when k0 exceeds U) can stop with less reading. It describes the scenario in which a
+perfect ranking reads all positives first and then stops at its first test. Input under --root: searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl
 and searchbench-20261001/stage5-ex014513/reviews189.txt. Writes bound.csv and manifest.json.
 """
 
