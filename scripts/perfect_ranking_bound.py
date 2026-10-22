@@ -8,7 +8,16 @@ test on the remaining U = N - r_ta records then needs m_min(U, k0(r_ta), level) 
 reference. Effort (read fraction) = (r_ta + m) / N. This is not a lower bound for every
 ranking: a procedure that tests before it has found every positive (within the same k0 band,
 or when k0 exceeds U) can stop with less reading. It describes the scenario in which a
-perfect ranking reads all positives first and then stops at its first test. Input under --root: searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl
+perfect ranking reads all positives first and then stops at its first test.
+Effort counts each read record for two people, as strategies 2 and 3 do (two humans on all
+records = 1.0); one human reading the same records costs half. The test stops only when the
+sample holds no positive, so with an imperfect human whose specificity is sp, the chance that
+none of the m sampled negatives is misjudged positive is sp**m; this is reported for
+sp = 0.80, 0.98 and 0.995, assuming errors independent across records with a constant
+rate (the human's misses among the r_ta positives are ignored). With sp of 0.98 or lower the
+first test almost never passes; at 0.995 it passes in a minority of reviews with small m.
+This covers the first test only: under spend a failed test moves its sample to the read set
+and later tests can use smaller samples, which this script does not simulate. Input under --root: searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl
 and searchbench-20261001/stage5-ex014513/reviews189.txt. Writes bound.csv and manifest.json.
 """
 
@@ -27,6 +36,7 @@ from tiab_sim.stopping import k0, m_min  # noqa: E402
 
 LEVELS = (("spend_first_0.025", Fraction(1, 40)), ("single_0.05", Fraction(1, 20)))
 BANDS = ((0, 18), (19, 37), (38, 56), (57, None))
+SPECIFICITIES = (0.80, 0.98, 0.995)
 
 
 def load(root):
@@ -46,14 +56,17 @@ def load(root):
     return [rows[i] for i in ids], (ids_path, reviews_path)
 
 
-def bound(row, level):
+def sample_size(row, level):
     n = row["n_records"]
     r_ta = row["r_ta"]
     if n <= 0 or not 0 <= r_ta <= n:
         raise ValueError(f"invalid counts for {row['review']}")
     u = n - r_ta
-    m = m_min(u, k0(r_ta), level) if u > 0 else 0
-    return (r_ta + m) / n
+    return m_min(u, k0(r_ta), level) if u > 0 else 0
+
+
+def bound(row, level):
+    return (row["r_ta"] + sample_size(row, level)) / row["n_records"]
 
 
 def main():
@@ -82,6 +95,16 @@ def main():
         for lo, hi in BANDS:
             band = [bound(row, level) for row in rows if row["r_ta"] >= lo and (hi is None or row["r_ta"] <= hi)]
             summary["bands"][f"{lo}-{'' if hi is None else hi}"] = {"n": len(band), "median": statistics.median(band)}
+        summary["one_human_median"] = statistics.median(e / 2 for e in effort)
+        sizes = [sample_size(row, level) for row in rows]
+        summary["sample_size_median"] = statistics.median(sizes)
+        summary["no_false_positive"] = {}
+        for sp in SPECIFICITIES:
+            probability = [sp ** m for m in sizes]
+            summary["no_false_positive"][str(sp)] = {
+                "median": statistics.median(probability),
+                "reviews_gt_0_5": sum(p > 0.5 for p in probability),
+            }
         summaries[name] = summary
     args.out.mkdir(parents=True, exist_ok=True)
     with (args.out / "bound.csv").open("w", newline="", encoding="utf-8") as handle:
