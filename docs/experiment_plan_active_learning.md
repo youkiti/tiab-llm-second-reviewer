@@ -26,8 +26,10 @@
 | 手順 | 順位 | 学習 |
 |---|---|---|
 | R0 参照：Jev の固定順位 | Jev の出力値の降順 | しない（既存の `run_prioritized`） |
-| A1 能動学習（文字の特徴だけ） | 分類器の予測確率の降順 | 題名・抄録の TF-IDF と多項ナイーブベイズ（ASReview の既定に近い形）を、読んだ文献の判定で学習し直す |
-| A2 能動学習＋Jev の出力 | 同上 | A1 の特徴に、Jev と Qwen の出力値を加える。初めは Jev の順位で読む |
+| A1 能動学習（文字の特徴だけ） | 分類器の予測確率の降順（ASReview の Max） | ASReview の `elas_u3`（題名・抄録の TF-IDF（stop_words="english"）、多項ナイーブベイズ alpha 3.822、Balanced ratio 1.2）を、読んだ文献の判定で学習し直す |
+| A2 能動学習＋Jev の出力 | A1 の予測確率と、Jev・Qwen の出力値を合わせた順位 | A1 と同じ学習。順位は、A1 の予測確率の順位と、Jev と Qwen の出力値の最大値の順位の平均で決める（ナイーブベイズに連続値の特徴を加える代わり）。初めは Jev の順位で読む |
+
+- **ASReview の実装：** `C:/Users/youki/codes/tiab-review-plugin/vendor/asreview` に取り込まれた ASReview（Python）と、同リポジトリの `experiments/asreview/baseline.py` の `build_cycle_elas_u3()`（`ActiveLearningCycle(querier=Max(), classifier=NaiveBayes(alpha=3.822), balancer=Balanced(ratio=1.2), feature_extractor=Tfidf(stop_words="english"))`）をそのまま使う。参照したコミットは tiab-review-plugin の `b5ef8ad`。実行のときは、このコミットを記録し、ASReview のコードは書き換えない。
 
 - **始め方（A1）：** 学習には陽性と陰性が1件ずつ以上要る。新規のレビューでは既知の陽性が無いので、陽性と陰性がそろうまで無作為の順で読む（乱数は master seed 20260719 から `SeedSequence` で導出）。A2 は Jev の順位で読み、そろったら学習に切り替える。
 - **学習し直す間隔：** 1回の読みの塊（下の checkpoint_step と同じ、総件数の5%）ごと。計算の時間が重すぎるときは、塊の大きさだけ変えてよい（変えたら記録する）。
@@ -49,7 +51,7 @@
 
 ## 7. 実装と実行
 
-- 実装は `simulation/` に置く（commander の手順で、実装役が書き、Claude がレビューする）。学習の部分は scikit-learn（このマシンで 1.8.0 を確認）。ASReview は入れない（バージョンの固定と再現のため、同じ形を自前で書く）。
+- 実装は `simulation/` に置く（commander の手順で、実装役が書き、Claude がレビューする）。学習の部分は、4節の ASReview（tiab-review-plugin の vendor、`b5ef8ad`）を、パスを引数で受けて読み込む。scikit-learn はこのマシンで 1.8.0 を確認した。
 - docstring に「reference rule outside PROTOCOL.md 10.2（登録後の探索）」と、この計画書の節を書く。
 - 出力は `simulation/results/activelearning-<日付>/`（git 管理外）。数値を報告するときは、コミット・反復数・master seed を一緒に示す。
 - 所要時間は、5レビューで1反復を実測してから全体を見積もる。90分を超えるなら、レビューごとに保存して再開できる形で、塊に分けて流す。
