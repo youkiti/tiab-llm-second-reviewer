@@ -157,7 +157,7 @@ def plot_p1a(cells):
     axes[0].set_ylabel("Probability of meeting the criterion\n(≤2 reviews below 0.95)")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=2, frameon=False)
-    fig.suptitle("Human error assumptions (post hoc)")
+    fig.suptitle("Human error assumptions")
     fig.text(0.5, 0.025, "200 replications per setting; human specificity 0.80; master seed 20260719.", ha="center")
     fig.subplots_adjust(left=0.085, right=0.98, top=0.87, bottom=0.30, wspace=0.15)
     return fig, counts
@@ -187,7 +187,7 @@ def plot_p4d(cells):
     axes[1].set_ylim(0, 1)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.025), ncol=2, frameon=False)
-    fig.suptitle("Threshold curves (post hoc)")
+    fig.suptitle("Threshold curves")
     fig.subplots_adjust(left=0.07, right=0.98, top=0.88, bottom=0.30, wspace=0.24)
     return fig, counts
 
@@ -212,7 +212,7 @@ def plot_p2b(groups):
     ax.set_xticks((1, 5, 10, 20, 40, 100), labels=("1", "5", "10", "20", "40", "100"))
     ax.set_xlabel("k")
     ax.set_ylabel("Share of 61 reviews where one human + Jev is cheaper")
-    ax.set_title("Total-cost break-even (post hoc)")
+    ax.set_title("Total-cost break-even")
     style_axis(ax)
     ax.legend(loc="lower left", frameon=False, fontsize=8)
     fig.text(0.5, 0.035,
