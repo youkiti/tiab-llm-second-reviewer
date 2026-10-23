@@ -137,7 +137,7 @@ def main():
         Line2D([], [], linestyle="none", marker="o", markersize=4, markerfacecolor=REPORT_COLOR,
                markeredgecolor=REPORT_COLOR, alpha=0.75, label="Counted by report (primary)"),
         Line2D([], [], linestyle="none", marker="o", markersize=4, markerfacecolor="white",
-               markeredgecolor=STUDY_COLOR, alpha=0.9, label="Counted by study (post hoc)"),
+               markeredgecolor=STUDY_COLOR, alpha=0.9, label="Counted by study"),
     ]
     ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.09), ncol=2, frameon=False, fontsize=8)
     fig.subplots_adjust(left=0.33, right=0.74, top=0.92, bottom=0.15)
