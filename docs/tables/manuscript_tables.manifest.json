@@ -1,6 +1,6 @@
 {
-  "commit": "1144b03f658ea74a48f63be211adf1937617da7c",
-  "script": "C:\\tmp\\wt-tiab-tables\\scripts\\make_manuscript_tables.py",
+  "commit": "ab02ca49f6dd08b24f2137585f929a421e0828ca",
+  "script": "C:\\tmp\\wt-tiab-notes\\scripts\\make_manuscript_tables.py",
   "inputs": {
     "judgement": {
       "path": "external61-20261008/table/judgement.csv",
