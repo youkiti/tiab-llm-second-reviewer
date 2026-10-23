@@ -28,12 +28,12 @@ SPECIFICITIES = (0.8, 0.98)
 CORRELATIONS = (
     ("none", "Independent errors"),
     ("weak", "Weak correlation (0.25)"),
-    ("primary", "Primary correlated setting (0.5)"),
+    ("primary", "Correlated errors, pre-specified (0.5)"),
     ("strong", "Strong correlation (0.75)"),
 )
 PROCEDURES = (
     ("human_llm_union", "One human + Jev"),
-    ("dual_human", "Two humans, all records"),
+    ("dual_human", "Two humans"),
 )
 METHODS = (
     ("jev", "Jev alone"),

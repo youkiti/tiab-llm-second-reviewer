@@ -1,0 +1,124 @@
+{
+  "commit": "1144b03f658ea74a48f63be211adf1937617da7c",
+  "script": "C:\\tmp\\wt-tiab-tables\\scripts\\make_manuscript_tables.py",
+  "inputs": {
+    "judgement": {
+      "path": "external61-20261008/table/judgement.csv",
+      "sha256": "c41819ce7395e79dc4ffe726f2141794c1cdf92706f96c85290e9ea547a58cbd"
+    },
+    "fit": {
+      "path": "external61-20261008/analysis/re_fit.csv",
+      "sha256": "313ee4fd97c8295bfdc26d16b53ade30e7f43bf296d32d8930df75932f94a91b"
+    },
+    "descriptive": {
+      "path": "external61-20261008/analysis/descriptive.csv",
+      "sha256": "75c115c4913260c7e9b0198008bf890d097bdd3162c919ccb20d38a30524b191"
+    },
+    "human_fit": {
+      "path": "humanvotes-ai-20261008/combine/re_summary.csv",
+      "sha256": "f3698297727b3e11efd6579dcf1e348f34f7113acb7d623c2f3750b18ef1640f"
+    },
+    "human_rules": {
+      "path": "humanvotes-ai-20261008/combine/rules.csv",
+      "sha256": "9e08e70ced2af9870b32292d7bc76f5b1f1f9699a763eda0557c80b109893726"
+    },
+    "imperfect": {
+      "path": "posthoc-astra-20261021/p1/p1f_summary.csv",
+      "sha256": "153c7baed7b8b3b2cae5bc0b7f9e9bf8b1caa8a6a615360343649add99d55ec7"
+    },
+    "effort": {
+      "path": "external61-20261008/table/reviews.csv",
+      "sha256": "9ba9b4481868a5597d32ecfd061edc04153e28398f2782801ca300e7c484b6f1"
+    },
+    "reviews": {
+      "path": "external61-20261008/datasets/external61/reviews.jsonl",
+      "sha256": "ad345ed8b4d682c7bb799ad5f51e5e349159d23eba3d0f1cae0b6815025efa74"
+    },
+    "readings": {
+      "path": "external61-20261008/analysis/design-mismatch-20261022/readings.json",
+      "sha256": "9e4d2e7aaa9ed59604ddd2319de44cdb17fb162685d626bd03da3e67c4112c11"
+    },
+    "design_input": {
+      "path": "external61-20261008/analysis/design-mismatch-20261022/input.json",
+      "sha256": "7697932fd7b37eb0b422c53a5958eb7615b52a9190d43687591379e35213e037"
+    },
+    "reread": {
+      "path": "posthoc-astra-20261021/p2c/p2c_pooled.csv",
+      "sha256": "48423d639ee20be0b78bb59a90e30fb884c0c3f78fe2b39bc6e9d96ded193135"
+    },
+    "reference": {
+      "path": "posthoc-astra-20261021/p2c/p2c_reference.csv",
+      "sha256": "d1ec3db725086140e9216d7e50e29602e1b1670ae3ecbf7282ad01d32652938a"
+    },
+    "ranking": {
+      "path": "searchbench-20261001/perfect-ranking-bound-20261022/manifest.json",
+      "sha256": "5d67af5991d20d77af3be988339952bf6deaed73097bec31869b430504413a94"
+    },
+    "groups": {
+      "path": "fullcrit-20261023/summary/t1_groups.csv",
+      "sha256": "a98283a9308c5b7968f3b41b5dd4ab6638c8c7de8567ba0d1294d2e6d7595346"
+    },
+    "negative": {
+      "path": "fullcrit-20261023/summary/t1_stored_negative.csv",
+      "sha256": "ead4592495b67a4451daa54c2554636b5ac346fd13922108a7fb69a196c6f644"
+    },
+    "strata": {
+      "path": "fullcrit-20261023/summary/t2_strata.csv",
+      "sha256": "996c4ad7e17c37e843cca265a8fb08b884bbbaf3bf40aef84d2a18bf7711947f"
+    },
+    "flips": {
+      "path": "fullcrit-20261023/summary/flips.csv",
+      "sha256": "34949a3291cc55b0fab03c96d7c1523225b8401fbd15ca81f50f4533be6b6a69"
+    }
+  },
+  "outputs": [
+    "table2.md",
+    "table3.md",
+    "s08_p1f.md",
+    "s09_effort_bands.md",
+    "s13_design_check.md",
+    "s16_reread.md",
+    "s19_perfect_ranking.md",
+    "s20_full_criteria.md",
+    "manuscript_tables.manifest.json"
+  ],
+  "diagnostics": {
+    "fallbacks": [
+      [
+        "s2a_hybrid",
+        "sens_final"
+      ],
+      [
+        "s2b_adaptive",
+        "sens_final"
+      ],
+      [
+        "ref_dual_independent",
+        "sens_final"
+      ],
+      [
+        "ref_dual_dependent",
+        "sens_final"
+      ]
+    ],
+    "missing_fulltext": [
+      "s3_readdepth_round1",
+      "s3_readdepth_round2",
+      "s3_readdepth_round3"
+    ],
+    "boundary_sensitivity": [
+      "s3_readdepth_round3"
+    ],
+    "perfect_human_effort": {
+      "s2a_hybrid": {
+        "s8": 0.436074665783701,
+        "table2": 0.872149331567402
+      },
+      "s2b_adaptive": {
+        "s8": 0.46844993141289437,
+        "table2": 0.9368998628257887
+      }
+    },
+    "reread_final_inclusion_votes": 670
+  }
+}
