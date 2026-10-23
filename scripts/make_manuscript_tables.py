@@ -286,7 +286,7 @@ def make_tables(root):
     add("s19_perfect_ranking.md", "Table S19: Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)",
         [markdown(["Stopping level / band", "Reviews", "Share read, median [Q1–Q3]", "One-human effort, median", "Sample size, median"], rows),
          markdown(["Stopping level", "Specificity", "No-false-positive probability, median", "Reviews with probability > 0.5"], probabilities)],
-        ["Arithmetic under a perfect ranking, reproduced from the manifest summary. spend_first_0.025 is the first spend test at 0.025; single_0.05 is a single test at 0.05. Band rows show medians only.",
+        ["Arithmetic under a perfect ranking, reproduced from the manifest summary. The first spend test is made at level 0.025; the single test is one unspent test at level 0.05. Band rows show medians only.",
          "One-human effort counts one vote per read record relative to two humans reading every record. Small probabilities use scientific notation with one significant digit."], ["ranking"])
 
     groups = csv_rows("groups", "group", "n", "reviews", "a_pos", "c_pos", "rescued", "lost", "diff", "diff_low", "diff_high")

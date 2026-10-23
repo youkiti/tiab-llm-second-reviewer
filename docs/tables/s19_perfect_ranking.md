@@ -22,7 +22,7 @@
 | Single test (level 0.05) | 0.980 | 7e−09 | 2 |
 | Single test (level 0.05) | 0.995 | 0.009 | 25 |
 
-Arithmetic under a perfect ranking, reproduced from the manifest summary. spend_first_0.025 is the first spend test at 0.025; single_0.05 is a single test at 0.05. Band rows show medians only.
+Arithmetic under a perfect ranking, reproduced from the manifest summary. The first spend test is made at level 0.025; the single test is one unspent test at level 0.05. Band rows show medians only.
 
 One-human effort counts one vote per read record relative to two humans reading every record. Small probabilities use scientific notation with one significant digit.
 
