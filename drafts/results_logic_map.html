@@ -1,0 +1,319 @@
+<title>結果の提示ロジック点検</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Old+Mincho:wght@600;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 縦の鎖：問い → 4.0〜4.4 → 主張 A〜D → bottom line。右に主張の柱、下に対応表 */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#1d2430; --muted:#5d6878; --line:#d9dee6;
+  --accent:#1f5f7a; --accent-soft:#e3eff4;
+  --pre:#3b4aa8; --pre-soft:#e6e9f8;
+  --exp:#9a6200; --exp-soft:#fbf0dc;
+  --post:#a8344f; --post-soft:#f8e5ea;
+  --ok:#1e7a46; --fix:#b3261e; --hold:#8a6d00;
+  --f-display:"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --panel:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#7cc3dd; --accent-soft:#1d3440;
+  --pre:#9aa6ff; --pre-soft:#232a4d; --exp:#f0b54a; --exp-soft:#3a2d12; --post:#f08aa2; --post-soft:#43202a;
+  --ok:#5fd08f; --fix:#ff8a80; --hold:#e6c84f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --panel:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#7cc3dd; --accent-soft:#1d3440;
+  --pre:#9aa6ff; --pre-soft:#232a4d; --exp:#f0b54a; --exp-soft:#3a2d12; --post:#f08aa2; --post-soft:#43202a;
+  --ok:#5fd08f; --fix:#ff8a80; --hold:#e6c84f; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:28px}
+h1{font-family:var(--f-display);font-weight:900;font-size:1.9rem;margin:0;text-wrap:balance;letter-spacing:.02em}
+h2{font-family:var(--f-display);font-weight:600;font-size:1.25rem;margin:0 0 12px;text-wrap:balance}
+.lede{color:var(--muted);max-width:68ch;margin:6px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:.85rem;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.t-pre{background:var(--pre-soft);color:var(--pre)} .t-exp{background:var(--exp-soft);color:var(--exp)} .t-post{background:var(--post-soft);color:var(--post)}
+kbd{font-family:var(--f-mono);font-size:.78rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--panel);color:var(--fg)}
+.progress{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.chain{display:grid;gap:0}
+.node{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;gap:10px;min-width:0;outline:none}
+.node.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.node.v-ok{border-left:5px solid var(--ok)} .node.v-fix{border-left:5px solid var(--fix)} .node.v-hold{border-left:5px solid var(--hold)}
+.nhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+.sec{font-family:var(--f-mono);font-weight:600;color:var(--accent);font-size:.9rem}
+.ntitle{font-weight:700;font-size:1.05rem}
+.rows{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 12px;font-size:.92rem}
+.rows dt{color:var(--muted);font-size:.82rem;padding-top:2px}
+.rows dd{margin:0;min-width:0}
+.claims-inline{display:flex;flex-wrap:wrap;gap:6px}
+.cl{font-family:var(--f-mono);font-weight:600;font-size:.78rem;border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.cl.sup{border-color:var(--ok);color:var(--ok)} .cl.weak{border-color:var(--fix);color:var(--fix)} .cl.part{border-color:var(--hold);color:var(--hold)}
+.seam{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:.88rem}
+.seam b{color:var(--accent)}
+.link{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0 6px 18px;color:var(--muted);font-size:.86rem}
+.link .arrow{font-family:var(--f-mono);color:var(--accent);text-align:center}
+.link q{quotes:"「" "」";color:var(--fg)}
+.judge{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px dashed var(--line);padding-top:10px}
+.judge button{font:inherit;font-size:.82rem;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:6px;padding:2px 10px;cursor:pointer}
+.judge button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.judge button[aria-pressed="true"].b-ok{background:var(--ok);border-color:var(--ok);color:var(--panel)}
+.judge button[aria-pressed="true"].b-fix{background:var(--fix);border-color:var(--fix);color:var(--panel)}
+.judge button[aria-pressed="true"].b-hold{background:var(--hold);border-color:var(--hold);color:var(--panel)}
+.judge textarea{flex:1 1 260px;min-width:0;font:inherit;font-size:.86rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);padding:4px 8px;resize:vertical;min-height:2.2em}
+.saved{font-size:.75rem;color:var(--muted);font-family:var(--f-mono)}
+aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:grid;gap:12px}
+@media (max-width:900px){aside{position:static}}
+.claim{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.88rem;display:grid;gap:4px}
+.claim .k{font-family:var(--f-display);font-weight:900;font-size:1.3rem;color:var(--accent);line-height:1}
+.claim .s{color:var(--muted);font-size:.8rem}
+.bl{background:var(--fg);color:var(--bg);border-radius:10px;padding:14px 16px;font-size:.9rem}
+.bl b{font-family:var(--f-display);font-size:1rem}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:640px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:700;color:var(--muted);font-size:.8rem}
+td.c{text-align:center;font-family:var(--f-mono);font-weight:600}
+.sym-sup{color:var(--ok)} .sym-weak{color:var(--fix)} .sym-part{color:var(--hold)}
+.note{font-size:.8rem;color:var(--muted)}
+.status{font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.node{transition:border-color .15s,box-shadow .15s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>結果の提示ロジック点検</h1>
+    <p class="lede">論文の骨組み（<code>docs/manuscript_outline.md</code>、master <code>be35cab</code>）の、問い → 4.0〜4.4 → 主張 A〜D → bottom line のつながりを1枚にしました。各カードの「継ぎ目」は Claude が骨組みを読んで気になった点です。カードごとに OK／要修正／保留とメモを付けてください（保存されます）。</p>
+  </header>
+
+  <div class="bar">
+    <span><span class="chip t-pre">事前に固定</span> <span class="chip t-exp">登録前の探索</span> <span class="chip t-post">結果を見た後</span></span>
+    <span><kbd>j</kbd>/<kbd>k</kbd> 移動 <kbd>1</kbd> OK <kbd>2</kbd> 要修正 <kbd>3</kbd> 保留 <kbd>c</kbd> メモ <kbd>Esc</kbd> メモを抜ける</span>
+    <span class="progress" id="progress">0 / 0</span>
+    <span class="status" id="status">保存先に接続中…</span>
+  </div>
+
+  <div class="layout">
+    <div class="chain" id="chain"></div>
+    <aside>
+      <div class="bl"><b>Bottom line</b><br>検討した固定の構成のうち、抄録の判定件数を半分にして事前の基準を満たしたのは、人1人が全件を読み、2人目を AI にする構成だけ。ただし人と AI の誤りが独立な場合で、相関を仮定すると届かない。</div>
+      <div class="claim"><span class="k">A</span><b>得るもの</b>半減でも見落としは2人と同程度か少ない<span class="s">4.1（事前）・4.3（研究単位、事後）・4.4（Vembye）</span></div>
+      <div class="claim"><span class="k">B</span><b>払うもの</b>全文確認が増える。読み直しで抑えられる<span class="s">主表では見えない。4.4 の特異度0.98（事後）と Vembye（探索）だけが支え</span></div>
+      <div class="claim"><span class="k">C</span><b>まだ勧めないもの</b>AI だけ・読む範囲・監査型<span class="s">4.2（事前）。研究単位で戦略3の式3が線を越える</span></div>
+      <div class="claim"><span class="k">D</span><b>補い合う</b>線はレビューごとの解釈。ヒトと AI は落とす文献が違う<span class="s">4.3・4.4 とも事後の集計。P3b は「独立から予想される範囲」</span></div>
+    </aside>
+  </div>
+
+  <section>
+    <h2>節 × 主張の対応表</h2>
+    <div class="tablewrap"><table id="matrix"></table></div>
+    <p class="note">● 支える　◐ 条件つき・一部　✕ 弱める（または崩しうる）。空欄は関係なし。合否を決めたのは 4.1・4.2 の事前に固定した8行だけです。</p>
+  </section>
+
+  <section>
+    <h2>codex の反論（devil's advocate、20件）</h2>
+    <p class="lede">gpt-6-astra（推論 xhigh、読み取り専用）が骨組みを査読者の立場で崩しにかかった結果です。逐語引用20件は、すべて原文にあることをコードで照合しました。「Claude の確認」は、数字を原文で確かめた結果と Claude の読みです。対応するか（OK＝直す、保留、要修正＝反論が当たっていない）を付けてください。</p>
+    <div class="chain" id="devil"></div>
+    <div class="seam" id="devil-order"></div>
+  </section>
+
+  <section>
+    <h2>検証していない戦略はあるか（codex max、10候補）</h2>
+    <p class="lede">gpt-6-astra（推論 max、読み取り専用）に、結果を見せて「人をどこにどれだけ残すか」の別の戦略を洗い出させました。逐語引用26件はすべて原文と照合済みです。候補1の労力 0.431 は Claude が表から再計算して一致しました。論文でどう扱うかを、候補ごとに付けてください（OK＝案どおり、要修正＝扱いを変える、保留）。</p>
+    <div class="seam" id="cands-top"></div>
+    <div class="chain" id="cands"></div>
+  </section>
+
+  <section>
+    <h2>追加で済ませた点検</h2>
+    <div class="seam"><b>研究デザインの誤り（4.0・4.2 のメモへの対応）：</b>研究単位で戦略3・4が不合格だったレビューの見落とし31研究（5レビュー）を、読む前に固定した基準（<code>docs/posthoc_design_mismatch_plan.md</code>、<code>e85ba84</code>）で読みました。31研究すべてで、デザインは基準に合っていました（引用は原文と照合、落ち0）。参照基準から外す研究は無く、戦略4は研究単位でも未達4のままです。見落としは、デザインではなく対象や論点で基準から外れて見えるもので、人が線を持ち続ける必要（主張 D）を支える向きです。</div>
+    <div class="seam"><b>#7 61レビューどうしの研究の共有（感度分析、事後）：</b>共有でつながる塊から1レビューだけ残す全256通り（49レビュー）で、報告単位の8行の合否の向きはすべて主の判定と同じでした。戦略1（相関なし）はどの選び方でも未達1、下限 0.907。計画書 <code>docs/posthoc_shared_studies_plan.md</code>（計算前に固定 <code>4d17580</code>、結果 <code>45e21ab</code>）。スクリプトは別のエージェントが読み、別実装の再計算と全項目一致。</div>
+    <div class="seam"><b>#8 の確認：</b>相関ありの1回の実現で、見落としは人1人＋Jev 36件、2人で全件 83件（<code>table/reviews.csv</code>）。200反復の平均は 33.1 と 78.2、相関「強」でも 50.0 と 122.6（<code>p1a_summary.csv</code>）。codex の指摘どおり、崩れたのは絶対の基準で、比較の向きは崩れていません。</div>
+  </section>
+</div>
+
+<script>
+const NODES = [
+  {id:"q", sec:"§2", title:"問い", timing:null,
+   prev:null,
+   ask:"リファレンススタンダードの無い新規のレビューで、人の確認をどこにどれだけ残せば、レビューごとの見落としを抑えられるか。",
+   answer:"「どこに」＝4戦略（判断者・監査者・範囲の担当・関与なし）の比較で答える。「半減」はその答えの一つ。",
+   claims:{},
+   seam:"「どれだけ」に連続的に答えるのは P4d の閾値の曲線と P1a の格子だけで、どちらも結果を見た後。問いを「どこに残すか」に絞るか、「どれだけ」を事後の解析で答えると明記するか。"},
+  {id:"s40", sec:"4.0", title:"開発：4戦略を作り、設定を固定する", timing:"exp",
+   prev:"（起点）18構成から1つを選ぶ当初の設計を、人を残す場所の違う4戦略に絞った",
+   ask:"人をどこに残すかで、どの方式が労力と見落としの両立に近いか（189レビュー）",
+   answer:"安全層つきは未達0〜1だが労力0.92〜0.99。人1人＋Jev は労力0.50で未達5、読む範囲は未達6、AI だけは未達11。",
+   claims:{A:"part",C:"part"},
+   next:"人1人＋Jev は労力半分で見落とし15件（2人で全件82件）。外部でも同じ並びになるか → 4.1",
+   seam:"4.0 は「検証ではない」と断っているが、同じ並びが 4.1 で再現したことが A・C の説得力の一部になっている。開発と外部が同じベンチマーク由来である点（8節の限界）を、ここで先に触れるか。"},
+  {id:"s41", sec:"4.1", title:"主たる仮説：人1人＋AI で労力半分でも基準を満たすか", timing:"pre",
+   prev:"開発で見えた並びがそのまま問いになった",
+   ask:"人1人が全件を読み、2人目を AI にすれば、労力を半分にしても基準を満たすか（外部61、8行）",
+   answer:"相関なしで合格（未達1、下限0.925）、相関ありで不合格（未達4、0.856）。半減で合格した行は他に無い。",
+   claims:{A:"sup",B:"weak"},
+   next:"人を全件読む役から外すとどうなるか → 4.2",
+   seam:"主表では全文確認が 0.362 対 0.378 で、B（払うもの）は見えない。B を bottom line に入れるなら、4.1 の段階で「この表では見えない」と先に断る位置が要る（骨組み5節の直し方1）。"},
+  {id:"s42", sec:"4.2", title:"反証1：人を減らしたうえで労力も半分以下にできるか", timing:"pre",
+   prev:"労力半分で合格したのは、人が全件を読む形だけだった",
+   ask:"AI だけ・AI の順位で読む範囲・AI の陰性の監査で、労力半分以下かつ合格になるか",
+   answer:"AI だけ（未達8）と読む範囲（6・6・4）は不合格。監査型は合格だが労力0.87・0.94（18件の壁の算術）。",
+   claims:{C:"sup"},
+   next:"AI だけが落としたのは何か。参照基準の作り物ではないか → 4.3",
+   seam:"4.2 は新しい実験ではなく、4.1 と同じ8行の読み直し。「反証の試み」と呼ぶと事後に試したように読まれうるので、「同じ表の残りの行」と書くほうが安全か。P1f（戦略2・3に不完全な人を置くと未達48〜49）は事後で、比較の公平性への反論に答える材料。"},
+  {id:"s43", sec:"4.3", title:"反証2：AI の見落としは参照基準の作り物か", timing:"post",
+   prev:"AI だけの方式は見落としで不合格になった",
+   ask:"AI の見落としは関連報告など、報告単位の数え方が生んだ見かけのものか",
+   answer:"見落としは関連報告に偏るが、研究単位でも AI だけは未達4。残りには、基準の文面に無い部分集団を解釈で組み入れた文献（29件・8レビュー）。",
+   claims:{C:"sup",D:"sup",A:"sup"},
+   next:"人を残す理由は見えた。だが61件の人は仮定で誤る。相関ありの前提は現実的か → 4.4",
+   seam:"研究単位では戦略3の式3が未達1で線を越え、C の「読む範囲」を弱める。D-31 は計画どおりの副次だが、研究単位と部分集団型は事後。この節が C を「支える」と同時に「弱める」ことを、見出しの文で先に言うか。"},
+  {id:"s44", sec:"4.4", title:"反証3：主たる仮説の合格は、人の誤りの仮定のおかげか", timing:"exp",
+   prev:"61件の人は決めた割合で無作為に誤るシミュレーション",
+   ask:"相関ありの前提は現実的か。実際の人は部分集団型を拾えるか（Vembye の実票、特異度0.98、P1 の格子）",
+   answer:"実票でヒト1人＋Jev の見落とし0、全文確認は約2.3倍。特異度0.98で約2.9倍。部分集団型はヒトが落としやすく、ヒト1人＋Jev は0件。",
+   claims:{A:"sup",B:"sup",D:"part"},
+   next:"（終点）A・B・D を実票で支え、bottom line へ",
+   seam:"4章冒頭は「実際のヒトの票はその前提（相関）を支持しなかった」と書くが、P3b は Jev の見落としが2件だけで検出力が弱く、「矛盾しない」まで。P1a では独立でも合格確率0.86、相関ありで0.10。冒頭の一文がこの節の証拠より強い。D の「補い合う」も P3b では独立から予想される範囲。"},
+  {id:"bl", sec:"§1・§5", title:"Bottom line と主張 A〜D", timing:null,
+   prev:null,
+   ask:"「半減と合格を両立したのは戦略1だけ。ただし誤りが独立な場合」",
+   answer:"A は中、B は中（主表では見えない）、C は AI だけは強く読む範囲は弱い、D は事後の集計で中。",
+   claims:{A:"sup",B:"part",C:"part",D:"part"},
+   seam:"推奨の条件「人と AI の誤りが独立に近いなら」は、利用者が自分のレビューで確かめられない。考察で、独立をどう確かめるか（または確かめられないときに何をするか、例：不一致の読み直し）を書かないと、条件つきの推奨が実行できない。"}
+];
+const DEVIL = [{"id": "d1", "n": 1, "title": "「8行の個別評価」が「戦略1を選ぶ研究」に変わっている", "sev": "大", "loc": "docs/manuscript_outline.md 2・4.1・5節；`docs/experiment_plan_external61.md` 6.2・13節；`PROTOCOL.md` 15.5節。", "quote": "bottom line は戦略1を推し、他の3つは「なぜそちらではないか」を示す対照になる。", "obj": "「半減以下で合格したのは独立条件の戦略1だけ」は記述的事実として報告できる。しかし、それを単独の「主たる仮説」に昇格させ、残りをその推奨のための対照にすると、選択を行わない8行の評価から研究の役割が変わる。8行の事前固定は、この優先順位まで事前固定した証拠ではない。多重性無補正も、単独の推奨を確認的結論として扱う際には問題になる。5節の「事実の組み合わせ」という説明だけでは解消しない。", "fix": "書き方。「固定した8行の評価」を主結果とし、戦略1への関心は結果から導く条件付きの解釈として置く。単独の主仮説として扱うなら、その階層を結果閲覧前に固定した記録を示す。", "note": "計画書13節「選ばない」との整合の問題。書き方で直せる。"}, {"id": "d2", "n": 2, "title": "実票は「相関あり」を退けていない", "sev": "大", "loc": "docs/manuscript_outline.md 4節冒頭・4.4節；`docs/posthoc_astra_results.md` P3b。", "quote": "事前の基準で崩れたのは、誤りの相関ありの1行だけで、実際のヒトの票はその前提を支持しなかった。", "obj": "Jevの見落としが2件しかないデータで重複見落としが0でも、相関ありの前提を退けられない。P3b自身が検出力不足を認めている。「独立と矛盾しない」を「不合格になった前提は支持されない」に変換して、Aを救済している。さらに、10レビュー全成功でも同じ二項モデルの片側95%下限は約0.741であり、61レビューの成功基準を実票が再確認したわけではない。新規レビューで独立性をどう確認するかも未解決である。", "fix": "限界で認める。「実票では重複見落としを観測しなかったが、独立条件と相関条件を識別できない」とする。推奨条件の成立は未確認であることをbottom lineにも残す。", "note": "P3b に検出力不足の記載あり。4章冒頭の一文は直すべき（前回の継ぎ目と同じ）。"}, {"id": "d3", "n": 3, "title": "「人を残す場所」以外に、人の人数と性能も変わっている", "sev": "大", "loc": "docs/manuscript_outline.md 2・4.2節；`docs/experiment_plan_external61.md` 3・7節；`docs/posthoc_astra_results.md` P1f。", "quote": "戦略2・3は人の確認に誤りが無いとして再生してきた。", "obj": "戦略1には不完全な1人、戦略2・3には完全な確認を置き、その確認1件を労力では2人分に数えている。したがって、比較は確認場所だけの効果を識別しない。「戦略1だけが半減」の唯一性も人数換算に依存する。P1fでは不完全な人を置くと全件確認が労力0.5になるため、主解析の2人分の確認と同じ運用を比較しているとは言えない。現状の注記は透明性には役立つが、公平な運用比較への回答にはならない。", "fix": "追加の解析。人数、各人の性能、誤りの依存、OR規則をそろえた比較を追加する。完全な人による再生は、実運用の性能ではなく理想条件の結果として別に示す。", "note": "P1f の結果あり。人数と性能をそろえた比較は事後の追加になる。"}, {"id": "d4", "n": 4, "title": "研究単位への変更を、Aの補強とCの弱点で非対称に扱っている", "sev": "大", "loc": "docs/manuscript_outline.md 4.2・4.3・5節；`docs/results_external61.md` 7.2節。", "quote": "A も補強する（研究単位では人1人＋Jev の未達は0）。", "obj": "同じ数え直しで、戦略1の相関ありも未達2となり、戦略3の式3も労力0.39・未達1となる。これはAの補強だけでなく、「独立の場合だけ」「戦略1だけ」「読む範囲を減らす方式はまだ勧めない」を同時に弱める。合否を正式に変更しないことと、解釈に対称な重みを与えることは別問題である。4.2の「弱い所」には回答材料があるが、5節ではなおAに有利な読みが前面に出る。", "fix": "書き方。「唯一性は報告単位の事前評価に限る」と見出しに明記する。研究単位の結果は、全戦略の順位づけと適用条件を変えうる探索的結果としてまとめて扱う。", "note": "同意。研究単位は全戦略に対称に効く。"}, {"id": "d5", "n": 5, "title": "実票でAIだけでも全件拾った反例が、4.4の表から落ちている", "sev": "大", "loc": "docs/manuscript_outline.md 4.4・5節；`docs/pre_registration_exploration.md` 3.11「主解析」。", "quote": "実際の票でも、ヒト1人＋Jev は最終組み入れを1件も落とさなかった。代わりに払うのは全文確認の増加だった。", "obj": "同じ335件ではJev∨Qwenも335/335を拾い、全文確認の束ねた割合は0.162、人＋Jevは0.165である。人の抄録判定は前者が0、後者が0.5になる。この対照を省いて実票をA・Dの根拠にすると、「人を全件に残す必要性」まで示したように見える。61レビューでのCを否定する結果ではないが、実票を推奨に使うなら、同じデータ内の反例にも答える必要がある。現状の4.4では答えていない。", "fix": "書き方。4.4の表にJev単独とJev∨Qwenを戻し、「この実票比較だけでは、人を残す構成の必要性・優位性は示せない」と明記する。", "note": "確認済み：探索の記録 3.11 の表で Jev か Qwen は 335/335、全文確認（束ね）0.162。4.4 の表から落ちている。重い。"}, {"id": "d6", "n": 6, "title": "de novoで基準が変わる問題に、静的な再生は答えていない", "sev": "大", "loc": "docs/manuscript_outline.md 1・2・7節；`docs/experiment_plan_external61.md` 11節。", "quote": "人1人が全件を読む手順は、この変化を人の判定で吸収できる。", "obj": "この研究は、読み進めながら基準が変化する過程も、変更前に除外した文献を再評価する過程も測っていない。完成したレビューの基準と保存された判定を使う再生から、「1人が全件を読めば変化を吸収できる」は導けない。基準変更が起きれば、既に人とAIの双方が除外した文献を救えない場合もある。7節の例は可能な解釈であり、この運用上の能力の検証ではない。", "fix": "限界で認める。実証した範囲を「固定した基準・出力に対する既知の組み入れの保持」に限定し、動的な基準形成への利点は将来検証する仮説に移す。", "note": "同意。7節の考察メモの主張を「仮説」に下げる必要。"}, {"id": "d7", "n": 7, "title": "開発との重複除外では、61レビュー間の独立性問題が残る", "sev": "大", "loc": "docs/manuscript_outline.md 4.1・8節；`docs/posthoc_astra_results.md` P4c；`PROTOCOL.md` 15.2節。", "quote": "未達は同じか1件減るだけだった。下限が下がるのは分母が44に減るためで、44レビューでは未達1件で下限が0.90を下回る（未達0件で0.934）。", "obj": "分母減少で精度が落ちた説明は正しいが、「だから結論は頑健」とはならない。主要結論はまさに下限が0.90を超えることだからである。またP4cでは61レビュー相互にも共有PMIDが14組・18レビューある。開発と共有する17レビューの除外は、この内部依存への対応ではない。共有だけで信頼区間が無効と断定はできないが、二項モデルの独立性を裏付けたことにもならない。", "fix": "追加の解析。共有研究で結ばれたレビュー群を考慮する感度分析を示す。44レビューの結果は「点推定の方向は維持したが、同じ下限基準を満たす証拠は得られない」と記述する。", "note": "確認済み：P4c に「61どうしで14組（18レビュー）」。"}, {"id": "d8", "n": 8, "title": "Aの「相関で崩れる」が、絶対基準と比較成績を混同している", "sev": "大", "loc": "docs/manuscript_outline.md 1・4.1・4.4・5節；`docs/posthoc_astra_results.md` P1。", "quote": "A の「見落としは2人と同程度か少ない」は、誤りに相関があると崩れることを並べて書く（人と AI が同じ文献を落とす程度は、Vembye では最終組み入れで 0）。", "obj": "主の相関条件でも、見落としは人＋Jevが36件、2人が83件であり、反復平均でも33.1対78.2である。崩れたのは絶対的なレビュー成功基準で、比較相手より見落としが少ない方向ではない。一方、「同程度」は非劣性・同等性を示した表現にも読めるが、その設計はない。Aは絶対基準、比較成績、総見落とし数を一つにまとめすぎている。", "fix": "書き方。「相関条件では主要基準を満たさなかった」と「同条件でも比較相手より見落とし数は少なかった」を分ける。「同程度」は避け、観測・シミュレーション上の差を記述する。", "note": "同意。2人で全件・相関ありの見落とし83件は骨組みに無く、未確認。"}, {"id": "d9", "n": 9, "title": "「独立した2人の票を復元できた」は、裏付け文書より強い", "sev": "大", "loc": "docs/manuscript_outline.md 3・4.4・8節；`docs/pre_registration_exploration.md` 3.11「限界」。", "quote": "Vembye 2025 の公開データのうち、独立した2人の票を復元できた10レビュー（90,593レコード）。", "obj": "探索記録には「票が初回の独立判定かは不明」とある。調整前の独立票か不明なら、2人の独立スクリーニングを置き換えた反実仮想としての妥当性が弱くなる。対応づけや票の選択に対する頑健性分析はあるが、独立性の来歴そのものを確認した回答ではない。これは4.4を「人の誤りモデルの現実性の検証」に使う際の中心的な問題である。", "fix": "追加の解析。票が初回判定か、相互参照前か、調整後かを来歴から監査する。確認できない範囲は「2人分の記録された票」と表現する。", "note": "確認済み：探索の記録 3.11 の限界に「票が初回の独立判定かは不明」。方法の書き方を直す。"}, {"id": "d10", "n": 10, "title": "Bは主結果の補足ではなく、仮定を替えると方向が逆転する主張である", "sev": "大", "loc": "docs/manuscript_outline.md 4.1・4.4・5節；`docs/results_external61.md` 7.1節。", "quote": "B はつながるが、主の表（特異度0.80）だけでは差が見えない。", "obj": "単に差が見えないのではない。束ねた全文確認割合は、特異度0.80では0.284対0.367で人＋Jevの方が少なく、0.98では0.123対0.051で多い。Bは仮定により方向が逆転する。また0.98の採用根拠と実票の増加はともにVembyeに依存し、独立した二つの再現ではない。現状は出所を開示しているが、「現実に近い値」を採った後の結論を一般化する根拠は不足している。", "fix": "書き方。Bを「Vembyeでは増加を観測し、高特異度を仮定した61レビューでも増加した」と条件付きで述べる。主解析と事後解析の方向の違いを、同じ表で示す。", "note": "束ねた値 0.284 対 0.367、0.123 対 0.051 は骨組み 4.4 にある。同意。"}, {"id": "d11", "n": 11, "title": "読み直しによる費用削減は、合格した戦略1に付け足せる改善ではない", "sev": "大", "loc": "docs/manuscript_outline.md 1・4.4・5節；`docs/pre_registration_exploration.md` 3.11「集計5」；`docs/posthoc_astra_results.md` P2c。", "quote": "ヒトが除外し Jev が陽性の文献を読み直すと、全文確認は2人の和集合の0.8〜1.04倍（束ねた値。この計算はレビュー別の値を出していない）、労力は0.56。", "obj": "読み直しでAI陽性を覆すと、戦略1のOR規則を変更する。したがってAの合格と半減を維持したまま、Bの費用だけを削減したことにはならない。しかも再確認成功率は未測定で、P2cでは感度95%に届くレビューの期待数が仮定により7.2〜9.7／10になる。束ねた期待見落とし数が少ないことは、元のレビュー単位の問いへの回答ではない。", "fix": "書き方。読み直しは「未検証の別手順」として独立させ、Bの確立した解決策から外す。元の戦略1の合格を引き継げないことを明示する。", "note": "同意。読み直しは別手順として分ける。"}, {"id": "d12", "n": 12, "title": "「部分集団が名指しされていない」から「文面では決まらない」は導けない", "sev": "大", "loc": "docs/manuscript_outline.md 4.3・7節；`docs/posthoc_astra_results.md` P4e。", "quote": "どれも最終組み入れで、文面どおりに読むほど落ちる。組み入れの線は基準の文面ではなく、レビューチームの解釈で決まっている。", "obj": "広い対象集団の部分集合は、個別に列挙されなくても適格になりうる。「名指しがない」は「文字どおりには除外」と同義ではない。モデルの誤読、入力した基準の不足、元レビューの説明不足、チームの解釈変更を区別できていない。32レビューで重要条件が入力から欠けていたP4eは、むしろ別の説明を残す。現状の分類は型の存在を示すが、Dの原因説明を確定しない。", "fix": "追加の解析。完全な基準を用いた盲検判定で、文面上適格・情報不足・文面と最終判定の不整合を分ける。その結果がない間は「文面どおりに読むほど落ちる」という断定を外す。", "note": "P4e（32レビューで条件が渡っていない）と合わせると、D の原因説明は弱い。"}, {"id": "d13", "n": 13, "title": "Dの「補い合う」は成立するが、特別な補完機序は示していない", "sev": "中", "loc": "docs/manuscript_outline.md 1・4.4・5節；`docs/posthoc_astra_results.md` P3b。", "quote": "ヒトと AI は落とす文献が違い、組み合わせると補い合う。", "obj": "これはP3bと論理的には矛盾しない。独立な誤りでもORによる補完は起きる。問題は、それを「人がレビュー固有の解釈を担い、AIと異なる能力で救う」という機序の証拠にしている点である。実票ではJev単独が333/335を拾い、人の追加で救われたのは2件である。5節のDの強さ「中」は、観測された和集合の利点と、その理由の確からしさを分けていない。", "fix": "書き方。「この標本では異なる見落としをORで回収した」と定義する。独立誤り以上の補完や、人固有の解釈能力の実証とは区別する。", "note": "同意。"}, {"id": "d14", "n": 14, "title": "一つの追記文が効かなかったことは、Dの原因説明を検証していない", "sev": "中", "loc": "[docs/posthoc_operational_criteria_results.md](C:/Users/youki/codes/tiab-screening-simulation/docs/posthoc_operational_criteria_results.md:53) 2節「読み方の目安」・3節；`docs/manuscript_outline.md` 7節。", "quote": "計画どおりの読み方は、「一般的な一文では線を伝えられない。線はレビューごとの解釈で決まる」。", "obj": "この実験から直接言えるのは、選んだ一文・モデル・対象で改善が限定的だったことまでである。文の不適切さ、モデルの追従性、出力変動でも説明できる。実験前に解釈の帯を固定しても、その帯が原因を識別する設計になるわけではない。またA対Bの差と、保存値対再実行の揺れが同程度というだけでは、差を揺れと区別できないとも断定できない。対応比較の区間と反復生成の不確実性を分ける必要がある。", "fix": "書き方。「試した一般文では十分な改善が得られなかった」とする。レビュー固有の解釈や名指しの必要性は、未検証の説明・次の実験仮説として残す。", "note": "同意。"}, {"id": "d15", "n": 15, "title": "0.86・0.10は、実運用の成功確率でも主要なπでもない", "sev": "中", "loc": "docs/manuscript_outline.md 4.4・8節；`docs/posthoc_astra_results.md` P1a・P1e。", "quote": "61件の合否は人の誤りの仮定の1回の実現で、人の感度0.87・誤りが独立でも合格の確率は0.86、相関ありでは0.10（4.4 の追加の解析）。", "obj": "これは固定した61レビュー・AI出力で人の票を再生成したときの、試験全体の合格頻度である。未知のレビューの成功確率πや、独立仮定が正しい確率ではない。0.86を0.90と直接比べるのも誤りである。一方、この結果は「合格／不合格」が一回の実現であることを示すため、限界に埋めるべきではない。P1eの解析値0.92と反復値0.86の差も、共通乱数だけでは十分に説明されていない。", "fix": "提示順の変更。4.1の直後に、条件付きの合格頻度として示す。正式な判定と反復での安定性を併記し、解析値との差にはMonte Carlo誤差と計算条件の照合結果を添える。", "note": "同意。P1e の解析値 0.92 は未確認。"}, {"id": "d16", "n": 16, "title": "人の乱数への頑健性が、AI再実行への頑健性に見えてしまう", "sev": "中", "loc": "docs/manuscript_outline.md 4.4・7・8節；`PROTOCOL.md` 12.1節。", "quote": "同じ基準で流し直すだけで66件中7件が0.3をまたぐので、この差は揺れと区別できない。", "obj": "主要estimandは保存したAI出力に条件付けており、追加の200反復もAI出力を再生成していない。したがって「固定した構成での頑健性」と「同じ構成を再実行した場合の頑健性」は異なる。7/66は選択された見落とし群の値なので全体の変動率にはできないが、出力固定という限定が実質的であることは示す。プロトコルには回答があるのに、bottom lineと限界への反映が弱い。", "fix": "限界で認める。「保存した1回のAI出力に条件付けた結果」であり、再生成・モデル更新を含む運用の再現性は評価していないと明記する。", "note": "同意。限界に1行足す。"}, {"id": "d17", "n": 17, "title": "D-31除外後の一致は、参照基準問題を除いた独立検証ではない", "sev": "中", "loc": "docs/manuscript_outline.md 4.3節；`docs/results_external61.md` 5・6節；`docs/posthoc_astra_results.md` P4f。", "quote": "9レビューを除いた52レビューでも0.90を超えたのは、主の判定と同じ戦略1（相関なし）・2a・2b。", "obj": "Jevが落とした文献だけを調べ、その結果でレビューを除外しているため、モデル性能に条件付けた集合である。さらにレビュー除外規則や分類手順には結果閲覧後の変更がある。「副次解析を予定した」ことと「予定どおりの定義で実施した」ことは別である。P4fはこの点を正しく整理しているが、4.3では「参照基準の作り物」という反論を退ける証拠に見えやすい。", "fix": "書き方。「変更した判定手順による、Jevの見落としに条件付けた感度分析」と位置づける。参照基準を独立に妥当化した証拠には使わない。", "note": "同意。"}, {"id": "d18", "n": 18, "title": "費用の「約10倍」は、全レビュー共通の分岐点ではない", "sev": "中", "loc": "docs/manuscript_outline.md 1・4.4・8節；`docs/posthoc_astra_results.md` P2b。", "quote": "全文確認まで含めた総費用で2人で全件より安くなるのは、全文確認1件の手間が抄録の判定1件の約10倍以下のとき（4.4 の追加の解析）。", "obj": "10はレビュー別の損益分岐点の中央値である。k＝5でも安いのは67%、k＝10で51%、k＝20でも25%ある。「10以下なら安い／10を超えると高い」という共通条件にはできない。4.4には正しい分布があるので、新しい解析をしなくても回答できる。", "fix": "書き方。「仮定した費用モデルでは、k＝10のとき約半数のレビューで安くなった」とする。四分位範囲3.5〜17.8を添え、単一の運用判断線にしない。", "note": "同意。4.4 の分布の書き方に合わせる。"}, {"id": "d19", "n": 19, "title": "「18件の壁」が61レビューの労力を説明し切ったことになっている", "sev": "中", "loc": "docs/manuscript_outline.md 4.0・4.2節；`docs/posthoc_astra_results.md` P4b。", "quote": "理由は戦略の出来ではなく、安全層の算術とレビューの大きさの分布にある（「18件の壁」）。", "obj": "算術は妥当でも、外部61レビューで抄録陽性18件以下は11件で、引用する別集団の52%とは大きく違う。また検定時の既発見陽性数と、全体の陽性数は別で、hybridには検定なしで止まる経路もある。したがって、労力中央値0.87・0.94をこの壁だけで説明したとは言えない。壁が関与しないという反論ではなく、説明が未完という指摘である。", "fix": "追加の解析。61レビューで、経路別の労力、検定時の既発見陽性数、監査で増えた確認件数を対応づける。「監査方式一般の限界」ではなく、実装した停止規則の結果として説明する。", "note": "確認済み：P4b に「R_TA が18件以下のレビューは61件中11件」。4.2 は Chan の52%で説明しており、外部61の労力の説明としては足りない。"}, {"id": "d20", "n": 20, "title": "「三つの反証」は、実際には別々の問いである", "sev": "中", "loc": "docs/manuscript_outline.md 4節冒頭・4.0〜4.4節。", "quote": "次に事前に固定した主たる仮説（4.1）を示した後、前の節で残った謎を次の節の問いとして立て、3つの反証の試みで解く（4.2〜4.4）。", "obj": "4.2で別の方式が成功しても、戦略1の成功自体は反証されず、唯一性や推奨順位が変わる。4.3は評価単位と誤りの説明を調べる節であり、人を残す必要性を直接検証しない。4.4の人の仮定への依存こそ、4.1から直ちに生じる最大の問いである。これを最後まで遅らせると、弱い前提の上にC・Dを積んでから実票で救済する物語になる。4.0の開発成績も、検証の反復として読ませるべきではない。", "fix": "提示順の変更。「反証」の統一名称をやめ、固定条件の成績、仮定への依存、代替構成、評価単位・誤り分析をそれぞれの役割で示す。", "note": "提示順の提案（下の段落）。"}];
+const DEVIL_ORDER = "結果の提示順は、**4.0を方法末尾へ短縮移動し、4.1→4.4の誤りモデル・実票比較→4.2→4.3→4.4の費用部分**とする方が自然です。最初に8行を対等に示し、直後に「その合否は人の仮定にどれだけ依存するか」を処理すれば、独立条件の一回の合格が結論全体を先導しません。そのうえで代替構成を比較し、報告／研究単位による結論の変化と探索的な誤り分析を示し、最後に採用判断に必要な費用をまとめます。実票ではAIだけの対照も並べ、読み直しは別手順として分けることで、「戦略1を支持する謎解き」から「どの条件で、どこまで人を減らせると示せたか」に問いを戻せます。";
+
+const CANDS = [{"n": 1, "title": "AI 陽性は自動で全文確認へ、人1人は AI 陰性だけを全件読む", "sev": "未検証（戦略1と集合が等価）", "loc": "PROTOCOL.md 10.5", "quote": "査読者1人が全件を判定する。査読者が「全文確認に進める」とした文献と、Jevがpositiveとした文献（出力値を得られなかったレコードを含む）を、全文確認に進める。", "obj": "A∪(H∩Aᶜ)＝A∪H なので、人の判定が同じなら感度も全文確認も戦略1と同じ。労力は (1−AI 陽性割合)/2 で、61レビューの中央値は 0.431（戦略1は 0.50）。Jev か Qwen の陽性を保持すれば約 0.409。", "fix": "考察で等価性を論理で示し、労力の算術を事後の補足に。限界：AI 陽性を読まないと、人の基準の理解や誤りが変わりうる（D「人が線を持ち続ける」と緊張する）。実際の人の判定が保たれるかは次の研究。", "note": "0.431 を table/reviews.csv（Jev 単独の陽性割合）から再計算して一致。bottom line の「人1人が全件を読む」に最も直接に効く候補。", "id": "c1"}, {"n": 2, "title": "人1人が AI 陰性の一部だけを読む（AI 陽性は保持）", "sev": "未検証", "loc": "posthoc_astra_results.md P1e・P1f", "quote": "AI を和集合で重ねない方式は、人の誤りをそのまま引き継ぐ。", "obj": "AI 陰性を確率 q で読むと、未達の期待値は q=0.5 で 7.5、0.75 で 4.3、0.9 で 2.2、1.0 で 1.1（codex の算術。事後）。人を最終裁定にする版は P1f のとおり人の感度に落ちる。", "fix": "事後の補足に曲線全体を示す（q を1つ選ばない）。少量の一様な監査では足りない見込み。", "note": "q 別の表は codex の算術で、Claude はまだ再計算していない。", "id": "c2"}, {"n": 3, "title": "スコアの多層化・層ごとの抽出率・レビューごとの切り替え", "sev": "未検証", "loc": "experiment_plan_read_depth.md 1.1", "quote": "現在の候補構成では、推定の改善で得られるのは約 1 ポイントである。", "obj": "人が救える見落としが事前に識別できる層に集中しているかで決まる。同じ保証を求める限り、層に水準を分けても18件の壁は消えない。", "fix": "考察で未検証と認め、具体的な規則の検証は次の研究。", "note": "", "id": "c3"}, {"n": 4, "title": "開始時の無作為の較正集合でしきい値を決める", "sev": "探索済み", "loc": "experiment_plan_read_depth.md 1.1", "quote": "| 500 件標本でしきい値を決めて絞る（`sample_threshold_fixed`） | 0.588 | 152／186 | 223 |", "obj": "189レビューで労力 0.588・未達34。弱点は較正に使える陽性の数（最小値をしきい値にする単純なモデルで、95%を保つ確率95%には陽性59件が要る）。", "fix": "探索済みの数字で考察に。改良した較正は次の研究。", "note": "", "id": "c4"}, {"n": 5, "title": "2モデルの不一致だけを人が読む", "sev": "論理で否定できる", "loc": "pre_registration_exploration.md 3.8", "quote": "2 モデルの判定が一致しなかったレコードは 57,560 件（7.05%）。最終組み入れのうち、一方だけが陽性としたものが 101 件、両方が陰性としたものが 54 件。", "obj": "保持集合は2モデルの和集合の部分集合。人が完全でも、61レビューの共通の見落とし55件・未達8は残る。", "fix": "集合の関係で考察に書く。追加の実験は不要。", "note": "", "id": "c5"}, {"n": 6, "title": "人1人が全件、AI 陽性・人陰性だけを同じ人が読み直す", "sev": "仮定の事後計算あり", "loc": "posthoc_astra_results.md P2c", "quote": "PROTOCOL.md 14.2 の 0.87 は 1 回の判定で通す確率で、一度除外した文献を読み直して通す確率ではない。", "obj": "Vembye で労力 0.558。再読で通す確率 0.95 なら見落とし 3.2/335、0.75 なら 15.9/335。束ねた感度が高くてもレビュー単位の基準は保証しない。", "fix": "事後の補足に置き、再読の実測は次の研究（devil #11 と同じ）。", "note": "", "id": "c6"}, {"n": 7, "title": "停止検定を改良して18件の壁を下げる", "sev": "探索済み", "loc": "pre_registration_exploration.md 3.4", "quote": "停止検定は現行の `spend` のまま改めない（`spend_exact` は事前の条件を満たしたが、得られる削減が小さい）。", "obj": "spend 0.9347、spend_exact 0.9341、信頼列 0.9337 で、改善は約 0.001。最後の1件を位置の仮定なしで否定する情報の不足は残る。", "fix": "既存の探索結果と算術で考察に。", "note": "", "id": "c7"}, {"n": 8, "title": "順位の末尾延長・複数モデルの順位・能動学習", "sev": "一部探索済み、能動学習は未検証", "loc": "PROTOCOL.md 22章18項", "quote": "ASReviewは接続していない。人手確認済みラベルで学習する優先順位付けは評価しない。", "obj": "末尾延長は労力 0.410→0.469・未達6→5。人のラベルで順位を更新する方式は未検証。ただし停止の問題は順位改善とは別に残る。", "fix": "限界として明記し、次の研究。", "note": "", "id": "c8"}, {"n": 9, "title": "しきい値を下げて AI だけに任せる", "sev": "事後に実施済み（P4d）", "loc": "posthoc_astra_results.md P4d", "quote": "AI だけで0.95未満のレビューを2件以下に抑えられるのは、Jev 単独・Jev か Qwen のどちらも、しきい値0.15以下のときで、全文確認に回るのは束ねて37〜38%（レビューの中央値52%）になる。", "obj": "「AI だけは原理的に無理」への反例になる。ただし結果を見てしきい値を選んでいる。全文確認の費用が要る。", "fix": "事後の補足に残し、戦略4の判定は変えない。", "note": "", "id": "c9"}, {"n": 10, "title": "開始時に人が基準の解釈を較正し、そのレビュー用に AI を更新する", "sev": "未検証（有力な空白）", "loc": "manuscript_outline.md 8節", "quote": "レビューごとに部分集団を名指しした基準は試していない。", "obj": "一般的な一文の実験はこれを否定しない。61件中32件で条件の一部を Jev に渡していなかった（P4e）。", "fix": "新しいモデル呼び出しが要るので次の研究。主張 D と一番つながる。", "note": "", "id": "c10"}];
+const CANDS_TOP = "査読者が聞きそうな上位3つ（codex の案）：①なぜ人を AI 陰性だけ（または一部）に置かなかったか → 等価性を論理で示し、労力の算術と部分確認の曲線を事後の補足に。「全件を読むことが必要」とは主張しない。②なぜレビュー内の較正・層別・能動学習を使わなかったか → 探索済みの数字で答え、未検証部分は限界。③なぜ2モデルの不一致だけを読ませなかったか → 集合の関係で答える（追加実験は不要）。";
+
+const ALL = NODES.concat(DEVIL, CANDS);
+const SECTIONS = ["s40","s41","s42","s43","s44"];
+const CLAIMS = ["A","B","C","D"];
+const TLABEL = {pre:["t-pre","事前に固定"],exp:["t-exp","登録前の探索"],post:["t-post","結果を見た後"]};
+const SYM = {sup:["●","sym-sup","支える"],part:["◐","sym-part","条件つき"],weak:["✕","sym-weak","弱める"]};
+const CLS = {sup:"sup",part:"part",weak:"weak"};
+const state = {}; // id -> {verdict, note}
+let focusIdx = 0, db = null;
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+function render(){
+  const chain = document.getElementById("chain");
+  chain.innerHTML = NODES.map((n,i)=>{
+    const t = n.timing ? `<span class="chip ${TLABEL[n.timing][0]}">${TLABEL[n.timing][1]}</span>` : "";
+    const cl = Object.entries(n.claims).map(([k,v])=>`<span class="cl ${CLS[v]}" title="${SYM[v][2]}">${k} ${SYM[v][0]}</span>`).join("");
+    const prev = n.prev ? `<dt>前の謎</dt><dd>${esc(n.prev)}</dd>` : "";
+    const next = n.next ? `<div class="link"><span class="arrow">↓</span><span>残った謎：<q>${esc(n.next)}</q></span></div>` : (i<NODES.length-1?`<div class="link"><span class="arrow">↓</span><span></span></div>`:"");
+    return `<article class="node" tabindex="-1" data-i="${i}" id="n-${n.id}">
+      <div class="nhead"><span class="sec">${n.sec}</span><span class="ntitle">${esc(n.title)}</span>${t}</div>
+      <dl class="rows">${prev}<dt>問い</dt><dd>${esc(n.ask)}</dd><dt>答え</dt><dd>${esc(n.answer)}</dd>
+        ${cl?`<dt>主張</dt><dd class="claims-inline">${cl}</dd>`:""}</dl>
+      <div class="seam"><b>継ぎ目：</b>${esc(n.seam)}</div>
+      <div class="judge">
+        <button type="button" class="b-ok" data-v="ok" aria-pressed="false">OK</button>
+        <button type="button" class="b-fix" data-v="fix" aria-pressed="false">要修正</button>
+        <button type="button" class="b-hold" data-v="hold" aria-pressed="false">保留</button>
+        <textarea id="note-${n.id}" rows="1" placeholder="メモ（直し方・反論など）"></textarea>
+        <span class="saved" id="saved-${n.id}"></span>
+      </div>
+    </article>${next}`;
+  }).join("");
+  const listHtml = (list, offset, L) => list.map((n,j)=>{
+    const i = offset + j;
+    const sev = L.chip(n);
+    return `<article class="node" tabindex="-1" data-i="${i}" id="n-${n.id}">
+      <div class="nhead"><span class="sec">${L.prefix}${n.n}</span><span class="ntitle">${esc(n.title)}</span><span class="chip ${sev}">${L.sevLabel}${esc(n.sev)}</span></div>
+      <dl class="rows"><dt>${L.loc}</dt><dd>${esc(n.loc)}</dd><dt>逐語引用</dt><dd><q>${esc(n.quote)}</q></dd>
+        <dt>${L.obj}</dt><dd>${esc(n.obj)}</dd><dt>${L.fix}</dt><dd>${esc(n.fix)}</dd></dl>
+      ${n.note?`<div class="seam"><b>Claude の確認：</b>${esc(n.note)}</div>`:""}
+      <div class="judge">
+        <button type="button" class="b-ok" data-v="ok" aria-pressed="false">OK</button>
+        <button type="button" class="b-fix" data-v="fix" aria-pressed="false">要修正</button>
+        <button type="button" class="b-hold" data-v="hold" aria-pressed="false">保留</button>
+        <textarea id="note-${n.id}" rows="1" placeholder="メモ（どう直すか・反論への答え）"></textarea>
+        <span class="saved" id="saved-${n.id}"></span>
+      </div>
+    </article><div class="link"><span class="arrow"></span><span></span></div>`;
+  }).join("");
+  document.getElementById("devil").innerHTML = listHtml(DEVIL, NODES.length,
+    {prefix:"#", sevLabel:"重さ：", loc:"該当箇所", obj:"反論", fix:"直し方の案", chip:n=>n.sev==="中"?"t-exp":"t-post"});
+  document.getElementById("cands").innerHTML = listHtml(CANDS, NODES.length + DEVIL.length,
+    {prefix:"候補", sevLabel:"", loc:"根拠", obj:"見込み", fix:"論文での扱い", chip:n=>/未検証/.test(n.sev)?"t-post":(/探索|実施/.test(n.sev)?"t-exp":"t-pre")});
+  document.getElementById("cands-top").innerHTML = "<b>codex の案：</b>" + esc(CANDS_TOP);
+  document.getElementById("devil-order").innerHTML = "<b>codex の提示順の案：</b>" + esc(DEVIL_ORDER);
+  document.querySelectorAll(".node").forEach(el=>{
+    const n = ALL[+el.dataset.i];
+    el.addEventListener("click",()=>setFocus(+el.dataset.i,false));
+    el.querySelectorAll("button[data-v]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();setVerdict(n.id,b.dataset.v)}));
+    const ta = el.querySelector("textarea");
+    let timer=null;
+    ta.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(()=>save(n.id,{note:ta.value}),700)});
+    ta.addEventListener("blur",()=>{clearTimeout(timer);if((state[n.id]?.note||"")!==ta.value) save(n.id,{note:ta.value})});
+  });
+  const m = document.getElementById("matrix");
+  const head = `<tr><th>節</th><th>立てた時点</th>${CLAIMS.map(c=>`<th>${c}</th>`).join("")}<th>この節が答える問い</th></tr>`;
+  const body = SECTIONS.map(id=>{const n=NODES.find(x=>x.id===id);
+    return `<tr><td class="sec">${n.sec}</td><td><span class="chip ${TLABEL[n.timing][0]}">${TLABEL[n.timing][1]}</span></td>${
+      CLAIMS.map(c=>{const v=n.claims[c];return `<td class="c">${v?`<span class="${SYM[v][1]}" title="${SYM[v][2]}">${SYM[v][0]}</span>`:""}</td>`}).join("")
+    }<td>${esc(n.ask)}</td></tr>`}).join("");
+  m.innerHTML = head+body;
+  paintAll(); setFocus(0,false);
+}
+function paint(id){
+  const el=document.getElementById("n-"+id); if(!el) return;
+  const s=state[id]||{};
+  el.classList.remove("v-ok","v-fix","v-hold"); if(s.verdict) el.classList.add("v-"+s.verdict);
+  el.querySelectorAll("button[data-v]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===s.verdict)));
+  const ta=el.querySelector("textarea"); if(document.activeElement!==ta) ta.value=s.note||"";
+}
+function paintAll(){
+  ALL.forEach(n=>paint(n.id));
+  const done=ALL.filter(n=>state[n.id]?.verdict).length;
+  document.getElementById("progress").textContent=`${done} / ${ALL.length} 判定済み`;
+}
+function setFocus(i,scroll=true){
+  focusIdx=Math.max(0,Math.min(ALL.length-1,i));
+  document.querySelectorAll(".node").forEach((el,j)=>el.classList.toggle("focus",j===focusIdx));
+  const el=document.querySelectorAll(".node")[focusIdx];
+  if(scroll&&el){el.focus({preventScroll:true});el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
+}
+function setVerdict(id,v){
+  const cur=state[id]?.verdict; save(id,{verdict:cur===v?null:v});
+}
+async function save(id,patch){
+  state[id]={...(state[id]||{}),...patch}; paint(id); paintAll();
+  const tag=document.getElementById("saved-"+id);
+  if(!db){tag.textContent="未保存（保存先に未接続）";return}
+  tag.textContent="保存中…";
+  try{
+    await db.collection("verdicts").doc(id).set({verdict:state[id].verdict||null,note:state[id].note||"",section:(ALL.find(n=>n.id===id).sec||((id[0]==="c"?"candidate#":"codex#")+ALL.find(n=>n.id===id).n)),updatedAt:new Date().toISOString()});
+    tag.textContent="保存済み";
+  }catch(e){tag.textContent="保存できませんでした（"+(e&&e.code||"error")+"）"}
+}
+document.addEventListener("keydown",e=>{
+  const inText=e.target&&e.target.tagName==="TEXTAREA";
+  if(inText){ if(e.key==="Escape"){e.target.blur();setFocus(focusIdx)} return }
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const id=ALL[focusIdx].id;
+  if(e.key==="j"){setFocus(focusIdx+1);e.preventDefault()}
+  else if(e.key==="k"){setFocus(focusIdx-1);e.preventDefault()}
+  else if(e.key==="1"){setVerdict(id,"ok")}
+  else if(e.key==="2"){setVerdict(id,"fix")}
+  else if(e.key==="3"){setVerdict(id,"hold")}
+  else if(e.key==="c"){document.getElementById("note-"+id).focus();e.preventDefault()}
+});
+render();
+(async()=>{
+  const st=document.getElementById("status");
+  try{ db = window.claude ? await window.claude.use("db") : null }catch(e){ db=null }
+  if(!db){st.textContent="保存先に接続できません（この表示では判定を保存しません）";return}
+  st.textContent="判定は自動で保存されます";
+  db.collection("verdicts").onSnapshot(snap=>{
+    snap.docs.forEach(d=>{const v=d.data()||{};state[d.id]={verdict:v.verdict||null,note:v.note||""}});
+    paintAll();
+  },()=>{st.textContent="保存先との接続が切れました"});
+})();
+</script>
