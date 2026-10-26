@@ -24,6 +24,6 @@
 
 Arithmetic under a perfect ranking, reproduced from the manifest summary. The first spend test is made at level 0.025; the single test is one unspent test at level 0.05. Band rows show medians only.
 
-One-human effort counts one vote per read record relative to two humans reading every record. Small probabilities use scientific notation with one significant digit.
+Human effort counts one decision per record read relative to two humans reading every record. Small probabilities use scientific notation with one significant digit.
 
 Source: searchbench-20261001/perfect-ranking-bound-20261022/manifest.json (SHA-256 5d67af5991d2)
