@@ -1,28 +1,35 @@
-# Is one human all you need? A large language model as the second screener in de novo systematic reviews
+# Large language models as the second screener in de novo systematic reviews
 
 <!--
-Manuscript draft assembled on 2026-10-26 from:
-- docs/manuscript_outline.md (master 45999a0): bottom line, methods (section 3), results (sections 4.1 to 4.5), terminology (section 10)
-- Discussion draft v2 (Claude Doc https://claude.ai/artifact/RcSyAfHaZXnMjUiZxXq4Er, rev 78), copied without the paragraph labels B1 to B9
-- docs/tables/table1.md, table2.md, table3.md and s02_methods.md (after PR #108)
-Status: the Abstract and the Introduction are skeletons (bullet points to be written as prose). Methods and Results are first drafts translated from the outline and have not been reviewed by the authors. The Discussion is draft v2, not yet reviewed by the authors.
-Numbers come only from the outline; each Results paragraph names the outline section it comes from. Citations are placeholders [Author year] to be numbered later.
+Manuscript draft for npj Digital Medicine (Article), arranged to the journal's format on 2026-10-26.
+Format checked against the journal's Content types and Submission guidelines pages (quotes matched to saved page text):
+- Order: Title page, Abstract, Introduction, Results, Discussion, Methods, then Data availability, Code availability, Acknowledgements, Author contributions, Competing interests, References, Figure legends; tables at the end of the text file.
+- Title: up to 15 words, free of punctuation, idioms and puns. Abstract: up to 150 words, no subheadings. Introduction: no subheadings. Results and Methods: subheadings. Discussion: no subheadings, and no separate limitations or conclusions sections.
+- Funding goes in Acknowledgements; a separate Funding statement is not permitted.
+- Supplementary Methods are not permitted: all methods are in the main text (the former Supplementary Methods S2 is merged into Methods).
+- Figure legends: up to 350 words each, placed after the references. References: up to 60 (not strictly enforced), numbered in order of appearance, Nature style.
+Sources:
+- docs/manuscript_outline.md (master f5da124): methods (section 3), results (sections 4.1 to 4.5), terminology (section 10), title decision (2026-10-26)
+- Discussion draft v2 (Claude Doc https://claude.ai/artifact/RcSyAfHaZXnMjUiZxXq4Er, rev 78), copied without paragraph labels
+- docs/tables/table1.md, table2.md, table3.md and s02_methods.md
+Status: Abstract is a first draft; Introduction is a skeleton; Results, Discussion and Methods are drafts not yet reviewed by the authors. Numbers come only from the outline. Citations are placeholders [Author year] to be numbered.
 -->
-
-**Target journal:** npj Digital Medicine (Article). Fallback: Journal of Clinical Epidemiology.
 
 **Authors:** [to be added]
 
----
+**Affiliations:** [to be added]
 
-## Abstract (skeleton)
+**Corresponding author:** [to be added]
 
-- **Background:** Dual independent screening of titles and abstracts is the standard in systematic reviews but doubles human effort. Large language models (LLMs) can screen records, but it is not known where human screening can be reduced in a de novo review without losing included studies in individual reviews.
-- **Methods:** We fixed four screening strategies (eight judgements) in advance using 189 development reviews and applied them once to 61 external-validation Cochrane reviews (383,511 records; 2,629 final inclusions). The criterion was that the one-sided 95% lower confidence limit of the proportion of reviews reaching 95% sensitivity for final inclusions exceeded 0.90. Human decisions were simulated (sensitivity 0.87, specificity 0.80) with independent or correlated errors. We also used real dual-screening votes from 10 Vembye reviews.
-- **Results:** Using an LLM as the second screener was the only strategy that achieved a 50% reduction in title-and-abstract decisions and met the criterion (one review below 95% sensitivity; lower limit 0.925), but only with independent human and LLM errors (four reviews below 95%; 0.856 with correlated errors). Under both error models it missed fewer final inclusions than dual independent screening (11 vs 51; 36 vs 83). LLM-only screening (eight reviews below 95%) and reading to a set depth did not meet the criterion; the two audit strategies met it with human effort of 0.87 and 0.94. In the real votes, one human plus Jev caught 670 of 670 final inclusions, against 314 of 335 for two humans.
-- **Conclusions:** Reviewers conducting de novo systematic reviews can screen titles and abstracts with an LLM as the second screener instead of a second human, if they accept more full-text assessment and the assumption of largely independent errors.
+## Abstract
 
-## Introduction (skeleton)
+<!-- First draft, about 145 words. -->
+
+Dual independent screening of titles and abstracts doubles human effort in systematic reviews. We fixed four screening strategies in advance on 189 development reviews and applied them once to 61 external-validation Cochrane reviews (383,511 records). The criterion was that the one-sided 95% lower confidence limit of the proportion of reviews reaching 95% sensitivity for final inclusions exceeded 0.90. Using a large language model (LLM) as the second screener was the only strategy that achieved a 50% reduction in title-and-abstract decisions and met the criterion, but only when human and LLM errors were independent. Under both error models it missed fewer final inclusions than dual independent screening (11 versus 51; 36 versus 83). LLM-only screening and reading to a set depth did not meet the criterion. In real dual-screening votes from 10 reviews, one human plus the LLM caught every final inclusion. The cost was more full-text assessment.
+
+## Introduction
+
+<!-- Skeleton. No subheadings are permitted in the Introduction. -->
 
 - Dual independent title-and-abstract screening is the expected standard; single screening misses more studies [Gartlehner 2020; Waffenschmidt 2019]. Screening is one of the most time-consuming steps.
 - LLMs and ranking tools can reduce screening effort [Wang 2025 (TrialMind); Fagerberg 2026; Vembye 2025]. Evaluations usually report pooled or mean sensitivity, which can hide reviews that miss studies; an evidence synthesis is judged one review at a time.
@@ -31,98 +38,53 @@ Numbers come only from the outline; each Results paragraph names the outline sec
 - Guidance asks for AI used in evidence synthesis to be evaluated and reported transparently [Flemyng 2025; RAISE 2 (draft v4)].
 - Aim: to compare four strategies that keep humans in different places (the human who reads every record, the human who audits LLM-negative records, the human who reads to a set depth, and no human at title and abstract), fixed in advance and applied once to 61 reviews not used in their development, with a check against real dual-screening votes.
 
-## Methods
-
-### Study design and reporting
-
-We conducted a retrospective simulation study with a pre-specified external validation. We developed screening strategies on 189 development reviews, fixed four strategies and eight judgements with their settings, and applied them once to 61 external-validation reviews that were not used in development. We added a check against real dual-screening votes in 10 reviews from the public data of Vembye and colleagues [Vembye 2025]. We report the study following TRIPOD-LLM for the evaluation and classification items [Gallifant 2025] and the reporting items of RAISE 2 (draft for consultation, version 4, 25 August 2026) [Thomas 2026]. The TRIPOD-LLM checklist is in Supplementary Table S22.
-
-### Fixing the protocol before the external validation
-
-The protocol (version 2.0) and the execution plan were fixed in a repository commit (private repository `2cbd2a1`; public repository `71c48fd`, 8 October 2026) before any model was run on the 61 reviews. The four strategies, the eight judgements, the formulas of strategy 3, the criterion, and the use of the results were not changed after the results were seen. The judgements were made without correction for multiplicity, and we did not select one strategy among those that met the criterion. A commit is not a third-party timestamp; the full history, with record-level labels removed, is public (see Data availability).
-
-Before this external validation we explored strategies on development data (Supplementary Table S1). The original design selected one of 18 candidate configurations. Arithmetic showed that a safety layer that audits LLM-negative records and stops by a stopping test makes humans read about 95% of the remaining records in reviews with 18 or fewer title-and-abstract positives. In replays of the 189 development reviews, strategies with a safety layer missed the target in zero or one review but needed human effort of 0.92 to 0.99; one human plus Jev needed 0.50 and missed the target in five reviews; the set-depth formula missed it in six; and LLM-only screening in eleven. We therefore reduced the design to four strategies that keep humans in different places. Active learning that updates the ranking with human labels was also set aside on development arithmetic (Discussion; Supplementary Table S19).
-
-### Data
-
-**Development reviews.** We used 189 Cochrane reviews whose search strategies were re-run in PubMed to rebuild the screened record sets (816,035 records; 4,579 final inclusions).
-
-**External-validation reviews.** We used 61 reviews from the same benchmark that were not used in exploration (383,511 records; 2,629 final inclusions; Table 1). Fifty-three were intervention reviews, four diagnostic test accuracy reviews and four qualitative reviews; 42 had a last search on or after 1 January 2023.
-
-**Real dual-screening votes.** From the public data of Vembye and colleagues we used the 10 reviews in which two humans' recorded title-and-abstract votes were available (90,593 records), mostly in social science and education. Vembye and colleagues did not run GPT on these 10 reviews. We added final inclusions and eligibility criteria from the published reviews; for final inclusions, an LLM drafted the list and the principal investigator confirmed it. Whether the votes were initial independent decisions or votes made after consulting each other cannot be told from the public data.
-
-**Reference standard.** Sensitivity was scored against final inclusions. During a strategy, human checking revealed only the title-and-abstract label; final inclusions were never revealed to the strategies. Recall refers to title-and-abstract labels and sensitivity to final inclusions.
-
-### Large language models
-
-Jev (jev-1.13.0) is an LLM-based judging model available through its provider's API; Qwen3.8 27B is an open-weight model. We refer to both as LLMs. Each record was sent once to each model with the review's long eligibility criteria (the Objectives and the Types of studies, participants and interventions sections) and a fixed prompt (version 1.13), and a record was LLM-positive when the output was 0.3 or higher. A record whose output could not be obtained counted as positive. Prompts contained no information that identifies the review (review title, authors, journal). Outputs were stored and every analysis was conditioned on this single run.
-
-### Screening strategies
-
-The four strategies differ in where a human stays (details in Supplementary Methods S2).
-
-- **Strategy 1, an LLM as the second screener.** One human screener and Jev each decide on every record independently, and records that either selects proceed to full-text assessment (the union rule). We call this the second-screener strategy.
-- **Strategy 2, two audit strategies.** In 2a (hybrid), humans check all Jev-positive records and a random sample of 100 of the rest, then either stop or continue down Jev's ranking until a stopping test is passed, depending on whether 19 or more title-and-abstract positives have been found. In 2b (adaptive with a safety stratum), humans estimate prevalence by a stratified audit and follow the procedure assigned to its category, with a stopping test.
-- **Strategy 3, reading to a set depth.** Humans read down Jev's ranking up to a share of records predicted by a set-depth rule from six features that need no labels. Three rules built on development data were applied unchanged and judged separately.
-- **Strategy 4, LLM-only screening.** Records flagged by Jev or Qwen proceed to full-text assessment without human title-and-abstract screening.
-
-The comparators were dual independent screening by two humans, and a single LLM (Jev alone; Qwen alone). The stopping rule is the whole procedure of strategies 2a and 2b; the stopping test is the hypergeometric test within it (target recall 95%; the t-th test at level 0.05/2^t).
-
-### Human error model
-
-Human title-and-abstract decisions were not observed in the 61 reviews. We simulated them. A human screener sent a record to full-text assessment with probability 0.87 when it was a final inclusion or a title-and-abstract positive, and 0.20 when it was a title-and-abstract negative (specificity 0.80), based on the single-screening arm of a randomised trial [Gartlehner 2020]. Errors were correlated through a Gaussian copula at two pre-specified levels: independent errors, and correlated errors (0.5 between human screener and Jev; 0.25 between the two human screeners). One pair of human decisions was generated per review and shared by strategy 1 and dual independent screening. Strategies 2 and 3 were replayed with error-free human checking.
-
-### Outcomes and criterion
-
-For each review we recorded whether sensitivity for final inclusions reached 0.95. The criterion for each judgement was that the one-sided 95% Clopper–Pearson lower limit of the proportion of reviews reaching 0.95 exceeded 0.90, which allows at most two of 61 reviews below 0.95 (lower limit 0.9004). Human effort was the number of human title-and-abstract decisions divided by twice the number of records (dual independent screening = 1.0); for strategies 2 and 3, one record checked counted as two decisions. We did not measure time. We summarised proportions across reviews as review-level median estimates from random-effects models, and effort as medians and quartiles. We also report missed final inclusions and the share of records sent to full-text assessment.
-
-### Analyses added after the results were seen
-
-We added the following analyses after seeing the external-validation results. The definition of each was fixed in a commit before it was computed or read, and none changed a pre-specified judgement: sensitivity counted by study instead of by report; human specificity of 0.98; a grid of human error assumptions (200 replications per setting, Figure 2); the same imperfect human in strategies 2 and 3; robustness checks and the eight-pattern table of misses in the Vembye votes; overlap with the development reviews; threshold curves; eligibility conditions not passed to Jev; counts of subpopulation-type inclusions; a check of study designs among the misses; reviews sharing included studies; and Jev reruns with one general sentence and with the full eligibility criteria. Inclusions not decidable from the title and abstract (abstract-undecidable inclusions) were a planned secondary analysis.
-
-### Open-weight model
-
-Because Jev is available only through its provider, we compared an open-weight judging model (Decision 2.0 Lux 9B) with Jev, Qwen and DeepSeek in seven development reviews chosen before any request (37,215 records; 209 final inclusions) as pre-registration exploration (Supplementary Table S21). No pass mark was set and the model was not used in the four strategies.
-
-Random numbers were derived from master seed 20260719 and each strategy was replayed once per review.
-
 ## Results
 
 ### Characteristics of the reviews
 
 Table 1 shows the 61 external-validation reviews, the 189 development reviews and the 10 Vembye reviews. The external-validation reviews had a median of 3,015 records and 20 final inclusions per review; 30 (49.2%) had fewer than 20 final inclusions.
 
-### Pre-specified judgements (outline 4.1)
+### Pre-specified judgements
+
+<!-- outline 4.1 -->
 
 Three of the eight judgements met the criterion: strategy 1 with independent errors (one review below 0.95; lower limit 0.925), strategy 2a (one; 0.925) and strategy 2b (none; 0.952) (Table 2, Figure 1). Only strategy 1 with independent errors met the criterion with half the human effort of dual independent screening. With correlated errors, strategy 1 had four reviews below 0.95 (0.856) and did not meet the criterion.
 
 Using an LLM as the second screener, with a human effort of 0.50, missed 11 final inclusions in eight reviews, against 51 in 23 reviews for dual independent screening with effort 1.0. With correlated errors the counts were 36 and 83. Removing the 17 reviews that shared included studies with the development reviews, or keeping one review from each cluster of reviews sharing studies (all 256 combinations), did not change the direction of any judgement (Supplementary Table S3).
 
-### Dependence on the human error assumptions (outline 4.2)
+### Dependence on the human error assumptions
+
+<!-- outline 4.2 -->
 
 When we regenerated only the human decisions, holding the 61 reviews and the stored LLM outputs fixed, the second-screener strategy met the criterion in 86% of 200 replications with independent errors and human sensitivity 0.87, against 3% for dual independent screening (Figure 2). With the pre-specified correlation it met the criterion in 10%, and in 75% with human sensitivity 0.95. Mean misses were 10.1 and 44.3 with independent errors, 33.1 and 78.2 with the pre-specified correlation, and 50.0 and 122.6 with strong correlation; the second-screener strategy missed fewer in every setting. Letting human errors coincide within the reports of one study did not change this direction (Supplementary Table S5).
 
 In the 10 Vembye reviews (80,661 records with two votes; 335 final inclusions), one human plus Jev caught all 670 final inclusions counted per vote, whereas the union of the two humans caught 314 of 335 (Table 3). LLM-only screening (Jev or Qwen) also caught all 335. The eight patterns of misses by human A, human B and Jev were close to those expected under independent errors (for example, 21 observed and 19.1 expected for inclusions missed by both humans and caught by Jev), but Jev missed only two final inclusions, so the votes could not distinguish independent from correlated errors (Supplementary Table S7). With human specificity of 0.98, no judgement and no count of misses changed; only the share sent to full text changed.
 
-### Strategies that reduce human effort further (outline 4.3)
+### Strategies that reduce human effort further
+
+<!-- outline 4.3 -->
 
 No strategy that reduced human effort below one half met the criterion. LLM-only screening had eight reviews below 0.95 (0.776) and missed 55 final inclusions in 18 reviews; Jev alone had 11 reviews below 0.95. The three set-depth rules, with effort of 0.19 to 0.39, had six, six and four reviews below 0.95. The two audit strategies met the criterion but needed human effort of 0.87 and 0.94. The audit strategies' effort did not come only from reviews with 18 or fewer title-and-abstract positives, of which there were 11 of 61; most of strategy 2a's effort came from the 42 reviews that entered the stopping test along the ranking (median effort 0.86; Supplementary Table S9).
 
 When strategies 2 and 3 were given the same imperfect human as strategy 1, every one had 48 or 49 reviews below 0.95, with pooled sensitivity of 0.86 to 0.87 (Supplementary Table S8). Jev alone and LLM-only screening kept the number of reviews below 0.95 to two or fewer only at thresholds of 0.15 or lower, at which 37% to 38% of records (pooled) went to full text (Supplementary Table S10).
 
-### Unit of counting and the nature of the misses (outline 4.4)
+### Unit of counting and the nature of the misses
+
+<!-- outline 4.4 -->
 
 Counting missed studies instead of missed reports reduced the misses of every judgement, most for those involving an LLM (Supplementary Table S11). By study, strategy 1 with independent errors had no review below 0.95, strategy 1 with correlated errors had two, and set-depth rule 3 had one, so the uniqueness of the second-screener strategy held only for the pre-specified count by report. LLM-only screening still had four reviews below 0.95 by study.
 
 Of the 79 final inclusions that Jev missed, 13 in nine reviews looked excludable from the abstract and were confirmed from the full text; 12 of these were secondary reports of included studies (Supplementary Table S12). Excluding these nine reviews left the same three judgements above the criterion. All 31 studies still missed by study in the reviews where strategies 3 and 4 fell below the target matched the design that the review required (Supplementary Table S13); they differed in population or question instead. Twenty-nine final inclusions in eight of the 61 reviews were subpopulation-type inclusions, whose population was a subset of the review's population that the eligibility criteria did not name. In the Vembye reviews, 69 of 335 final inclusions in nine reviews were of this type: the union of the two humans missed seven, Jev one, and one human plus Jev none (Supplementary Table S14). In 32 of the 61 reviews, a section of the eligibility criteria not passed to Jev held a condition affecting inclusion, most often a restriction on reported outcomes (22 reviews) (Supplementary Table S15). Passing the full criteria to Jev changed the share of final inclusions flagged from 0.970 to 0.967 (Supplementary Table S20).
 
-### Full-text assessment (outline 4.5)
+### Full-text assessment
+
+<!-- outline 4.5 -->
 
 The direction of the difference in full-text assessment depended on the assumed human specificity. With the pre-specified specificity of 0.80, the second-screener strategy sent a review-level median of 0.362 of records to full text, against 0.378 for dual independent screening. With specificity of 0.98, close to that observed by Vembye and colleagues, the shares were 0.194 and 0.068 (about 2.9 times). In the real votes, one human plus Jev sent 0.184 to full text against 0.082 for the union of two humans (about 2.3 times; Table 3).
 
 ## Discussion
 
-<!-- Discussion draft v2 (2026-10-26), copied from the Claude Doc without paragraph labels. Not yet reviewed by the authors. -->
+<!-- Discussion draft v2 (2026-10-26), copied from the Claude Doc without paragraph labels. No subheadings, limitations or conclusions sections are permitted. Not yet reviewed by the authors. -->
 
 Using an LLM as the second screener was the only strategy that achieved a 50% reduction in title-and-abstract decisions and met our review-level criterion. We fixed four strategies and eight judgements in advance and applied them once to 61 reviews not used in their development. This strategy met the criterion only when human and LLM errors were independent (one review below 95% sensitivity, one-sided 95% lower bound 0.925). Under either error model, it missed fewer final inclusions than the two humans did. LLM-only screening and reading to a set depth did not meet the criterion. The two audit strategies met it, but only with close to the full human effort of dual independent screening. We judged each review against its own target and scored sensitivity against final inclusions that did not depend on LLM output. The price of this reduction was more full-text assessment.
 
@@ -142,19 +104,97 @@ A prospective study should measure how often human and LLM errors overlap in de 
 
 In summary, reviewers conducting de novo systematic reviews can screen titles and abstracts with an LLM as the second screener instead of a second human. The human and the LLM should each read every record, and records that either selects should proceed to full-text assessment. Reviewers should expect more full-text work and should know that this evidence assumes largely independent human and LLM errors. Guidance such as MECIR and the Cochrane Handbook should state how to keep secondary reports of included studies at title-and-abstract screening. They should also state which subpopulations the eligibility criteria include [MECIR; Cochrane Handbook]. Methodologists should judge screening tools review by review. Reviews should report any use of an LLM in screening in full [Flemyng 2025].
 
-## Declarations
+## Methods
 
-**Funding.** This research was supported by AMED under Grant Number JP26rea522132.
+<!-- The former Supplementary Methods S2 is merged here: the journal does not permit Supplementary Methods. -->
 
-**Data availability.** Code, protocol, decision log, plans and aggregate results are available at https://github.com/youkiti/tiab-llm-second-screener (to be made public at preprint submission). Record-level labels of the benchmarks are withheld to avoid their use in model training; they are available to editors and reviewers on request. The Vembye datasets are available from their authors' repository.
+### Study design and reporting
 
-**Competing interests.** [to be added]
+We conducted a retrospective simulation study with a pre-specified external validation. We developed screening strategies on 189 development reviews, fixed four strategies and eight judgements with their settings, and applied them once to 61 external-validation reviews that were not used in development. We added a check against real dual-screening votes in 10 reviews from the public data of Vembye and colleagues [Vembye 2025]. We report the study following TRIPOD-LLM for the evaluation and classification items [Gallifant 2025] (checklist in the Supplementary Information) and with reference to the reporting items of RAISE 2 (draft for consultation, version 4, 25 August 2026) [Thomas 2026].
 
-**Author contributions.** [to be added]
+### Fixing the protocol before the external validation
 
-**Use of AI.** [to be added: LLM-assisted coding, drafting and checking, as required by the journal and RAISE]
+The protocol (version 2.0) and the execution plan were fixed in a repository commit (private repository `2cbd2a1`; public repository `71c48fd`, 8 October 2026) before any model was run on the 61 reviews. The four strategies, the eight judgements, the formulas of strategy 3, the criterion, and the use of the results were not changed after the results were seen. The judgements were made without correction for multiplicity, and we did not select one strategy among those that met the criterion. A commit is not a third-party timestamp; the full history, with record-level labels removed, is public (see Data availability).
 
-## References (placeholders, to be numbered)
+Before this external validation we explored strategies on development data (Supplementary Table S1). The original design selected one of 18 candidate configurations. Arithmetic showed that a safety layer that audits LLM-negative records and stops by a stopping test makes humans read about 95% of the remaining records in reviews with 18 or fewer title-and-abstract positives. In replays of the 189 development reviews, strategies with a safety layer missed the target in zero or one review but needed human effort of 0.92 to 0.99; one human plus Jev needed 0.50 and missed the target in five reviews; the set-depth formula missed it in six; and LLM-only screening in eleven. We therefore reduced the design to four strategies that keep humans in different places. Active learning that updates the ranking with human labels was also set aside on development arithmetic (Supplementary Table S19).
+
+### Data
+
+**Development reviews.** We used 189 Cochrane reviews whose search strategies were re-run in PubMed to rebuild the screened record sets (816,035 records; 4,579 final inclusions).
+
+**External-validation reviews.** We used 61 reviews from the same benchmark that were not used in exploration (383,511 records; 2,629 final inclusions; Table 1). Fifty-three were intervention reviews, four diagnostic test accuracy reviews and four qualitative reviews; 42 had a last search on or after 1 January 2023.
+
+**Real dual-screening votes.** From the public data of Vembye and colleagues we used the 10 reviews in which two humans' recorded title-and-abstract votes were available (90,593 records), mostly in social science and education. Vembye and colleagues did not run GPT on these 10 reviews. We added final inclusions and eligibility criteria from the published reviews; for final inclusions, an LLM drafted the list and the principal investigator confirmed it. Whether the votes were initial independent decisions or votes made after consulting each other cannot be told from the public data.
+
+**Reference standard.** Sensitivity was scored against final inclusions. During a strategy, human checking revealed only the title-and-abstract label; final inclusions were never revealed to the strategies. Recall refers to title-and-abstract labels and sensitivity to final inclusions.
+
+### Large language models
+
+Jev (jev-1.13.0) is an LLM-based judging model available through its provider's API; Qwen3.8 27B is an open-weight model. We refer to both as LLMs. Each record was sent once to each model with the review's long eligibility criteria (the Objectives and the Types of studies, participants and interventions sections) and a fixed prompt (version 1.13), and a record was LLM-positive when the output was 0.3 or higher. A record whose output could not be obtained counted as positive. Prompts contained no information that identifies the review (review title, authors, journal). Outputs were stored and every analysis was conditioned on this single run.
+
+### Screening strategies
+
+The four strategies differ in where a human stays. Human checking in strategies 2 and 3 followed a fixed ranking by Jev's output in descending order, with ties broken at random; active learning (ASReview) was not used. During a strategy, human checking revealed the title-and-abstract label; the final inclusion label was used only for scoring.
+
+**Strategy 1, an LLM as the second screener.** One human screener and Jev each decide on every record independently, and records that either selects proceed to full-text assessment (the union rule). We call this the second-screener strategy. It has no statistical stopping rule.
+
+**Strategy 2a, hybrid.** Humans check all Jev-positive records, then a random sample of 100 of the remaining records. If 19 or more title-and-abstract positives have been found by then, humans continue down the ranking and stop by the stopping test. If fewer than 19 have been found, screening stops without a test when the sample held no positive, and otherwise the stopping test is applied to the remaining records. The cut-off of 19 is the point below which the stopping test requires checking about 95% of the remaining records.
+
+**Strategy 2b, adaptive with a safety stratum.** Prevalence is estimated by a stratified audit and assigned to low, middle or high categories (boundaries 0.5% and 5%); when the interval spans categories, the safer procedure is used. In the low category, humans check all Jev-positive records, then the stopping test is applied to the LLM-negative records. In the middle and high categories, humans check down the ranking and stop by the stopping test. We call strategies 2a and 2b the two audit strategies.
+
+**Strategy 3, reading to a set depth.** Humans check down the ranking up to a share of records predicted by a set-depth rule from six features of the review that use no labels: the number of records, the shares of records in two output bands, the mean of the top 1% of outputs, the share of records without an abstract, and the length of the criteria. Three rules, built in pre-registration exploration on three splits of the 189 development reviews (margins 0.0, 1.0 and 0.75 on the logit scale), were applied unchanged, and each was judged separately. There is no stopping test.
+
+**Strategy 4, LLM-only screening.** Records flagged by Jev or Qwen proceed to full-text assessment without human title-and-abstract screening.
+
+**Comparators.** We compared the strategies with dual independent screening by two humans and with a single LLM (Jev alone; Qwen alone).
+
+### Stopping test
+
+The stopping rule is the whole procedure of strategies 2a and 2b; the stopping test is the hypergeometric test within it. From all unchecked records, a simple random sample is drawn and the null hypothesis that enough eligible records remain to prevent 95% recall of the title-and-abstract positives is tested. The sample size is the smallest that rejects the null hypothesis when the sample holds no positive, and the test rejects only then. The t-th test is made at level 0.05/2^t, so the levels sum to at most 0.05 however many tests are made. A sample used in a test moves to the checked set whatever the outcome. Along the ranking, humans check in steps of 5% of all records, and a test is made after a step that found no new positive. The guarantee concerns recall of the title-and-abstract labels, not sensitivity for final inclusions, and does not cover the route of strategy 2a that stops without a test.
+
+### Human error model
+
+Human title-and-abstract decisions were not observed in the 61 reviews, so we simulated them. A human screener sent a record to full-text assessment with probability 0.87 when it was a final inclusion or a title-and-abstract positive, and 0.20 when it was a title-and-abstract negative (specificity 0.80). These values come from the single-screening arm of a randomised trial [Gartlehner 2020]; applying its specificity to the title-and-abstract negatives and using the same probability for the two positive groups are additional assumptions without measurements. Errors were correlated through a Gaussian copula at two pre-specified levels, both of which were run: independent errors, and correlated errors (0.5 between the human screener and Jev; 0.25 between the two human screeners). One pair of human decisions was generated per review and shared by strategy 1 and dual independent screening. Strategies 2 and 3 were replayed with error-free human checking.
+
+### Outcomes and criterion
+
+For each review we recorded whether sensitivity for final inclusions reached 0.95. The criterion for each judgement was that the one-sided 95% Clopper–Pearson lower limit of the proportion of reviews reaching 0.95 exceeded 0.90, which allows at most two of 61 reviews below 0.95 (lower limit 0.9004). Human effort was the number of human title-and-abstract decisions divided by twice the number of records, so that dual independent screening gives 1.0; for strategies 2 and 3, one record checked by humans counted as two decisions. Effort does not include full-text assessment, and we did not measure time. We summarised proportions across reviews as review-level median estimates from random-effects models, and effort as medians and quartiles. We also report missed final inclusions and the share of records sent to full-text assessment.
+
+### Analyses added after the results were seen
+
+We added the following analyses after seeing the external-validation results. The definition of each was fixed in a commit before it was computed or read, and none changed a pre-specified judgement: sensitivity counted by study instead of by report; human specificity of 0.98; a grid of human error assumptions (200 replications per setting; Figure 2); the same imperfect human in strategies 2 and 3; robustness checks and the eight-pattern table of misses in the Vembye votes; overlap with the development reviews; threshold curves; eligibility conditions not passed to Jev; counts of subpopulation-type inclusions; a check of study designs among the misses; reviews sharing included studies; and Jev reruns with one general sentence and with the full eligibility criteria. Inclusions not decidable from the title and abstract (abstract-undecidable inclusions) were a planned secondary analysis.
+
+### Open-weight model
+
+Because Jev is available only through its provider, we compared an open-weight judging model (Decision 2.0 Lux 9B) with Jev, Qwen and DeepSeek in seven development reviews chosen before any request (37,215 records; 209 final inclusions) as pre-registration exploration (Supplementary Table S21). No pass mark was set and the model was not used in the four strategies.
+
+### Randomness
+
+Random numbers were derived from master seed 20260719, and each strategy was replayed once per review; no replay was repeated or selected.
+
+## Data availability
+
+Protocol, decision log, plans and aggregate results are available at https://github.com/youkiti/tiab-llm-second-screener (to be made public at preprint submission). Record-level labels of the benchmarks are withheld to avoid their use in model training; they are available to editors and reviewers on request. The Vembye datasets are available from their authors' repository.
+
+## Code availability
+
+The code for the simulation, the replays and the tables and figures is available at https://github.com/youkiti/tiab-llm-second-screener under the MIT licence (to be made public at preprint submission).
+
+## Acknowledgements
+
+This research was supported by AMED under Grant Number JP26rea522132. [Other acknowledgements to be added.]
+
+## Author contributions
+
+[to be added, by initials]
+
+## Competing interests
+
+[to be added]
+
+## References
+
+<!-- Placeholders, to be numbered in order of appearance in Nature style (up to 60, not strictly enforced). -->
 
 - Fagerberg 2026, medRxiv, doi:10.64898/2026.06.02.26354724
 - Flemyng 2025, position statement on AI use in evidence synthesis, Environ Evid 14:20, doi:10.1186/s13750-025-00374-5
@@ -172,6 +212,12 @@ In summary, reviewers conducting de novo systematic reviews can screen titles an
 - Vembye 2025, Psychol Methods, doi:10.1037/met0000769
 - Waffenschmidt 2019
 - Wang 2025, TrialMind, npj Digit Med
+
+## Figure legends
+
+**Figure 1. Sensitivity for final inclusions in each of the 61 external-validation reviews, by strategy.** Each dot is one review; filled dots count reports (the pre-specified unit) and open dots count studies. The dashed line marks 0.95. The right-hand columns give the number of reviews below 0.95 by report (by study) and the median human effort. File: `docs/figures/external61_figure1.png`.
+
+**Figure 2. Proportion of 200 replications meeting the criterion under different human error assumptions (61 reviews).** Left: the second-screener strategy (one human + Jev); right: dual independent screening. Lines show the correlation between errors; the dotted line marks the human sensitivity assumed in the pre-specified analysis. Human specificity 0.80. File: `docs/figures/posthoc_p1a.png`.
 
 ## Tables
 
@@ -229,22 +275,17 @@ The first eight judgements were pre-specified; reference rows have no judgement.
 
 The one-human rows count each of the two humans once (denominator = votes), so their intervals are too narrow.
 
-## Figures
+## Supplementary Information (list)
 
-**Figure 1. Sensitivity for final inclusions in each of the 61 external-validation reviews, by strategy.** Each dot is one review; filled dots count reports (the pre-specified unit) and open dots count studies. The dashed line marks 0.95. The right-hand columns give the number of reviews below 0.95 by report (by study) and the median human effort. File: `docs/figures/external61_figure1.png`.
-
-**Figure 2. Proportion of 200 replications meeting the criterion under different human error assumptions (61 reviews).** Left: the second-screener strategy (one human + Jev); right: dual independent screening. Lines show the correlation between errors; the dotted line marks the human sensitivity assumed in the pre-specified analysis. Human specificity 0.80. File: `docs/figures/posthoc_p1a.png`.
-
-## Supplementary material (list)
+<!-- Submitted as one merged PDF. Supplementary Methods are not permitted, so the former S2 is in the main Methods; numbering to be finalised. Large tables can go as Supplementary Data. -->
 
 - S1 Development results (189 reviews)
-- S2 Methods details: strategies, human error model, stopping test, effort (`docs/tables/s02_methods.md`)
 - S3 Reviews sharing included studies
 - S4 Strata (fewer than 20 final inclusions, review type, last search date) and the routes of strategy 2a
 - S5 Human errors coinciding within studies
 - S6 Human specificity of 0.98
 - S7 Robustness of the Vembye analysis and the overlap of misses (figure)
-- S8 Strategies 2 and 3 with the same imperfect human (`s08_p1f.md`)
+- S8 Strategies 2 and 3 with the same imperfect human (`docs/tables/s08_p1f.md`)
 - S9 Human effort of the audit strategies by number of title-and-abstract positives (`s09_effort_bands.md`)
 - S10 Threshold curves for LLM-only screening (figure)
 - S11 Sensitivity counted by study
@@ -258,4 +299,6 @@ The one-human rows count each of the two humans once (denominator = votes), so t
 - S19 Arithmetic for active learning (`s19_perfect_ranking.md`)
 - S20 Jev rerun with the full eligibility criteria (`s20_full_criteria.md`)
 - S21 An open-weight judging model against Jev (`s21_open_weight.md`)
-- S22 TRIPOD-LLM checklist (to be prepared)
+- TRIPOD-LLM checklist (to be prepared)
+
+Also required by the journal: the Editorial Policy Checklist (before peer review) and the Nature Portfolio Reporting Summary (with the revised manuscript after peer review).
