@@ -350,20 +350,20 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 
 書き方は8節末の「書き方で避けること」に従う。英文の本文は、この並びで起草する（topic sentence まで。本文は未着手）。筋の相談に使った Doc：https://claude.ai/artifact/1agxPp6vc7Nds7Sw6iH8U1 （案 A の並び、段落ごとの中身の下書き、2本の move 分析の表、topic sentence がある）。
 
-**topic sentence（英文の案、2026-10-25）。** 各段落の冒頭の一文。B3 は中身が多いので、比較の公平さと評価の単位（B3a）と、レビュー平均の感度との対比（B3b）の2段落に分けた。「私たちの知る限り初」は、Vembye らと Fagerberg らが近い設計を持つので書かず、差別化の中身（事前に固定、レビュー単位の基準）を文に入れた。9文を続けて読むと考察の筋が追えるようにした。
+**topic sentence（英文の案、2026-10-25 起草、2026-10-26 改訂）。** 各段落の冒頭の一文。B3 は中身が多いので、比較の公平さと評価の単位（B3a）と、レビュー平均の感度との対比（B3b）の2段落に分けた。2026-10-26 に proofread-manuscript で直した（研究責任者「長過ぎる文が含まれている　基本は言い切りで読みやすく」）。topic sentence は1文1主張の言い切りにし、元の文にあった条件や限定は「続く文」に移した（条件は落としていない）。「私たちの知る限り初」は、Vembye らと Fagerberg らが近い設計を持つので書かない。
 
-| # | topic sentence | 守ったこと |
-|---|---|---|
-| B1 | *Among eight configurations that we fixed in advance and applied once to 61 systematic reviews not used for their development, only pairing one human screener with a large language model halved title-and-abstract screening while meeting our review-level criterion, and only when we assumed that human and model errors were independent.* | 条件を同じ文に置く（5節）。報告単位の限定は段落の2文目で |
-| B2 | *Whether the paired configuration passed depended on how often the human and the model miss the same record, but the direction of the comparison did not: under every error assumption we examined, one human with the model missed fewer final inclusions than two humans screening independently.* | 絶対の基準と比較の向きを分ける。「同程度」と書かない |
-| B3a | *The advantage of the paired configuration did not depend on giving the other configurations a perfect human, but its uniqueness depended on counting missed reports rather than missed studies.* | 「唯一」を研究単位に広げない |
-| B3b | *A high average sensitivity across reviews does not ensure that each review reaches its target, which is why we judged configurations by the proportion of reviews that did.* | 9節の差別化1。Fagerberg・TrialMind はこの段落で |
-| B4 | *The final inclusions that the model missed were not explained by errors in the reference standard; most were related reports of included trials or studies whose participants or questions appeared to fall outside the written criteria.* | 「外れて見える」に留める。「文面どおりに読むほど落ちる」と断定しない |
-| B5 | *One reason to keep a human on every record is that review teams clarify, and sometimes revise, their eligibility criteria while reading records, and criteria fixed in a prompt at the outset offer no guarantee of reproducing those decisions.* | 7.0 の「書き方」の文にそろえる。「理由の一つ」で、測っていないことを断定しない |
-| B6 | *The halving applies to title-and-abstract decisions, not to total workload, because pairing a human with the model can send more records to full-text review than two humans do.* | 「作業時間が半減」と書かない。主の表では逆向きなので can |
-| B7 | *This study has several limitations, the most important being that the pass of the paired configuration rests on an assumption about error overlap that the real dual-screening votes could not test.* | 8節の「最大の弱点」と同じ中身 |
-| B8 | *The next step is a prospective study that measures how often human and model errors coincide during de novo screening, while the review team is still refining its criteria.* | B2 と B5 の未検証をそのまま次の問いにする |
-| B9 | *In summary, reviewers conducting de novo systematic reviews can screen titles and abstracts with one human and a large language model instead of two independent humans.* | 1節の英文の案と同じ文。条件と立場ごとの含意は2文目以降 |
+| # | topic sentence | 続く文 | 守ったこと |
+|---|---|---|---|
+| B1 | *One human screener paired with a large language model was the only configuration that halved title-and-abstract screening and met our review-level criterion.* | *We fixed eight configurations in advance and applied them once to 61 reviews not used in their development. The paired configuration passed only when human and model errors were independent.* | 独立の条件を2文目で必ず書く（5節）。報告単位の限定は B3a で |
+| B2 | *One human with the model missed fewer final inclusions than two humans under every error assumption we tested.* | *Whether it met the criterion depended on how often the human and the model missed the same record.* | 絶対の基準と比較の向きを分ける。「同程度」と書かない |
+| B3a | *The paired configuration kept its advantage when we gave the other configurations the same imperfect human.* | *Its uniqueness held only when we counted missed reports. When we counted missed studies, two other configurations also passed.* | 「唯一」を研究単位に広げない |
+| B3b | *A high average sensitivity does not guarantee that every review reaches its target.* | *We therefore judged each configuration by the proportion of reviews that did.* | 9節の差別化1。Fagerberg・TrialMind はこの段落で |
+| B4 | *Errors in the reference standard did not explain the final inclusions that the model missed.* | *Most were related reports of included trials, or studies whose participants or questions appeared to fall outside the written criteria.* | 「外れて見える（appeared to）」に留める。「文面どおりに読むほど落ちる」と断定しない |
+| B5 | *Review teams refine their eligibility criteria as they read records.* | *Criteria fixed in a prompt at the outset do not follow these refinements. This is one reason to keep a human on every record.* | 「人1人が全件を読めば変化を吸収できる」は測っていないので書かない。「理由の一つ」の強さを保つ |
+| B6 | *The halving applies to title-and-abstract decisions, not to total workload.* | *Pairing a human with the model can send more records to full-text review than two humans do.* | 「作業時間が半減」と書かない。主の表では逆向きなので can |
+| B7 | *Our main limitation is that the pass rests on an assumption about how often human and model errors overlap.* | *The real dual-screening votes could not distinguish independent from correlated errors.* | 8節の「最大の弱点」と同じ中身。実票は「見分ける力が無い」と書く |
+| B8 | *A prospective study should measure how often human and model errors overlap in de novo screening.* | *It should take these measurements while the review team is still refining its criteria.* | B2 と B5 の未検証をそのまま次の問いにする |
+| B9 | *In summary, reviewers conducting de novo systematic reviews can screen titles and abstracts with one human and a large language model instead of two independent humans.* | （条件と、指針を作る側・方法研究者への含意） | 1節の英文の案と同じ文（直していない） |
 
 ### 7.0 考察の骨組み：反論への先回り（2026-10-22）
 
