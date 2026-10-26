@@ -349,16 +349,15 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 | B8 | 今後の研究 | 前向きの検証（pilot trial、計画書 6・13節）で人と AI の誤りの重なりを測り、利用者が条件を確かめる手段を作る。人1人が全件を読む手順が基準の変化を吸収できるかを確かめる。研究単位で線を越えた式3、部分集団を名指しした基準、重み公開モデルでの検証 | 2節、4.4、7節 | なし | 13 |
 | B9 | まとめ：立場ごとの含意 | SR を行う人（主）：de novo SR では2人目を AI に置き換える選択肢がある。どちらかが残した文献は全文確認に進め、誤りが独立に近いこと、全文確認の増加を受け入れられることが条件。指針を作る側：MECIR C5・C6・C42 と Handbook 3.2.1・4.6 に、関連報告と部分集団の扱いを操作的に書くよう加える。方法研究者：レビュー平均でなくレビュー単位で評価する。最後に bottom line を1文で | 1節、7.0（含意）、5節 | Flemyng 2025（4団体の共同声明）、RAISE 2（草案 v4）、MECIR・Cochrane Handbook、Jiang 2026 | 14 |
 
-書き方は8節末の「書き方で避けること」に従う。英文の本文は、この並びで起草した。下書き v1（2026-10-26、研究責任者の確認前）：https://claude.ai/artifact/RcSyAfHaZXnMjUiZxXq4Er 。数字はこの骨組みからだけ引き、段落ごとの出所を Doc の末尾に書いた。筋の相談に使った Doc：https://claude.ai/artifact/1agxPp6vc7Nds7Sw6iH8U1 （案 A の並び、段落ごとの中身の下書き、2本の move 分析の表、topic sentence がある）。
+書き方は8節末の「書き方で避けること」に従う。英文の本文は、この並びで起草した。下書き v1（2026-10-26、研究責任者の確認前）：https://claude.ai/artifact/RcSyAfHaZXnMjUiZxXq4Er 。数字はこの骨組みからだけ引き、段落ごとの出所を Doc の末尾に書いた。筋の相談に使った Doc：https://claude.ai/artifact/1agxPp6vc7Nds7Sw6iH8U1 （案 A の並び、段落ごとの中身の下書き、2本の move 分析の表、topic sentence がある）。 2026-10-26 に v2 に縮めた（研究責任者「9段落って改めて読むと長すぎない？」。npj Digital Medicine の Article に語数の上限は無いが簡潔に書くよう求めており、v1 は2,115語・13段落で、手本の Jiang らの考察1,840語より長かった）。目標は約1,400語で、v2 は約1,216語・9段落。結果の数字を言い直さない、B3a と B3b を B3 に統合、B5・B6・B7 を各1段落、限界は重い順に5つまで（外したものは補足にも回さない）、重み公開モデルは限界の1文に移した（研究責任者のカード）。
 
-**topic sentence（英文の案、2026-10-25 起草、2026-10-26 改訂）。** 各段落の冒頭の一文。B3 は中身が多いので、比較の公平さと評価の単位（B3a）と、レビュー平均の感度との対比（B3b）の2段落に分けた。2026-10-26 に proofread-manuscript で直した（研究責任者「長過ぎる文が含まれている　基本は言い切りで読みやすく」）。topic sentence は1文1主張の言い切りにし、元の文にあった条件や限定は「続く文」に移した（条件は落としていない）。「私たちの知る限り初」は、Vembye らと Fagerberg らが近い設計を持つので書かない。
+**topic sentence（英文の案、2026-10-25 起草、2026-10-26 改訂）。** 各段落の冒頭の一文。B3 は一度、比較の公平さと評価の単位（B3a）と、レビュー平均の感度との対比（B3b）の2段落に分けたが、v2（2026-10-26）で1段落に戻した。2026-10-26 に proofread-manuscript で直した（研究責任者「長過ぎる文が含まれている　基本は言い切りで読みやすく」）。topic sentence は1文1主張の言い切りにし、元の文にあった条件や限定は「続く文」に移した（条件は落としていない）。「私たちの知る限り初」は、Vembye らと Fagerberg らが近い設計を持つので書かない。
 
 | # | topic sentence | 続く文 | 守ったこと |
 |---|---|---|---|
 | B1 | *Using an LLM as the second screener was the only strategy that halved title-and-abstract screening and met our review-level criterion.* | *We fixed four strategies and eight judgements in advance and applied them once to 61 reviews not used in their development. This strategy met the criterion only when human and LLM errors were independent.* | 独立の条件を2文目で必ず書く（5節）。報告単位の限定は B3a で |
 | B2 | *The second-screener strategy missed fewer final inclusions than dual independent screening under every error assumption we tested.* | *Whether it met the criterion depended on how often the human and the LLM missed the same record.* | 絶対の基準と比較の向きを分ける。「同程度」と書かない |
-| B3a | *The second-screener strategy kept its advantage when we gave the other strategies the same imperfect human.* | *Its uniqueness held only when we counted missed reports. When we counted missed studies, two other judgements also met it.* | 「唯一」を研究単位に広げない |
-| B3b | *A high average sensitivity does not guarantee that every review reaches its target.* | *We therefore judged each strategy by the proportion of reviews that did.* | 9節の差別化1。Fagerberg・TrialMind はこの段落で |
+| B3 | *The second-screener strategy kept its advantage when we gave the other strategies the same imperfect human.* | *Its uniqueness held only when we counted missed reports. When we counted missed studies, two other judgements also met it.* *Counting review by review matters because a high average sensitivity does not guarantee that every review reaches its target.* | 「唯一」を研究単位に広げない。v2 で B3b（平均の感度とレビューごとの達成。Fagerberg・TrialMind）をこの段落の後半に入れた |
 | B4 | *Errors in the reference standard did not explain the final inclusions that the LLM missed.* | *Most were secondary reports of included studies, or studies whose participants or questions appeared to fall outside the written eligibility criteria.* | 「外れて見える（appeared to）」に留める。「文面どおりに読むほど落ちる」と断定しない |
 | B5 | *Review teams refine their eligibility criteria as they read records.* | *Criteria fixed in a prompt at the outset do not follow these refinements. This is one reason to keep a human on every record.* | 「人1人が全件を読めば変化を吸収できる」は測っていないので書かない。「理由の一つ」の強さを保つ |
 | B6 | *The halving applies to title-and-abstract decisions, not to total workload.* | *The second-screener strategy can send more records to full-text assessment than dual independent screening.* | 「作業時間が半減」と書かない。主の表では逆向きなので can |
@@ -580,7 +579,7 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 
 ## 10. タイトル、未決と残りの作業
 
-タイトル：*Is one human all you need? A large language model as the second screener in de novo systematic reviews*（18語。2026-10-21、研究責任者の選択）。短く「all you need」を使い、副題に de novo を入れる。結果は人と AI の誤りが独立な場合に限るので、言い切りでなく問いの形にした。以前の案は *Can a large language model replace the second human screener? Pre-specified external validation across 61 systematic reviews and a check against real dual-screening votes*（codex の案は *Human oversight and review-level reliability in AI-assisted evidence screening*）。
+タイトル：*Large language models as the second screener in de novo systematic reviews*（12語。2026-10-26、研究責任者の選択）。npj Digital Medicine の Article の題は「15語まで、句読点・慣用句・語呂合わせなし」（Content types のページ、2026-10-26 に確認）で、前の案 *Is one human all you need? A large language model as the second screener in de novo systematic reviews*（19語、2026-10-21 の選択）は語数・「?」・慣用句の3点で合わなかった。それ以前の案は *Can a large language model replace the second human screener? Pre-specified external validation across 61 systematic reviews and a check against real dual-screening votes*（codex の案は *Human oversight and review-level reliability in AI-assisted evidence screening*）。
 
 **決まったこと（2026-10-19〜20）**
 
