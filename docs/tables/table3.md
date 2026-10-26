@@ -1,6 +1,6 @@
 # Table 3: Real human votes (Vembye, 10 reviews)
 
-| Procedure | Final inclusions caught (events/total and proportion) | Reviews with a missed inclusion | Share sent to full text, review-level median estimate [95% CI] | Human effort |
+| Strategy | Final inclusions caught (events/total and proportion) | Reviews with a missed inclusion | Share sent to full text, review-level median estimate [95% CI] | Human effort |
 | --- | --- | --- | --- | --- |
 | Two humans (union) | 314/335 (0.937) | 4 | 0.082 [0.037, 0.170] | 1.00 |
 | One human | 543/670 (0.810) | 8 | 0.056 [0.025, 0.123] | 0.50 |

@@ -9,8 +9,8 @@
 
 | T2 stratum | n | Share positive A | Share positive C | Difference C − A [low, high] |
 | --- | --- | --- | --- | --- |
-| Title/abstract positive | 500 | 0.698 | 0.698 | 0.000 [−0.033, 0.036] |
-| Title/abstract negative | 500 | 0.078 | 0.088 | 0.010 [−0.002, 0.025] |
+| Title-and-abstract positive | 500 | 0.698 | 0.698 | 0.000 [−0.033, 0.036] |
+| Title-and-abstract negative | 500 | 0.078 | 0.088 | 0.010 [−0.002, 0.025] |
 
 Noise (same criteria rerun): 7 flips of 2,629 T1 records.
 

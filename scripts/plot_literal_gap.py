@@ -1,9 +1,9 @@
-"""Per-review gap between Jev's literal reading of the criteria and the review team's line (post hoc).
+"""Per-review disagreement between Jev and the reference labels (post hoc).
 
 Definitions fixed before looking at the numbers in docs/manuscript_outline.md section 7 (commit 874338a):
 - broader: among final inclusions (label == 1), the share Jev called negative.
 - narrower (as first fixed, threshold positives): among records Jev called positive, the share the humans
-  excluded at title/abstract (label_ta == 0); records with label_ta null are left out of this denominator.
+  excluded at title-and-abstract (label_ta == 0); records with label_ta null are left out of this denominator.
   Kept in reviews.csv only: it reflected the breadth of the 0.3 threshold, not the team's line.
 - narrower_strong (redefined post hoc, commit 4d6b957): the same share among strong positives
   (status ok and p >= strong threshold, 0.9 fixed before computing). This is the one plotted.
@@ -17,7 +17,7 @@ import argparse, csv, gzip, hashlib, json, math, statistics, subprocess
 from collections import defaultdict
 from pathlib import Path
 
-LABELS = {"external61": "61 external-validation reviews", "vembye": "10 reviews with real dual votes (Vembye)"}
+LABELS = {"external61": "61 external-validation reviews", "vembye": "10 Vembye reviews (real dual-screening votes)"}
 COLORS = {"external61": "#2a5d9f", "vembye": "#c8553d"}
 MARKERS = {"external61": "o", "vembye": "s"}
 INK, MUTED = "#222222", "#6b6b6b"
@@ -125,8 +125,8 @@ def main():
                    label=f"{LABELS[name]} ({len(pts)} of {len(rows)} reviews with a strong positive)", zorder=3)
     ax.set_xlim(-0.02, 1.02)
     ax.set_ylim(-0.02, 1.02)
-    ax.set_xlabel("Team broader than the criteria text:\nshare of final inclusions that Jev called negative", color=INK)
-    ax.set_ylabel(f"Team narrower than the criteria text:\nshare of strong Jev positives (p \u2265 {a.strong_threshold:g})\nexcluded at title/abstract", color=INK)
+    ax.set_xlabel(f"Share of final inclusions\nthat Jev called negative (threshold {a.threshold:g})", color=INK)
+    ax.set_ylabel(f"Share of strong Jev positives (p \u2265 {a.strong_threshold:g})\nexcluded at title and abstract", color=INK)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):

@@ -20,18 +20,18 @@ from pathlib import Path
 
 
 PROCEDURES = (
-    ("s1_union_independent", "1. One human + Jev (independent errors)"),
-    ("s1_union_dependent", "2. One human + Jev (correlated errors)"),
-    ("s2a_hybrid", "3. Hybrid (2a)"),
-    ("s2b_adaptive", "4. Adaptive with safety stratum (2b)"),
-    ("s3_readdepth_round1", "5. Read to a set depth, rule 1"),
-    ("s3_readdepth_round2", "6. Read to a set depth, rule 2"),
-    ("s3_readdepth_round3", "7. Read to a set depth, rule 3"),
-    ("s4_either", "8. Jev or Qwen positive"),
-    ("ref_dual_independent", "Ref. Two humans (independent errors)"),
-    ("ref_dual_dependent", "Ref. Two humans (correlated errors)"),
-    ("ref_a_alone", "Ref. Jev alone"),
-    ("ref_b_alone", "Ref. Qwen alone"),
+    ("s1_union_independent", "One human + Jev (independent errors)"),
+    ("s1_union_dependent", "One human + Jev (correlated errors)"),
+    ("s2a_hybrid", "Hybrid"),
+    ("s2b_adaptive", "Adaptive with a safety stratum"),
+    ("s3_readdepth_round1", "Read to a set depth, rule 1"),
+    ("s3_readdepth_round2", "Read to a set depth, rule 2"),
+    ("s3_readdepth_round3", "Read to a set depth, rule 3"),
+    ("s4_either", "Jev or Qwen positive"),
+    ("ref_dual_independent", "Two humans (independent errors)"),
+    ("ref_dual_dependent", "Two humans (correlated errors)"),
+    ("ref_a_alone", "Jev alone"),
+    ("ref_b_alone", "Qwen alone"),
 )
 HUMAN_RULES = (
     ("human_or", "Two humans (union)", 1.0),
@@ -144,6 +144,8 @@ def make_tables(root):
     diagnostics["fallbacks"] = []
     diagnostics["missing_fulltext"] = []
     diagnostics["boundary_sensitivity"] = []
+    strategy_labels = dict(zip((procedure for procedure, _ in PROCEDURES),
+                               ("1", "1", "2a", "2b", "3", "3", "3", "4", "Ref.", "Ref.", "Ref.", "Ref.")))
     for procedure, label in PROCEDURES:
         row = judgements[(procedure,)]
         sens = fits[(procedure, "sens_final")]
@@ -173,14 +175,15 @@ def make_tables(root):
         if procedure in ("s2a_hybrid", "s2b_adaptive"):
             full_cell += "†"
         criterion = "—" if procedure.startswith("ref_") else ("Yes" if truth(row["pass"]) else "No")
-        rows.append([label, count(row["failures"]), proportion(row["lower95"]), criterion, effort(row["effort_median"]), sensitivity_cell, f"{count(row['fn_final'])} / {count(row['reviews_with_fn'])}", full_cell])
+        rows.append([strategy_labels[procedure], label, count(row["failures"]), proportion(row["lower95"]), criterion, effort(row["effort_median"]), sensitivity_cell, f"{count(row['fn_final'])} / {count(row['reviews_with_fn'])}", full_cell])
     add("table2.md", "Table 2: Pre-specified judgements of the eight rows (external validation, 61 reviews)",
-        [markdown(["Procedure", "Reviews below 0.95 (of 61)", "One-sided 95% lower bound", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share sent to full text, review-level median estimate [95% CI]"], rows)],
+        [markdown(["Strategy", "Judgement", "Reviews below 0.95 (of 61)", "One-sided 95% lower bound", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share sent to full text, review-level median estimate [95% CI]"], rows)],
         ["The first eight judgements were pre-specified; reference rows have no judgement. Human effort is relative to two humans reading every record.",
-         "Human judgements in strategy 1 and in the two-human reference were simulated with sensitivity 0.87 and specificity 0.80 for each human; strategies 2a, 2b and 3 assume error-free human checking.",
+         "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human; strategies 2a, 2b and 3 assume error-free human checking.",
          "— : the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero); the pooled proportion is shown instead. Values rounded to 1.000 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",
-         "† For 2a and 2b, the share of title/abstract positives found by human checking; not comparable with the other rows."], ["judgement", "fit", "descriptive"])
+         "† For 2a and 2b, the share of title-and-abstract positives found by human checking; not comparable with the other rows.",
+         "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B. We refer to both as LLMs."], ["judgement", "fit", "descriptive"])
 
     human = index([row for row in csv_rows("human_fit", "reviews_set", "set", "rule", "measure", "events", "total", "pooled", "re", "re_lo", "re_hi") if row["reviews_set"] == "all" and row["set"] == "two_votes"], "rule", "measure")
     rules = csv_rows("human_rules", "review_id", "set", "rule", "r_final", "tp_final")
@@ -194,12 +197,12 @@ def make_tables(root):
             raise ValueError(f"{rule}: expected ten review rows")
         rows.append([label, f"{count(sens['events'])}/{count(sens['total'])} ({proportion(sens['pooled'])})", count(misses), interval(human[(rule, "selected")]), effort(human_effort)])
     add("table3.md", "Table 3: Real human votes (Vembye, 10 reviews)",
-        [markdown(["Procedure", "Final inclusions caught (events/total and proportion)", "Reviews with a missed inclusion", "Share sent to full text, review-level median estimate [95% CI]", "Human effort"], rows)],
+        [markdown(["Strategy", "Final inclusions caught (events/total and proportion)", "Reviews with a missed inclusion", "Share sent to full text, review-level median estimate [95% CI]", "Human effort"], rows)],
         ["Uses reviews_set=all and set=two_votes; sensitivity uses measure=sens_final and full-text share uses measure=selected.",
          "The one-human rows count each of the two humans once (denominator = votes), so their intervals are too narrow. Reviews with a missed inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
 
-    names = {procedure: label.split(". ", 1)[-1] for procedure, label in PROCEDURES}
-    settings = {"se0.87_sp0.8_corr-none": "Sensitivity 0.87, specificity 0.80, independent errors", "se0.87_sp0.8_corr-primary": "Sensitivity 0.87, specificity 0.80, correlated errors", "perfect": "Perfect human"}
+    names = dict(PROCEDURES)
+    settings = {"se0.87_sp0.8_corr-none": "Sensitivity 0.87, specificity 0.80, independent errors", "se0.87_sp0.8_corr-primary": "Sensitivity 0.87, specificity 0.80, correlated errors", "perfect": "Error-free human"}
     rows = []
     diagnostics["perfect_human_effort"] = {}
     for row in csv_rows("imperfect", "config", "procedure", "fails", "misses", "pooled_sens", "effort_median"):
@@ -211,9 +214,9 @@ def make_tables(root):
             diagnostics["perfect_human_effort"][row["procedure"]] = {"s8": single, "table2": double}
         rows.append([settings[row["config"]], names[row["procedure"]], count(row["fails"]), count(row["misses"]), proportion(row["pooled_sens"]), effort(row["effort_median"])])
     add("s08_p1f.md", "Table S8: Strategies 2 and 3 with the same imperfect human as strategy 1",
-        [markdown(["Setting", "Procedure", "Reviews below 0.95", "Missed final inclusions", "Pooled sensitivity", "Human effort, median"], rows)],
-        ["All input settings, including the perfect-human reference, are shown. Effort is reproduced from this input without rescaling.",
-         "Effort here counts one judgement per record checked by the single human; Table 2 counts two judgements per record checked, so the perfect-human values 0.44 and 0.47 correspond to 0.87 and 0.94 in Table 2."], ["imperfect", "judgement"])
+        [markdown(["Setting", "Strategy", "Reviews below 0.95", "Missed final inclusions", "Pooled sensitivity", "Human effort, median"], rows)],
+        ["All input settings, including the error-free-human reference, are shown. Effort is reproduced from this input without rescaling.",
+         "Effort here counts one decision per record checked by the single human; Table 2 counts two decisions per record checked, so the error-free-human values 0.44 and 0.47 correspond to 0.87 and 0.94 in Table 2."], ["imperfect", "judgement"])
 
     reviews = [json.loads(line) for line in (root / INPUTS["reviews"]).read_text(encoding="utf-8").splitlines()]
     review_index = index(reviews, "review")
@@ -224,9 +227,9 @@ def make_tables(root):
         for procedure, name in (("s2a_hybrid", "Hybrid (2a)"), ("s2b_adaptive", "Adaptive with safety stratum (2b)")):
             values = [float(efforts[(procedure, review)]["effort"]) for review in ids]
             rows.append([label, name, count(len(values)), effort(statistics.median(values))])
-    add("s09_effort_bands.md", "Table S9: Human effort of the audit strategies by number of title/abstract positives",
-        [markdown(["Title/abstract positives (r_ta)", "Procedure", "Reviews in band", "Human effort, median"], rows)],
-        ["Grouping by the total number of title/abstract positives in each review. Effort is relative to two humans reading every record."], ["effort", "reviews"])
+    add("s09_effort_bands.md", "Table S9: Human effort of the audit strategies by number of title-and-abstract positives",
+        [markdown(["Title-and-abstract positives (r_ta)", "Strategy", "Reviews in band", "Human effort, median"], rows)],
+        ["Grouping by the total number of title-and-abstract positives in each review. Effort is relative to two humans reading every record."], ["effort", "reviews"])
 
     readings = json_data("readings")
     design_input = json_data("design_input")
@@ -245,7 +248,7 @@ def make_tables(root):
         rows.append([review, shortened, count(len(studies)), count(sum(row["verdict"] == "合う" for row in studies))])
     add("s13_design_check.md", "Table S13: Study design of studies still missed (study-level count)",
         [markdown(["Review", "Required design (criterion quote)", "Studies read", "Studies whose design matches"], rows)],
-        ["Study-level readings; related reports count as one study. Criterion quotes longer than 160 characters are truncated to 159 characters and an ellipsis."], ["readings", "design_input"])
+        ["Study-level readings; secondary reports of included studies count as one study. Criterion quotes longer than 160 characters are truncated to 159 characters and an ellipsis."], ["readings", "design_input"])
 
     rows = []
     for row in csv_rows("reference", "scope", "rule", "r_final", "missed", "sensitivity", "reviews_ge_095", "selected_share", "effort"):
@@ -265,9 +268,9 @@ def make_tables(root):
             raise ValueError("Expected 670 = 2 × 335 final-inclusion votes in re-reading rows")
         rows.append(["Same-human re-reading", proportion(row["p_final"]), proportion(row["p_other"]), f"{float(row['expected_missed']) / 2:.1f}", proportion(row["expected_sensitivity"]), f"{float(row['expected_reviews_ge_095']):.2f}", proportion(row["selected_share"]), effort(row["effort"])])
     add("s16_reread.md", "Table S16: Re-reading disagreements by the same human (assumed probabilities, Vembye)",
-        [markdown(["Procedure", "p_final", "p_other", "Expected missed final inclusions (of 335, per human)", "Expected sensitivity", "Expected reviews reaching 0.95 (of 10)", "Share sent to full text", "Human effort"], rows)],
-        ["Re-reading: the same human re-reads records that the human excluded and Jev rated positive, and keeps each final inclusion with probability p_final and each other record with probability p_other (assumed values). Values are averaged over the two humans.",
-         "Human effort is relative to two humans reading every record; the no-re-reading reference counts one judgement per record, and re-reading adds a judgement for each disagreement checked again."], ["reread", "reference", "human_fit", "human_rules"])
+        [markdown(["Strategy", "p_final", "p_other", "Expected missed final inclusions (of 335, per human)", "Expected sensitivity", "Expected reviews reaching 0.95 (of 10)", "Share sent to full text", "Human effort"], rows)],
+        ["Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each final inclusion with probability p_final and each other record with probability p_other (assumed values). Values are averaged over the two humans.",
+         "Human effort is relative to two humans reading every record; the no-re-reading reference counts one decision per record, and re-reading adds a decision for each disagreement checked again."], ["reread", "reference", "human_fit", "human_rules"])
 
     summary = json_data("ranking")["summary"]
     rows = []
@@ -287,11 +290,11 @@ def make_tables(root):
         [markdown(["Stopping level / band", "Reviews", "Share read, median [Q1–Q3]", "One-human effort, median", "Sample size, median"], rows),
          markdown(["Stopping level", "Specificity", "No-false-positive probability, median", "Reviews with probability > 0.5"], probabilities)],
         ["Arithmetic under a perfect ranking, reproduced from the manifest summary. The first spend test is made at level 0.025; the single test is one unspent test at level 0.05. Band rows show medians only.",
-         "One-human effort counts one vote per read record relative to two humans reading every record. Small probabilities use scientific notation with one significant digit."], ["ranking"])
+         "Human effort counts one decision per record read relative to two humans reading every record. Small probabilities use scientific notation with one significant digit."], ["ranking"])
 
     groups = csv_rows("groups", "group", "n", "reviews", "a_pos", "c_pos", "rescued", "lost", "diff", "diff_low", "diff_high")
     negatives = csv_rows("negative", "group", "n", "reviews", "a_pos", "c_pos", "rescued", "lost", "diff", "diff_low", "diff_high")
-    group_names = {"all": "All final inclusions", "applies=true": "Omitted sections contain eligibility conditions", "applies=false": "Omitted sections contain no eligibility conditions", "stored_negative": "Stored negatives", "ta_pos": "Title/abstract positive", "ta_neg": "Title/abstract negative"}
+    group_names = {"all": "All final inclusions", "applies=true": "Omitted sections contain eligibility conditions", "applies=false": "Omitted sections contain no eligibility conditions", "stored_negative": "Stored negatives", "ta_pos": "Title-and-abstract positive", "ta_neg": "Title-and-abstract negative"}
     rows = []
     for row in groups + negatives:
         rows.append([group_names[row["group"]], *(count(row[key]) for key in ("n", "reviews", "a_pos", "c_pos", "rescued", "lost")), interval(row, "diff", "diff_low", "diff_high")])

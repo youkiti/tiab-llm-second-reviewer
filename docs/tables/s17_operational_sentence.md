@@ -23,7 +23,7 @@ Paired A and B: 3 rescued (A negative, B positive), 0 lost. Difference in share 
 
 **Records that are not final inclusions (Vembye, 1,000 records, 500 per stratum)**
 
-| Title/abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
+| Title-and-abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
 |---|---:|---:|---:|---|
 | Positive | 500 | 0.720 | 0.694 | −0.026 [−0.079, +0.006] |
 | Negative | 500 | 0.128 | 0.126 | −0.002 [−0.015, +0.010] |

@@ -198,10 +198,10 @@ def main():
         "Reviews (n)",
         "Records: total; per review median [Q1, Q3]",
         "Final inclusions: total; per review median [Q1, Q3]",
-        "Abstract-stage positives (r_ta): total; per review median [Q1, Q3]",
+        "Title-and-abstract positives (r_ta): total; per review median [Q1, Q3]",
         "Final inclusions / records: per review median [Q1, Q3] (%)",
         "Reviews with fewer than 20 final inclusions: n (%)",
-        "Reviews with 18 or fewer abstract-stage positives: n (%)",
+        "Reviews with 18 or fewer title-and-abstract positives: n (%)",
         "Review type: intervention / diagnostic accuracy / qualitative (n)",
         "Last search date: range; on or after 2023-01-01, n (%)",
     )

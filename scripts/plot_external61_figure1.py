@@ -1,6 +1,6 @@
-"""Figure 1 of the manuscript: review-level sensitivity by procedure (external validation, 61 reviews).
+"""Figure 1 of the manuscript: review-level sensitivity by strategy (external validation, 61 reviews).
 
-One row per procedure. Each review is a dot at its sensitivity for final inclusions.
+One row per strategy. Each review is a dot at its sensitivity for final inclusions.
 Filled dots (upper half of a row) count reports, the pre-specified unit of the primary judgement.
 Open dots (lower half) count studies, a post hoc re-count (results record 7.2).
 The dashed line marks the per-review target of 0.95.
@@ -35,18 +35,18 @@ N_REVIEWS = 61
 # Display order and labels. The first eight rows are the judged rows (protocol 13);
 # the last four are reference rows without a judgement.
 PROCEDURES = [
-    ("s1_union_independent", "1. One human + Jev (independent errors)"),
-    ("s1_union_dependent", "2. One human + Jev (correlated errors)"),
-    ("s2a_hybrid", "3. Hybrid (2a)"),
-    ("s2b_adaptive", "4. Adaptive with safety stratum (2b)"),
-    ("s3_readdepth_round1", "5. Read to a set depth, rule 1"),
-    ("s3_readdepth_round2", "6. Read to a set depth, rule 2"),
-    ("s3_readdepth_round3", "7. Read to a set depth, rule 3"),
-    ("s4_either", "8. Jev or Qwen positive"),
-    ("ref_dual_independent", "Ref. Two humans (independent errors)"),
-    ("ref_dual_dependent", "Ref. Two humans (correlated errors)"),
-    ("ref_a_alone", "Ref. Jev alone"),
-    ("ref_b_alone", "Ref. Qwen alone"),
+    ("s1_union_independent", "Strategy 1: One human + Jev (independent errors)"),
+    ("s1_union_dependent", "Strategy 1: One human + Jev (correlated errors)"),
+    ("s2a_hybrid", "Strategy 2a: Hybrid"),
+    ("s2b_adaptive", "Strategy 2b: Adaptive with a safety stratum"),
+    ("s3_readdepth_round1", "Strategy 3: Read to a set depth, rule 1"),
+    ("s3_readdepth_round2", "Strategy 3: Read to a set depth, rule 2"),
+    ("s3_readdepth_round3", "Strategy 3: Read to a set depth, rule 3"),
+    ("s4_either", "Strategy 4: Jev or Qwen positive"),
+    ("ref_dual_independent", "Ref.: Two humans (independent errors)"),
+    ("ref_dual_dependent", "Ref.: Two humans (correlated errors)"),
+    ("ref_a_alone", "Ref.: Jev alone"),
+    ("ref_b_alone", "Ref.: Qwen alone"),
 ]
 
 REPORT_COLOR = "#2a5d9f"
@@ -96,7 +96,7 @@ def main():
     rng = random.Random(args.seed)
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})
-    fig, ax = plt.subplots(figsize=(8.6, 6.4))
+    fig, ax = plt.subplots(figsize=(11.6, 6.4))
     n = len(PROCEDURES)
     for i, (proc, label) in enumerate(PROCEDURES):
         y = n - 1 - i
@@ -113,7 +113,7 @@ def main():
         effort = statistics.median(e for _, _, _, e in reports[proc])
         ax.text(1.012, y, f"{fail_r:>2} ({fail_s})", va="center", ha="left", color=INK,
                 transform=ax.get_yaxis_transform(), family="DejaVu Sans Mono")
-        ax.text(1.20, y, f"{effort:.2f}", va="center", ha="left", color=INK,
+        ax.text(1.38, y, f"{effort:.2f}", va="center", ha="left", color=INK,
                 transform=ax.get_yaxis_transform(), family="DejaVu Sans Mono")
     ax.axvline(TARGET, color=INK, linestyle=(0, (4, 3)), linewidth=1, zorder=2)
     ax.set_yticks(range(n))
@@ -127,9 +127,9 @@ def main():
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color("#999999")
     ax.grid(axis="x", color="#e6e6e6", linewidth=0.6, zorder=0)
-    ax.text(1.012, n - 0.35, "Below 0.95\n(by study)", va="bottom", ha="left", color=MUTED,
+    ax.text(1.012, n - 0.35, "Reviews below 0.95\nby report (by study)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
-    ax.text(1.20, n - 0.35, "Effort", va="bottom", ha="left", color=MUTED,
+    ax.text(1.38, n - 0.35, "Human effort\n(median)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
     ax.set_xticks([0.5, 0.6, 0.7, 0.8, TARGET, 1.0])
     ax.set_xticklabels(["0.5", "0.6", "0.7", "0.8", "0.95", "1.0"])
@@ -140,7 +140,7 @@ def main():
                markeredgecolor=STUDY_COLOR, alpha=0.9, label="Counted by study"),
     ]
     ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.09), ncol=2, frameon=False, fontsize=8)
-    fig.subplots_adjust(left=0.33, right=0.74, top=0.92, bottom=0.15)
+    fig.subplots_adjust(left=0.40, right=0.76, top=0.92, bottom=0.15)
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
