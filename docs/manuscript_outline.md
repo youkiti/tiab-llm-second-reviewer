@@ -23,7 +23,7 @@
 - **払うもの：** 人の特異度を実測（Vembye の0.977〜0.988）に近い0.98にした計算では、全文確認に進む割合が2人で全件の約2.9倍、Vembye の実票では2人の和集合の約2.3倍になった。ただし事前に固定した主の表（人の特異度0.80の仮定）では向きが逆で（束ねた値で0.284と0.367）、0.98の根拠と実票はどちらも Vembye に依る。総費用は、全文確認1件の手間を抄録の判定1件の k 倍と仮定すると、k＝10のとき約半数のレビューで人1人＋Jev が安かった（損益分岐の中央値10.0、四分位3.5〜17.8。結果には書かず、考察で述べる）。不一致を同じ人が読み直す手順は全文確認を抑えうるので、実務の提案（clinical implication）として勧める。ただし和集合の規則を変えるので、基準を満たすかは今回の結果からは言えない。
 - **まだ勧めないもの：** AI だけで決める（2モデルの和集合でも61レビュー中8件で感度95%未達）、AI の順位で読む範囲を決めて残りを読まない（事前の基準では示せなかった。未達4〜6件。研究単位では式1本が線を越えたので、次の検証の候補）。AI の陰性を監査する方式は合格したが、労力がほとんど減らない（中央値0.87〜0.94）。新規の SR では、抄録を読み進める中で組み入れ基準とその解釈（AI に渡すプロンプト）が変わりうる（LLM とヒトの判定の不一致を質的に分析した [Lee ら、J Epidemiol](https://www.jstage.jst.go.jp/article/jea/advpub/0/advpub_JE20260233/_article/-char/en)）。人1人が全件を読む手順がこの変化を吸収できるかは、この研究の再生（固定した基準と保存した判定）では測っておらず、前向きの検証で確かめる仮説として考察に置く。
 
-英文の案：*Reviewers conducting de novo systematic reviews can screen titles and abstracts with one human and a large language model instead of two independent humans.*（以前の案は、条件を並べた *Among the fixed configurations we tested ...* で、その内容は結果と限界に移す。）
+英文の案：*Reviewers conducting de novo systematic reviews can screen titles and abstracts with an LLM as the second screener instead of a second human.*（2026-10-26 に用語の統一（10節）に合わせて改めた。その前の案は *... with one human and a large language model instead of two independent humans.*。さらに以前の案は、条件を並べた *Among the fixed configurations we tested ...* で、その内容は結果と限界に移す。）
 
 ## 2. 問いと位置づけ
 
@@ -354,16 +354,16 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 
 | # | topic sentence | 続く文 | 守ったこと |
 |---|---|---|---|
-| B1 | *One human screener paired with a large language model was the only configuration that halved title-and-abstract screening and met our review-level criterion.* | *We fixed eight configurations in advance and applied them once to 61 reviews not used in their development. The paired configuration passed only when human and model errors were independent.* | 独立の条件を2文目で必ず書く（5節）。報告単位の限定は B3a で |
-| B2 | *One human with the model missed fewer final inclusions than two humans under every error assumption we tested.* | *Whether it met the criterion depended on how often the human and the model missed the same record.* | 絶対の基準と比較の向きを分ける。「同程度」と書かない |
-| B3a | *The paired configuration kept its advantage when we gave the other configurations the same imperfect human.* | *Its uniqueness held only when we counted missed reports. When we counted missed studies, two other configurations also passed.* | 「唯一」を研究単位に広げない |
+| B1 | *Using an LLM as the second screener was the only configuration that halved title-and-abstract screening and met our review-level criterion.* | *We fixed eight configurations in advance and applied them once to 61 reviews not used in their development. This configuration passed only when human and LLM errors were independent.* | 独立の条件を2文目で必ず書く（5節）。報告単位の限定は B3a で |
+| B2 | *An LLM as the second screener missed fewer final inclusions than dual independent screening under every error assumption we tested.* | *Whether it met the criterion depended on how often the human and the LLM missed the same record.* | 絶対の基準と比較の向きを分ける。「同程度」と書かない |
+| B3a | *An LLM as the second screener kept its advantage when we gave the other configurations the same imperfect human.* | *Its uniqueness held only when we counted missed reports. When we counted missed studies, two other configurations also passed.* | 「唯一」を研究単位に広げない |
 | B3b | *A high average sensitivity does not guarantee that every review reaches its target.* | *We therefore judged each configuration by the proportion of reviews that did.* | 9節の差別化1。Fagerberg・TrialMind はこの段落で |
-| B4 | *Errors in the reference standard did not explain the final inclusions that the model missed.* | *Most were related reports of included trials, or studies whose participants or questions appeared to fall outside the written criteria.* | 「外れて見える（appeared to）」に留める。「文面どおりに読むほど落ちる」と断定しない |
+| B4 | *Errors in the reference standard did not explain the final inclusions that the LLM missed.* | *Most were related reports of included trials, or studies whose participants or questions appeared to fall outside the written criteria.* | 「外れて見える（appeared to）」に留める。「文面どおりに読むほど落ちる」と断定しない |
 | B5 | *Review teams refine their eligibility criteria as they read records.* | *Criteria fixed in a prompt at the outset do not follow these refinements. This is one reason to keep a human on every record.* | 「人1人が全件を読めば変化を吸収できる」は測っていないので書かない。「理由の一つ」の強さを保つ |
-| B6 | *The halving applies to title-and-abstract decisions, not to total workload.* | *Pairing a human with the model can send more records to full-text review than two humans do.* | 「作業時間が半減」と書かない。主の表では逆向きなので can |
-| B7 | *Our main limitation is that the pass rests on an assumption about how often human and model errors overlap.* | *The real dual-screening votes could not distinguish independent from correlated errors.* | 8節の「最大の弱点」と同じ中身。実票は「見分ける力が無い」と書く |
-| B8 | *A prospective study should measure how often human and model errors overlap in de novo screening.* | *It should take these measurements while the review team is still refining its criteria.* | B2 と B5 の未検証をそのまま次の問いにする |
-| B9 | *In summary, reviewers conducting de novo systematic reviews can screen titles and abstracts with one human and a large language model instead of two independent humans.* | （条件と、指針を作る側・方法研究者への含意） | 1節の英文の案と同じ文（直していない） |
+| B6 | *The halving applies to title-and-abstract decisions, not to total workload.* | *An LLM as the second screener can send more records to full-text review than dual independent screening.* | 「作業時間が半減」と書かない。主の表では逆向きなので can |
+| B7 | *Our main limitation is that the pass rests on an assumption about how often human and LLM errors overlap.* | *The real dual-screening votes could not distinguish independent from correlated errors.* | 8節の「最大の弱点」と同じ中身。実票は「見分ける力が無い」と書く |
+| B8 | *A prospective study should measure how often human and LLM errors overlap in de novo screening.* | *It should take these measurements while the review team is still refining its criteria.* | B2 と B5 の未検証をそのまま次の問いにする |
+| B9 | *In summary, reviewers conducting de novo systematic reviews can screen titles and abstracts with an LLM as the second screener instead of a second human.* | （条件と、指針を作る側・方法研究者への含意） | 1節の英文の案と同じ文（直していない） |
 
 ### 7.0 考察の骨組み：反論への先回り（2026-10-22）
 
@@ -592,6 +592,11 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 - 結果はナゾトキ型に並べる（前の節で残った謎を次の節の問いにする。結果を見た後の集計も使ってよい）。主たる仮説（人1人＋AI で労力半分でも基準を満たす）を先に置き、「人が全件を読まないとできないことが残る」を崩しうる反証の試みを、立てた問いの順に並べる（人をさらに減らせるか、見落としは参照基準の作り物か、合格は人の誤りの仮定のおかげか）。各節に仮説を立てた時点を書く（2026-10-20 に、研究を進めた順から改めた）。全文確認に進む割合はレビュー中央値の推定値にそろえる。
 - 骨組みの正本はこの md とし、Claude Doc は写しにする。
 - **Funding には AMED を必ず入れる（研究責任者、2026-10-25）。** 文面は "This research was supported by AMED under Grant Number JP26rea522132."（謝辞用課題番号は、課題管理番号 `26rea522132h0001` の先頭11桁に JP を付けたもの。複数年度でも採択年度の番号のまま。出所は AMED-HOMURA の wiki `concepts/amed-acknowledgment.md`）。
+- **用語を論文全体で統一する（研究責任者、2026-10-26、カード）。**
+    - 人1人が全件を判定し、2人目の独立したスクリーナーを LLM にする手順は **an LLM as the second screener**（例：*screening with an LLM as the second screener*）。初出で「人1人と LLM が全件を独立に判定し、どちらかが組み入れとした文献は全文確認に進む（和集合）」と定義する。和集合の規則は名前からは読めないので、定義で必ず補う。
+    - AI の側は、初出で large language model (LLM) と定義し、以降は **LLM**。「AI」は、共同声明など AI 一般を論じる文献を引く文に限る。
+    - 比較の相手は **dual independent screening**（本文では *dual independent screening by two humans*）。表と図の短いラベルは「Two humans」のまま。表の行の「One human + Jev」は、モデルを特定する行の名前としてそのまま使う。
+    - 根拠（2026-10-26、codex の Web 調査。引用31件を保存した原文とコードで照合、不一致0）：AI/LLM を second reviewer / second screener にする言い方は6文献（共同声明 Flemyng 2025 の "Using AI as a second ‘reviewer’ could help reduce this risk."、Research Synthesis Methods 2025 の "use LLMs as a second-screener"、JAMIA の Sanghera 2025 の "in place of a second reviewer in parallel with human researchers"、ほかに RSM の Oami 2025、BMJ Open 2026、J Clin Epidemiol の Pitre 2026）。「second reviewer」はデータ抽出（Helms Andersen 2025）や、AI が見落としを拾う品質管理（Affengruber 2026 の "secondary reviewer for quality control rather than as an independent reviewer"）にも使われるので、タイトル・抄録の作業に絞れる「second screener」にした。「LLM-assisted screening」「semi-automated」「human-in-the-loop」は、AI だけで決める手順や能動学習にも使われていて紛れる。比較の相手の言い方は、RAISE 2（草案 v4）が引く Waffenschmidt 2019 の "single screening versus conventional double screening" に近い。調査の記録は Drive に控える（`coding-data/tiab-screening-simulation/` の term-survey）。
 
 **未決**
 
