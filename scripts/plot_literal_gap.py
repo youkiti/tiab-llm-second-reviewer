@@ -125,7 +125,7 @@ def main():
                    label=f"{LABELS[name]} ({len(pts)} of {len(rows)} reviews with a strong positive)", zorder=3)
     ax.set_xlim(-0.02, 1.02)
     ax.set_ylim(-0.02, 1.02)
-    ax.set_xlabel("Share of final inclusions\nthat Jev called negative (threshold 0.3)", color=INK)
+    ax.set_xlabel(f"Share of final inclusions\nthat Jev called negative (threshold {a.threshold:g})", color=INK)
     ax.set_ylabel(f"Share of strong Jev positives (p \u2265 {a.strong_threshold:g})\nexcluded at title and abstract", color=INK)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
