@@ -26,10 +26,10 @@ THRESHOLDS = tuple(i / 100 for i in range(5, 100, 5))
 CHECK_K = (5, 10, 20, 40)
 SPECIFICITIES = (0.8, 0.98)
 CORRELATIONS = (
-    ("none", "Independent errors"),
-    ("weak", "Weak correlation (0.25)"),
+    ("none", "Independent errors (0)"),
+    ("weak", "Weakly correlated errors (0.25)"),
     ("primary", "Correlated errors, pre-specified (0.5)"),
-    ("strong", "Strong correlation (0.75)"),
+    ("strong", "Strongly correlated errors (0.75)"),
 )
 PROCEDURES = (
     ("human_llm_union", "One human + Jev"),
@@ -154,7 +154,7 @@ def plot_p1a(cells):
         ax.set_xticks(SENSITIVITIES)
         ax.set_ylim(0, 1)
         style_axis(ax)
-    axes[0].set_ylabel("Probability of meeting the criterion\n(≤2 reviews below 0.95)")
+    axes[0].set_ylabel("Proportion of 200 replications\nmeeting the criterion (≤2 reviews below 0.95)")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=2, frameon=False)
     fig.suptitle("Human error assumptions")
@@ -197,7 +197,7 @@ def plot_p2b(groups):
     ks = sorted({10 ** (i / 200) for i in range(401)} | set(CHECK_K))
     labels = (
         "Human specificity 0.80 (pre-specified)",
-        "Human specificity 0.98 (measured in Vembye 2025)",
+        "Human specificity 0.98 (close to Vembye 2025, 0.977–0.988)",
     )
     counts = {}
     for sp, label, color, marker in zip(SPECIFICITIES, labels, COLORS, MARKERS):
@@ -216,7 +216,7 @@ def plot_p2b(groups):
     style_axis(ax)
     ax.legend(loc="lower left", frameon=False, fontsize=8)
     fig.text(0.5, 0.035,
-             "k = time for one full-text record / time for one abstract judgment (assumed, not measured).",
+             "k = time for one full-text assessment / time for one title-and-abstract decision (assumed, not measured).",
              ha="center", fontsize=8)
     fig.subplots_adjust(left=0.10, right=0.97, top=0.90, bottom=0.17)
     return fig, {"share_s1_cheaper": counts}
