@@ -1,4 +1,4 @@
-# Table 3: Real human votes (Vembye, 10 reviews)
+# Table 3: External validation 2, real dual-screening votes (10 reviews)
 
 | Strategy | Final inclusions caught (events/total and proportion) | Reviews with a missed inclusion | Share sent to full text, review-level median estimate [95% CI] | Human effort |
 | --- | --- | --- | --- | --- |

@@ -103,7 +103,7 @@ def plot_overlap(totals, reviews):
     total = sum(values[0] for values in totals.values())
     fig.suptitle(
         "Final inclusions missed by each combination of screeners\n"
-        f"(Vembye, {reviews} reviews, {total:,} final inclusions with two human votes);\n"
+        f"(external validation 2, {reviews} reviews, {total:,} final inclusions with two human votes);\n"
         "expected counts assume independent errors", fontsize=12
     )
     caught, expected_caught = totals[(1, 1, 1)]

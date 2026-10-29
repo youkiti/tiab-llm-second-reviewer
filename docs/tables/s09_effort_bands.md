@@ -1,4 +1,4 @@
-# Table S9: Human effort of the audit strategies by number of title-and-abstract positives
+# Table S5: Human effort of the audit strategies by number of title-and-abstract positives
 
 | Title-and-abstract positives (r_ta) | Strategy | Reviews in band | Human effort, median |
 | --- | --- | --- | --- |

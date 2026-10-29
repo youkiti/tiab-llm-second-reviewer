@@ -1,4 +1,4 @@
-# Table S21: An open-weight judging model (Decision 2.0 Lux 9B) against Jev on seven development reviews
+# Table S16: An open-weight judging model (Decision 2.0 Lux 9B) against Jev on seven development reviews
 
 Exploration before registration (`docs/experiment_plan_vega.md` sections 3.2 and 3.3; exploration record section 3.10). Seven of the 30 fixed development reviews (`random30`), chosen before any request by a seeded shuffle and a cap of 38,000 records: 37,215 records, 209 final inclusions, 412 title-and-abstract positives. Long criteria, prompt v1.13, threshold 0.3, one run per record. Lux 9B (`infsh/decision-2-0-lux-9b@17n0m1nb`, served by inference.sh): 37,212 valid outputs, 3 without output (over the 16,384-token input limit; counted as sent to human checking), 0 failures. Jev, Qwen3.8 27B and DeepSeek V4.1 Flash use their stored outputs from the development experiment, restricted to the same seven reviews. This comparison is not part of the external validation and does not change the four strategies.
 
