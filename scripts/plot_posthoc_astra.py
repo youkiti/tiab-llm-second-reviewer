@@ -28,7 +28,7 @@ SPECIFICITIES = (0.8, 0.98)
 CORRELATIONS = (
     ("none", "Independent errors (0)"),
     ("weak", "Weakly correlated errors (0.25)"),
-    ("primary", "Correlated errors, pre-specified (0.5)"),
+    ("primary", "Correlated errors (0.5)"),
     ("strong", "Strongly correlated errors (0.75)"),
 )
 PROCEDURES = (
@@ -148,7 +148,7 @@ def plot_p1a(cells):
             ys = [float(cells[corr, se, proc]["pass_prob"]) for se in SENSITIVITIES]
             ax.plot(SENSITIVITIES, ys, color=color, marker=marker, label=label, markersize=4)
             counts[proc][corr] = len(ys)
-        ax.axvline(0.87, color="#555555", linestyle=":", label="Assumed in the pre-specified analysis")
+        ax.axvline(0.87, color="#555555", linestyle=":", label="Assumed in the main analysis")
         ax.set_title(title)
         ax.set_xlabel("Human sensitivity")
         ax.set_xticks(SENSITIVITIES)
@@ -176,7 +176,7 @@ def plot_p4d(cells):
             ys = [float(cells[method, threshold][field]) for threshold in THRESHOLDS]
             ax.plot(THRESHOLDS, ys, color=color, marker=marker, label=label, markersize=3)
             counts[field][method] = len(ys)
-        ax.axvline(0.30, color="#555555", linestyle=":", label="Pre-specified threshold")
+        ax.axvline(0.30, color="#555555", linestyle=":", label="Threshold in the main analysis")
         ax.set_xlabel("Threshold")
         ax.set_ylabel(ylabel)
         ax.set_xlim(0.05, 0.95)
@@ -196,7 +196,7 @@ def plot_p2b(groups):
     fig, ax = plt.subplots(figsize=(9, 6))
     ks = sorted({10 ** (i / 200) for i in range(401)} | set(CHECK_K))
     labels = (
-        "Human specificity 0.80 (pre-specified)",
+        "Human specificity 0.80 (main analysis)",
         "Human specificity 0.98 (close to Vembye 2025, 0.977–0.988)",
     )
     counts = {}

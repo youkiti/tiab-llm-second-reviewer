@@ -600,6 +600,7 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
     - 全文確認の比較では、どちらかが選べば全文確認に進む（OR）規則であることを本文で明記する。
     - 考察の最後の段落から、指針（MECIR・Handbook）への提案と、レビュー単位の評価・LLM の使用の報告を求める4文を削った（研究責任者の直接の修正）。含意（7.0）としての記録は残すが、本文には書かない。
     - 次の確認からは、修正を変更履歴（提案）つきの Google ドキュメントで見せる（研究責任者「次はトラックありでみせてね」）。
+    - 「pre-specified」の強調を外す（研究責任者「pre-specifiedの強調をはずしたい」、カードで選択）。方法の1か所（"a pre-specified external validation"）だけ残し、ほかは中立の語にする：主の誤りの相関は "the correlated-error setting"、特異度0.80は "the assumed specificity"、報告単位は "the main unit"、図の説明と凡例は "main analysis"。結果の見出しと表2の題は "Strategy variants"、表2の注は "fixed before the external validation"。
 - **用語を論文全体で統一する（研究責任者、2026-10-26、カード）。**
     - 人1人が全件を判定し、2人目の独立したスクリーナーを LLM にする手順は **an LLM as the second screener**（例：*screening with an LLM as the second screener*）。初出で「人1人と LLM が全件を独立に判定し、どちらかが組み入れとした文献は全文確認に進む（和集合）」と定義する。和集合の規則は名前からは読めないので、定義で必ず補う。
     - AI の側は、初出で large language model (LLM) と定義し、以降は **LLM**。「AI」は、共同声明など AI 一般を論じる文献を引く文に限る。

@@ -176,9 +176,9 @@ def make_tables(root):
             full_cell += "†"
         criterion = "—" if procedure.startswith("ref_") else ("Yes" if truth(row["pass"]) else "No")
         rows.append([strategy_labels[procedure], label, count(row["failures"]), proportion(row["lower95"]), criterion, effort(row["effort_median"]), sensitivity_cell, f"{count(row['fn_final'])} / {count(row['reviews_with_fn'])}", full_cell])
-    add("table2.md", "Table 2: Pre-specified strategy variants (external validation 1, 61 reviews)",
+    add("table2.md", "Table 2: Strategy variants (external validation 1, 61 reviews)",
         [markdown(["Strategy", "Variant", "Reviews below 0.95 (of 61)", "One-sided 95% lower bound", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share sent to full text, review-level median estimate [95% CI]"], rows)],
-        ["The eight strategy variants were pre-specified; reference rows were not judged against the criterion. Human effort is relative to two humans reading every record.",
+        ["The eight strategy variants were fixed before the external validation; reference rows were not judged against the criterion. Human effort is relative to two humans reading every record.",
          "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human; strategies 2a, 2b and 3 assume error-free human checking.",
          "— : the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero); the pooled proportion is shown instead. Values rounded to 1.000 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",

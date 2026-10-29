@@ -1,4 +1,4 @@
-# Table 2: Pre-specified strategy variants (external validation 1, 61 reviews)
+# Table 2: Strategy variants (external validation 1, 61 reviews)
 
 | Strategy | Variant | Reviews below 0.95 (of 61) | One-sided 95% lower bound | Criterion met | Human effort, median | Sensitivity, review-level median estimate [95% CI] | Missed final inclusions (reports / reviews) | Share sent to full text, review-level median estimate [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@
 | Ref. | Jev alone | 11 | 0.719 | — | 0.00 | 0.985 [0.972, 0.992] | 79 / 22 | 0.162 [0.129, 0.202] |
 | Ref. | Qwen alone | 11 | 0.719 | — | 0.00 | 0.984 [0.971, 0.992] | 92 / 21 | 0.135 [0.107, 0.168] |
 
-The eight strategy variants were pre-specified; reference rows were not judged against the criterion. Human effort is relative to two humans reading every record.
+The eight strategy variants were fixed before the external validation; reference rows were not judged against the criterion. Human effort is relative to two humans reading every record.
 
 Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human; strategies 2a, 2b and 3 assume error-free human checking.
 
