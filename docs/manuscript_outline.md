@@ -591,7 +591,15 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 - （2026-10-22 に改めた。下の行は当時の記録）結果は、固定した8行（4.1）→合否の人の誤りの仮定への依存（4.2）→人をさらに減らす構成（4.3）→評価の単位と見落としの中身（4.4）→払うもの（4.5）の順に並べる。「反証」の名前はやめる（codex の devil's advocate の指摘20、研究責任者が案どおりと選択）。
 - 結果はナゾトキ型に並べる（前の節で残った謎を次の節の問いにする。結果を見た後の集計も使ってよい）。主たる仮説（人1人＋AI で労力半分でも基準を満たす）を先に置き、「人が全件を読まないとできないことが残る」を崩しうる反証の試みを、立てた問いの順に並べる（人をさらに減らせるか、見落としは参照基準の作り物か、合格は人の誤りの仮定のおかげか）。各節に仮説を立てた時点を書く（2026-10-20 に、研究を進めた順から改めた）。全文確認に進む割合はレビュー中央値の推定値にそろえる。
 - 骨組みの正本はこの md とし、Claude Doc は写しにする。
-- **Funding には AMED を必ず入れる（研究責任者、2026-10-25）。** 文面は "This research was supported by AMED under Grant Number JP26rea522132."（謝辞用課題番号は、課題管理番号 `26rea522132h0001` の先頭11桁に JP を付けたもの。複数年度でも採択年度の番号のまま。出所は AMED-HOMURA の wiki `concepts/amed-acknowledgment.md`）。
+- **Funding には AMED を必ず入れる（研究責任者、2026-10-25）。** 文面は "This research was supported by AMED under Grant Number JP26rea522132."（謝辞用課題番号は、課題管理番号 `26rea522132h0001` の先頭11桁に JP を付けたもの。複数年度でも採択年度の番号のまま。出所は AMED-HOMURA の wiki `concepts/amed-acknowledgment.md`）。（npj の規定で、Funding は独立の節にせず Acknowledgements に入れる。）
+- **原稿の確認1回目（研究責任者が Google ドキュメントにコメント10件と削除1件、2026-10-29）。** 決まったこと：
+    - 8行の呼び名は **strategy variant**（カードで選択。"judgement" はやめる）。本文は "eight strategy variants"、結果の見出しは "Pre-specified strategy variants"、表2の列は "Variant"。合否の動詞は従来どおり met / did not meet the criterion。
+    - データの呼び名に人名を使わない。61レビューは **external validation 1**、Vembye の公開データの10レビューは **external validation 2**（real dual-screening votes）。出典の Vembye ら 2025 は方法で引用する。表1の列は時系列で Development → External validation 1 → External validation 2 の順。
+    - 表1は行ごとの書式の説明（total; per review median [Q1, Q3]、(r_ta)、missing: 0）を外し、書式は表の注にまとめる。
+    - 補足の番号は本文で最初に引いた順に振り直す（Nature の書式）。旧→新の対応は `docs/manuscript_draft.md` の補足の一覧に書いた。本文で引いていない2つ（層別、Jev と参照ラベルの不一致のばらつき）は末尾に置き、引くか外すかは次の確認で決める。
+    - 全文確認の比較では、どちらかが選べば全文確認に進む（OR）規則であることを本文で明記する。
+    - 考察の最後の段落から、指針（MECIR・Handbook）への提案と、レビュー単位の評価・LLM の使用の報告を求める4文を削った（研究責任者の直接の修正）。含意（7.0）としての記録は残すが、本文には書かない。
+    - 次の確認からは、修正を変更履歴（提案）つきの Google ドキュメントで見せる（研究責任者「次はトラックありでみせてね」）。
 - **用語を論文全体で統一する（研究責任者、2026-10-26、カード）。**
     - 人1人が全件を判定し、2人目の独立したスクリーナーを LLM にする手順は **an LLM as the second screener**（例：*screening with an LLM as the second screener*）。初出で「人1人と LLM が全件を独立に判定し、どちらかが組み入れとした文献は全文確認に進む（和集合）」と定義する。和集合の規則は名前からは読めないので、定義で必ず補う。
     - AI の側は、初出で large language model (LLM) と定義し、以降は **LLM**。「AI」は、共同声明など AI 一般を論じる文献を引く文に限る。

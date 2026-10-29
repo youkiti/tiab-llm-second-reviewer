@@ -20,7 +20,7 @@ import subprocess
 from datetime import date
 from pathlib import Path
 
-HEADERS = ("Characteristic", "External validation (61 reviews)", "Development (189 reviews)", "Vembye (10 reviews)")
+HEADERS = ("Characteristic", "Development (189 reviews)", "External validation 1 (61 reviews)", "External validation 2 (10 reviews)")
 TYPE_NAMES = ("intervention", "diagnostic", "qualitative")
 
 
@@ -156,8 +156,8 @@ def summarize(reviews, path, record_dates=False, allow_missing=False, type_count
         missing = n - len(dates)
         span = f"{min(dates)} to {max(dates)}" if dates else "not recorded"
         cell = f"{span}; {count_percent(recent, n)}"
-        if allow_missing:
-            cell += f"; missing: {missing:,}"
+        if missing:
+            raise ValueError(f"{path}: {missing:,} reviews have missing last search dates")
         cells.append(cell)
         counts.update(search_dates_recorded=len(dates), search_dates_missing=missing, search_dates_ge2023=recent)
     else:
@@ -194,16 +194,17 @@ def main():
     ):
         cells, counts[name] = summarize(reviews, paths[name], dated, missing, type_counts)
         columns.append(cells)
+    columns = [columns[1], columns[0], columns[2]]
     labels = (
-        "Reviews (n)",
-        "Records: total; per review median [Q1, Q3]",
-        "Final inclusions: total; per review median [Q1, Q3]",
-        "Title-and-abstract positives (r_ta): total; per review median [Q1, Q3]",
-        "Final inclusions / records: per review median [Q1, Q3] (%)",
-        "Reviews with fewer than 20 final inclusions: n (%)",
-        "Reviews with 18 or fewer title-and-abstract positives: n (%)",
-        "Review type: intervention / diagnostic accuracy / qualitative (n)",
-        "Last search date: range; on or after 2023-01-01, n (%)",
+        "Reviews",
+        "Records",
+        "Final inclusions",
+        "Title-and-abstract positives",
+        "Final inclusions per record (%)",
+        "Reviews with fewer than 20 final inclusions",
+        "Reviews with 18 or fewer title-and-abstract positives",
+        "Review type: intervention / diagnostic accuracy / qualitative",
+        "Last search date: range; on or after 2023-01-01",
     )
     table = [(label, *(column[i] for column in columns)) for i, label in enumerate(labels)]
     commit = subprocess.run(
@@ -217,6 +218,7 @@ def main():
         writer.writerows(table)
     markdown = ["| " + " | ".join(HEADERS) + " |", "| " + " | ".join(["---"] * 4) + " |"]
     markdown.extend("| " + " | ".join(row) + " |" for row in table)
+    markdown.extend(["", "Values are total; median per review [Q1, Q3] for counts, median per review [Q1, Q3] for percentages, and n (%) for review counts. External validation 2: 10 reviews with two humans' recorded title-and-abstract votes from published data. Of its 519 final inclusions, 335 had two votes and were used in the analyses."])
     (args.out / "table1.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
     manifest = dict(commit=commit, post_hoc=True, quartile_method="statistics.quantiles exclusive",
                     inputs={name: dict(path=str(path.resolve()), sha256=hashlib.sha256(path.read_bytes()).hexdigest())

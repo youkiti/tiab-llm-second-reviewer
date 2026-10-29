@@ -1,4 +1,4 @@
-# Table S16: Re-reading disagreements by the same human (assumed probabilities, Vembye)
+# Table S15: Re-reading disagreements by the same human (assumed probabilities, external validation 2)
 
 | Strategy | p_final | p_other | Expected missed final inclusions (of 335, per human) | Expected sensitivity | Expected reviews reaching 0.95 (of 10) | Share sent to full text | Human effort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
