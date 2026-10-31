@@ -2,7 +2,7 @@
 
 Select and format existing results under --root (default simulation/results);
 only the stated review counts and effort-band medians are grouped here.
-The eight Table 2 strategy variants retain their pre-specified status.
+The eight strategy-and-setting rows of Table 2 retain their pre-specified status.
 No models are fitted or simulations rerun.
 Writes one English Markdown file per table and manuscript_tables.manifest.json
 under --out (default docs/tables). Sources and SHA-256 hashes are recorded for
@@ -176,9 +176,9 @@ def make_tables(root):
             full_cell += "†"
         criterion = "—" if procedure.startswith("ref_") else ("Yes" if truth(row["pass"]) else "No")
         rows.append([strategy_labels[procedure], label, count(row["failures"]), proportion(row["lower95"]), criterion, effort(row["effort_median"]), sensitivity_cell, f"{count(row['fn_final'])} / {count(row['reviews_with_fn'])}", full_cell])
-    add("table2.md", "Table 2: Strategy variants (external validation 1, 61 reviews)",
-        [markdown(["Strategy", "Variant", "Reviews below 0.95 (of 61)", "One-sided 95% lower bound", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share sent to full text, review-level median estimate [95% CI]"], rows)],
-        ["The eight strategy variants were fixed before the external validation; reference rows were not judged against the criterion. Human effort is relative to two humans reading every record.",
+    add("table2.md", "Table 2: The four strategies against the criterion (external validation 1, 61 reviews)",
+        [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower bound", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share sent to full text, review-level median estimate [95% CI]"], rows)],
+        ["The strategies and their settings were fixed before the external validation; the criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record.",
          "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human; strategies 2a, 2b and 3 assume error-free human checking.",
          "— : the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero); the pooled proportion is shown instead. Values rounded to 1.000 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",

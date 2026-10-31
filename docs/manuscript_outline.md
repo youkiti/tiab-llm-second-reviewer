@@ -620,6 +620,7 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
     - 考察の最後の段落から、指針（MECIR・Handbook）への提案と、レビュー単位の評価・LLM の使用の報告を求める4文を削った（研究責任者の直接の修正）。含意（7.0）としての記録は残すが、本文には書かない。
     - 次の確認からは、修正を変更履歴（提案）つきの Google ドキュメントで見せる（研究責任者「次はトラックありでみせてね」）。
     - 「pre-specified」の強調を外す（研究責任者「pre-specifiedの強調をはずしたい」、カードで選択）。方法の1か所（"a pre-specified external validation"）だけ残し、ほかは中立の語にする：主の誤りの相関は "the correlated-error setting"、特異度0.80は "the assumed specificity"、報告単位は "the main unit"、図の説明と凡例は "main analysis"。結果の見出しと表2の題は "Strategy variants"、表2の注は "fixed before the external validation"。
+- **4戦略と8つの判定の整理（研究責任者、2026-10-31、カード）。** 計画書 6.2 の8行は、同じ種類の8つではない。戦略1は手順が1つで人の誤りの仮定が2通り、戦略2は別の手順が2つ（2a・2b）、戦略3は同じ手順で式が3本である。そこで **strategy variant はやめ**（2026-10-29 の決定を改める）、本文は4戦略を主語にして書く。8という数は方法（Outcomes and criterion）の1文と表2の注で説明する（"so we applied the criterion eight times"）。結果の主文は「戦略1は独立の誤りでだけ基準を満たした。戦略2は2つの形とも満たした（労力0.87・0.94）。戦略3の3本の式と戦略4は満たさなかった」の形にする。表2の列 Variant は Setting（計画書の列名「設定」）にし、見出しと表2の題は "Performance of the four strategies" / "The four strategies against the criterion"。判定そのもの（8行、多重性の補正なし、1つを選ばない）は計画書のまま変えていない。あわせて、データの呼び名は development, external validation 1, external validation 2 の型にそろえ、Abstract の Cochrane は外した（研究責任者のメモ。Cochrane のレビューであることは方法に書く）。
 - **用語を論文全体で統一する（研究責任者、2026-10-26、カード）。**
     - 人1人が全件を判定し、2人目の独立したスクリーナーを LLM にする手順は **an LLM as the second screener**（例：*screening with an LLM as the second screener*）。初出で「人1人と LLM が全件を独立に判定し、どちらかが組み入れとした文献は全文確認に進む（和集合）」と定義する。和集合の規則は名前からは読めないので、定義で必ず補う。
     - AI の側は、初出で large language model (LLM) と定義し、以降は **LLM**。「AI」は、共同声明など AI 一般を論じる文献を引く文に限る。
