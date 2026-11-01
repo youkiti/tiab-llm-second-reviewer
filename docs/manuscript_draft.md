@@ -15,7 +15,7 @@ Sources:
 Status: the whole text was proofread and revised by the corresponding author in the Claude Doc https://claude.ai/artifact/Nqijq5K7Gp3XtNpWrkgPsu (rev 60, 2026-11-01); it has not yet been reviewed by the coauthors. Numbers come only from the outline. Citations are placeholders [Author year] to be numbered.
 -->
 
-**Authors:** Yuki Kataoka¹⁻⁶, Ryuhei So³,⁷⁻¹⁰, Yasushi Tsujimoto³,¹⁰⁻¹², Atsushi Mizuno¹³, Rikuta Hamaya¹⁴, Hisashi Noma¹⁵,¹⁶, Kimi Oseto¹⁷, Toshi A. Furukawa¹⁰
+**Authors:** Yuki Kataoka¹⁻⁶, Ryuhei So³,⁷,⁸, Yasushi Tsujimoto³,⁹,¹⁰, Atsushi Mizuno¹¹, Rikuta Hamaya¹², Hisashi Noma¹³,¹⁴, Kimi Oseto¹⁵, Toshi A. Furukawa¹⁰
 
 **Affiliations:**
 
@@ -25,17 +25,15 @@ Status: the whole text was proofread and revised by the corresponding author in 
 4. Department of Healthcare Epidemiology, Graduate School of Medicine, Kyoto University, Kyoto, Japan
 5. Department of International and Community Oral Health, Tohoku University Graduate School of Dentistry, Sendai, Miyagi, Japan
 6. Department of Internal Medicine, Kyoto Min-iren Asukai Hospital, Kyoto, Japan
-7. Department of Public Health, Okayama University Graduate School of Medicine, Dentistry and Pharmaceutical Sciences, Okayama, Japan
-8. Department of Psychiatry, Okayama Psychiatric Medical Center, Okayama, Japan
-9. CureApp, Inc., Tokyo, Japan
-10. Department of Health Promotion and Human Behavior, Kyoto University Graduate School of Medicine / School of Public Health, Kyoto, Japan
-11. Division of Rheumatology, Department of Medicine, Showa Medical University School of Medicine, Tokyo, Japan
-12. Oku Medical Clinic, Osaka, Japan
-13. Department of Cardiovascular Medicine, St. Luke's International Hospital, St. Luke's International University, Tokyo, Japan
-14. Division of Preventive Medicine, Department of Medicine, Brigham and Women's Hospital and Harvard Medical School, Boston, MA, USA
-15. Department of Interdisciplinary Statistical Mathematics, The Institute of Statistical Mathematics, Tachikawa, Tokyo, Japan
-16. The Graduate Institute for Advanced Studies, The Graduate University for Advanced Studies (SOKENDAI), Tachikawa, Tokyo, Japan
-17. Nara Medical University Library, Kashihara, Nara, Japan
+7. Department of Psychiatry, Okayama Psychiatric Medical Center, Okayama, Japan
+8. Department of Public Health, Okayama University Graduate School of Medicine, Dentistry and Pharmaceutical Sciences, Okayama, Japan
+9. Oku Medical Clinic, Osaka, Japan
+10. Department of Health Promotion and Human Behavior, Kyoto University Graduate School of Medicine/School of Public Health, Kyoto, Japan
+11. Department of Cardiovascular Medicine, St. Luke's International Hospital, St. Luke's International University, Tokyo, Japan
+12. Division of Preventive Medicine, Department of Medicine, Brigham and Women's Hospital and Harvard Medical School, Boston, MA, USA
+13. Department of Interdisciplinary Statistical Mathematics, The Institute of Statistical Mathematics, Tachikawa, Tokyo, Japan
+14. The Graduate Institute for Advanced Studies, The Graduate University for Advanced Studies (SOKENDAI), Tachikawa, Tokyo, Japan
+15. Nara Medical University Library, Kashihara, Nara, Japan
 
 **Corresponding author:** Yuki Kataoka (youkiti@gmail.com)
 
