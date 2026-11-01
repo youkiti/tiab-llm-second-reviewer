@@ -39,9 +39,9 @@ Status: the whole text was proofread and revised by the corresponding author in 
 
 ## Abstract
 
-<!-- First draft, about 145 words. -->
+<!-- Follows the structure of the Nature summary paragraph; 150 words. -->
 
-Dual independent title-and-abstract screening doubles human effort in systematic reviews. We fixed four screening strategies on 189 development reviews and applied them once to 61 other reviews (external validation 1). We assessed the proportion of reviews reaching 95% sensitivity for final inclusions. The criterion required the one-sided 95% lower confidence limit for this proportion to exceed 0.90. Screening with a large language model (LLM) as the second screener was the only strategy that met the criterion with half the human title-and-abstract decisions, and only with independent errors. It missed fewer final inclusions than dual independent screening under both human error assumptions (11 versus 51; 36 versus 83). LLM-only screening and reading to a set depth did not meet the criterion. In real dual-screening votes from 10 reviews (external validation 2), it caught every final inclusion. Full-text assessment increased with the real votes or higher human specificity.
+Systematic reviews depend on finding every eligible study, so dual independent title-and-abstract screening is expected at high human cost. Evaluations of large language models (LLMs) report high sensitivity on completed reviews, but whether one can replace a human screener in de novo reviews is unknown. Here we show that an LLM as the second screener was the only strategy that met a prespecified review-level sensitivity criterion with half the human title-and-abstract decisions, and only with independent errors. We fixed four strategies on 189 development reviews and applied them once to 61 others. It missed fewer final inclusions than dual independent screening (11 versus 51; 36 versus 83), and LLM-only screening and reading to a set depth did not meet the criterion. In real votes from 10 reviews it caught every final inclusion, with more full-text assessment. Replacing the second screener, not the human, may be the supported role for LLMs.
 
 ## Introduction
 
