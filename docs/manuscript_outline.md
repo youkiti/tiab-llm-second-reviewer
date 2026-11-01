@@ -62,6 +62,25 @@
 
 並べ方（2026-10-22 に改めた。codex の devil's advocate の指摘20と研究責任者の選択による）：まず固定した8行を対等に示す（4.1）。次に、その合否が人の誤りの仮定にどれだけ依存するかを、仮定を振った計算と実際のヒトの票で示す（4.2）。そのうえで人を減らす別の構成を比べ（4.3）、評価の単位と見落としの中身で結論がどう動くかを示し（4.4）、最後に払うもの（全文確認と費用）をまとめる（4.5）。2026-10-20 の「ナゾトキ型（前の節の謎を次の節の問いにし、3つの反証の試みで解く）」は、4.2〜4.4 がそれぞれ別の問いで「反証」と呼べないこと、仮定への依存を最後に回すと弱い前提の上に結論を積む物語になることから、やめた。各節の頭に、立てた時点（事前に固定／登録前の探索／結果を見た後）を書き、合否は言い直さない。
 
+並べ方（2026-10-29 に改めた。原稿 `docs/manuscript_draft.md` の Results）：研究責任者「データ順にしたい　そうしないとわからないから　一方で、問いの見せ方を同時に工夫して構造化したプレゼンにしたい」。codex（xhigh、読み取りのみ）の2案からカードで案A（データを大見出し、問いを小見出しにする二層）を選んだ。下の 4.1〜4.6 は問いごとの記録として残し、原稿では次の順に並べる。問いの案内は、表1の段落の末尾に2文で書く（独立の図は足さない）。
+
+| 原稿の見出し | 中身（この骨組みの節） |
+|---|---|
+| Characteristics of the reviews | 表1、データの順と問いの案内 |
+| Development of the screening strategies | 4.6 の開発189の成績を1段落（感度の分母は186）。表は補足 S1 |
+| External validation 1 with simulated human decisions | 以下の5小見出し |
+| └ Strategy variants | 4.1 の8行の合否（冒頭の文で主張と独立の条件を述べる）、見落とし11対51・36対83。表2、図1 |
+| └ Dependence on the human error assumptions | 4.2 の仮定の格子と研究内でそろう誤り。図2 |
+| └ Strategies that reduce human effort further | 4.3 |
+| └ Review overlap, unit of counting and the nature of the misses | 4.1 の重複の点検、4.4 の研究単位・D-31・デザイン・部分集団型（61側）・渡していない基準 |
+| └ Full-text assessment | 4.5 の特異度0.80と0.98（0.98で合否と見落としが変わらない文もここ） |
+| External validation 2 with real dual-screening votes | 以下の3小見出し |
+| └ Final inclusions caught | 4.2 の実票の表（表3）。670は同じ335件を残す人を替えた組合せの数 |
+| └ Overlap and nature of the misses | 4.2 の8通り（P3b）、4.4 の部分集団型（69/335） |
+| └ Full-text assessment | 4.5 の0.184対0.082（約2.3倍） |
+
+連動して直したもの：Abstract と考察第1段落の全文確認の一文を、条件つき（実票と高い特異度で増える。主の特異度0.80では0.362対0.378で逆向き）にした。方法は、開発と固定の節を「Outcomes and criterion」の後ろへ移し（開発の数字は結果へ）、外部検証2の解析の節を足し、事後に足した解析の列挙を外部検証1→外部検証2の順にした（列挙に無かった「研究内でそろう誤り」と「陽性数の帯ごとの労力」を足した）。能動学習の文は、算術が外部検証の後（2026-10-22）に計算したものだと読めるように直した（以前の「set aside on development arithmetic」は事前に棄却したと読める）。補足は新しい初出順に振り直した（旧番号は原稿の補足の一覧の括弧）。見出しは「pre-specified」を強調しない決定（10節、2026-10-29）にそろえ、codex の案の「Prespecified performance of the strategy variants」は採らず「Strategy variants」のままにした。
+
 | 節 | 問い | 立てた時点 | 結果 |
 |---|---|---|---|
 | 4.1 | 固定した8行は、それぞれ基準を満たしたか | 事前に固定（v2.0、外部61） | 戦略1（相関なし）・2a・2b が合格。半減で合格したのは戦略1（相関なし）だけ |
@@ -601,6 +620,8 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
     - 考察の最後の段落から、指針（MECIR・Handbook）への提案と、レビュー単位の評価・LLM の使用の報告を求める4文を削った（研究責任者の直接の修正）。含意（7.0）としての記録は残すが、本文には書かない。
     - 次の確認からは、修正を変更履歴（提案）つきの Google ドキュメントで見せる（研究責任者「次はトラックありでみせてね」）。
     - 「pre-specified」の強調を外す（研究責任者「pre-specifiedの強調をはずしたい」、カードで選択）。方法の1か所（"a pre-specified external validation"）だけ残し、ほかは中立の語にする：主の誤りの相関は "the correlated-error setting"、特異度0.80は "the assumed specificity"、報告単位は "the main unit"、図の説明と凡例は "main analysis"。結果の見出しと表2の題は "Strategy variants"、表2の注は "fixed before the external validation"。
+- **4戦略と8つの判定の整理（研究責任者、2026-10-31、カード）。** 計画書 6.2 の8行は、同じ種類の8つではない。戦略1は手順が1つで人の誤りの仮定が2通り、戦略2は別の手順が2つ（2a・2b）、戦略3は同じ手順で式が3本である。そこで **strategy variant はやめ**（2026-10-29 の決定を改める）、本文は4戦略を主語にして書く。8という数は方法（Outcomes and criterion）の1文と表2の注で説明する（"so we applied the criterion eight times"）。結果の主文は「戦略1は独立の誤りでだけ基準を満たした。戦略2は2つの形とも満たした（労力0.87・0.94）。戦略3の3本の式と戦略4は満たさなかった」の形にする。表2の列 Variant は Setting（計画書の列名「設定」）にし、見出しと表2の題は "Performance of the four strategies" / "The four strategies against the criterion"。判定そのもの（8行、多重性の補正なし、1つを選ばない）は計画書のまま変えていない。あわせて、データの呼び名は development, external validation 1, external validation 2 の型にそろえ、Abstract の Cochrane は外した（研究責任者のメモ。Cochrane のレビューであることは方法に書く）。
+- **用語と読みやすさの点検（研究責任者、2026-11-01、判定ページで122件すべて）。** Gemini 4 Argon の用語の指摘94件と codex gpt-6-astra の読みやすさの指摘28件を、直す103件・直さない17件・別の直し方2件に判定した（判定の保存先は Artifact https://claude.ai/artifact/BeqFTkV7xcoDHSYKCKvQ21 の decisions）。この判定で、下の用語の決定のうち次を改める。誤りの仮定は error model でなく **human error assumptions**（方法の見出しも）。**the correlated-error setting** はやめて correlated errors / strongly correlated errors。**total workload** はやめて total cost。**safety layer** はやめ、the two audit strategies と書く。外部検証2の本文も行名でなく the second-screener strategy と dual independent screening で書く。18の候補は candidate strategies。合否の目安の pass mark は criterion。**halve は動詞として使わず half で書く**、**文をつなぐセミコロンは使わずピリオドにする**（どちらも研究責任者のメモ。かっこ内と列挙の区切りは残す）。表3は表2と同じ Strategy・Setting の2列にした（研究責任者「論文中で一貫させる必要あり」）。表の行名は Reading to a set depth と Jev or Qwen positive にそろえ、図1も作り直した（`figure1-20261101/`。表1は `table1-20261101/`）。
 - **用語を論文全体で統一する（研究責任者、2026-10-26、カード）。**
     - 人1人が全件を判定し、2人目の独立したスクリーナーを LLM にする手順は **an LLM as the second screener**（例：*screening with an LLM as the second screener*）。初出で「人1人と LLM が全件を独立に判定し、どちらかが組み入れとした文献は全文確認に進む（和集合）」と定義する。和集合の規則は名前からは読めないので、定義で必ず補う。
     - AI の側は、初出で large language model (LLM) と定義し、以降は **LLM**。「AI」は、共同声明など AI 一般を論じる文献を引く文に限る。

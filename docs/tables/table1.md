@@ -10,4 +10,4 @@
 | Review type: intervention / diagnostic accuracy / qualitative | not recorded | 53 / 4 / 4 | not recorded |
 | Last search date: range; on or after 2023-01-01 | 2015-01-20 to 2025-09-01; 13 (6.9%) | 2018-01-24 to 2025-08-07; 42 (68.9%) | not recorded |
 
-Values are total; median per review [Q1, Q3] for counts, median per review [Q1, Q3] for percentages, and n (%) for review counts. External validation 2: 10 reviews with two humans' recorded title-and-abstract votes from published data. Of its 519 final inclusions, 335 had two votes and were used in the analyses.
+For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 519 final inclusions, 335 had two votes and were used in the analyses.
