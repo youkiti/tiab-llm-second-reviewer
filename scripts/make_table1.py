@@ -218,7 +218,7 @@ def main():
         writer.writerows(table)
     markdown = ["| " + " | ".join(HEADERS) + " |", "| " + " | ".join(["---"] * 4) + " |"]
     markdown.extend("| " + " | ".join(row) + " |" for row in table)
-    markdown.extend(["", "Values are total; median per review [Q1, Q3] for counts, median per review [Q1, Q3] for percentages, and n (%) for review counts. External validation 2: 10 reviews with two humans' recorded title-and-abstract votes from published data. Of its 519 final inclusions, 335 had two votes and were used in the analyses."])
+    markdown.extend(["", "For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 519 final inclusions, 335 had two votes and were used in the analyses."])
     (args.out / "table1.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
     manifest = dict(commit=commit, post_hoc=True, quartile_method="statistics.quantiles exclusive",
                     inputs={name: dict(path=str(path.resolve()), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
