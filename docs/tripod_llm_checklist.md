@@ -5,7 +5,7 @@ Completed for an evaluation study (E) of a classification task (C), following th
 | Section | Item | Checklist item | Reported | Page |
 | --- | --- | --- | --- | --- |
 | Title | 2a | Identify the study as developing, fine-tuning, and/or evaluating the performance of an LLM, specifying the task, the target population, and the outcome to be predicted. | Title names the LLM role and the setting. That this is an evaluation, and the outcome, are stated in the abstract | 1 |
-| Abstract | 2b | Provide a brief explanation of the healthcare context, use case and rationale for developing or evaluating the performance of an LLM. | Abstract | 1 |
+| Abstract | 2b | Provide a brief explanation of the healthcare context, use case and rationale for developing or evaluating the performance of an LLM. | Abstract | 2 |
 | Objectives | 2c | Specify the study objectives, including whether the study describes LLMs development, tuning, and/or evaluation | Abstract | 2 |
 | Methods | 2d | Describe the key elements of the study setting. | Abstract | 2 |
 | Methods | 2e | Detail all data used in the study, specify data splits and any selective use of data. | Partly in the abstract (numbers of reviews). Sources and splits are in Methods, Data | 10 |

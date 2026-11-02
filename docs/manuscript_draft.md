@@ -37,6 +37,8 @@ Status: the whole text was proofread and revised by the corresponding author in 
 
 **Corresponding author:** Yuki Kataoka (youkiti@gmail.com)
 
+**ORCID:** Yuki Kataoka 0000-0001-7982-5213; Ryuhei So 0000-0002-9838-350X; Yasushi Tsujimoto 0000-0002-7214-5589; Atsushi Mizuno 0000-0002-7596-7633; Rikuta Hamaya 0009-0001-2129-8956; Hisashi Noma 0000-0002-2520-9949; Toshi A. Furukawa 0000-0003-2159-3776
+
 ## Abstract
 
 <!-- Follows the structure of the Nature summary paragraph; 150 words. -->
