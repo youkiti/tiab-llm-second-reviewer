@@ -8,7 +8,7 @@ import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from make_manuscript_tables import PROCEDURES, count, effort, markdown, proportion
+from make_manuscript_tables import PROCEDURES, count, effort, limit, markdown, proportion
 
 
 NAMES = dict(PROCEDURES)
@@ -176,9 +176,9 @@ def build(root, tables):
         full = unique([row for row in overlap if row["procedure"] == key and row["set"] == "all"])
         reduced = unique([row for row in overlap if row["procedure"] == key and row["set"] == "without_d31"])
         kept = unique([row for row in keep if row["procedure"] == key and row["level"] == "report"])
-        rows.append([name, full["reviews"], full["failures"], proportion(full["lower95"]), reduced["reviews"], reduced["failures"], proportion(reduced["lower95"]), kept["n_kept"], span(kept["fail_min"], kept["fail_max"]), span(kept["lower_min"], kept["lower_max"], proportion)])
+        rows.append([name, full["reviews"], full["failures"], limit(full["lower95"]), reduced["reviews"], reduced["failures"], limit(reduced["lower95"]), kept["n_kept"], span(kept["fail_min"], kept["fail_max"]), span(kept["lower_min"], kept["lower_max"], limit)])
     facts["overlap"] = rows[0]
-    add(5, "Reviews sharing included studies", ["Strategy", "All reviews", "Below 0.95", "Lower limit", "Without development overlap", "Below 0.95", "Lower limit", "One per shared-study cluster", "Below 0.95, range", "Lower limit, range"], rows, "Limits are one-sided 95% lower confidence limits for the proportion of reviews reaching sensitivity 0.95.\nThe 44-review analysis excludes reviews sharing included studies with the development data.\nWith 44 reviews, one review below 0.95 puts the lower limit below 0.90.\nThe 49-review analysis retains one review per cluster across all 256 combinations.\nSensitivity counts reports.")
+    add(5, "Reviews sharing included studies", ["Strategy", "All reviews", "Below 0.95", "Lower limit", "Without development overlap", "Below 0.95", "Lower limit", "One per shared-study cluster", "Below 0.95, range", "Lower limit, range"], rows, "Limits are one-sided 95% lower confidence limits for the proportion of reviews reaching sensitivity 0.95.\nThe 44-review analysis excludes reviews sharing included studies with the development data.\nWith 44 reviews, one review below 0.95 puts the lower limit below 0.90.\nThe 49-review analysis retains one review per cluster across all 256 combinations.\nSensitivity counts reports.\nLimits that would round to 0.90 are shown to three decimals, because two decimals cannot show whether they exceed 0.90.")
 
     study = [row for row in read_csv(root, EXTERNAL + "posthoc-study/out/summary.csv") if row["stratum"] == "all"]
     facts["study"] = {row["procedure"]: int(row["failures_study"]) for row in study}
@@ -189,7 +189,7 @@ def build(root, tables):
     applicable = [row for row in decisions if row.get("stage2") == "applicable"]
     facts["undecidable"] = (len(applicable), len({row["review"] for row in applicable}))
     sensitivity = [row for row in read_csv(root, EXTERNAL + "analysis/d31/sensitivity.csv") if row["set"] == "without_d31"]
-    add(7, "Abstract-undecidable inclusions", ["Strategy after excluding affected reviews", "Reviews", "Reviews below 0.95", "Lower limit", "Criterion"], [[NAMES[row["procedure"]], row["evaluable"], row["failures"], proportion(row["lower95"]), criterion(row["lower95"])] for row in sensitivity], f"There were {len(applicable)} inclusions not decidable from the title and abstract across {facts['undecidable'][1]} reviews.\nThese counts come from confirmed record assessments and are reported only in aggregate.\nThe table excludes the affected reviews.\nLimits are one-sided 95% lower confidence limits.\nThis sensitivity analysis used a modified assessment procedure conditional on Jev's misses.")
+    add(7, "Abstract-undecidable inclusions", ["Strategy after excluding affected reviews", "Reviews", "Reviews below 0.95", "Lower limit", "Criterion"], [[NAMES[row["procedure"]], row["evaluable"], row["failures"], limit(row["lower95"]), criterion(row["lower95"])] for row in sensitivity], f"There were {len(applicable)} inclusions not decidable from the title and abstract across {facts['undecidable'][1]} reviews.\nThese counts come from confirmed record assessments and are reported only in aggregate.\nThe table excludes the affected reviews.\nLimits are one-sided 95% lower confidence limits.\nThis sensitivity analysis used a modified assessment procedure conditional on Jev's misses.")
 
     sub1 = unique([row for row in read_csv(root, POSTHOC + "p4g/p4g_61.csv") if row["definition"] == "broad_confirmed_count"])
     sub2 = unique([row for row in read_csv(root, POSTHOC + "p4g-vembye/p4g_vembye.csv") if row["definition"] == "broad_confirmed_count" and row["group"] == "subgroup"])
@@ -228,9 +228,9 @@ def build(root, tables):
         for row in strata:
             if row["procedure"] != key:
                 continue
-            lower = "Descriptive only" if positive(row["described_only"]) else proportion(row["lower95"])
+            lower = "Descriptive only" if positive(row["described_only"]) else limit(row["lower95"])
             rows.append([name, labels[row["stratum"]], row["evaluable"], row["failures"], lower])
-    add(17, "Results by the planned strata", ["Strategy", "Stratum", "Reviews evaluable", "Reviews below 0.95", "Lower limit"], rows, "Limits are one-sided 95% lower confidence limits for the proportion of reviews reaching sensitivity 0.95.\nStrata flagged for description only have no lower limit displayed.\nNo decision about meeting the criterion is made from stratified results.\nSensitivity counts final inclusions by report.")
+    add(17, "Results by the planned strata", ["Strategy", "Stratum", "Reviews evaluable", "Reviews below 0.95", "Lower limit"], rows, "Limits are one-sided 95% lower confidence limits for the proportion of reviews reaching sensitivity 0.95.\nStrata flagged for description only have no lower limit displayed.\nNo decision about meeting the criterion is made from stratified results.\nSensitivity counts final inclusions by report.\nLimits that would round to 0.90 are shown to three decimals, because two decimals cannot show whether they exceed 0.90.")
 
     for number, filename in EXISTING.items():
         sections[number] = existing_table(tables / filename, number)
@@ -262,6 +262,14 @@ def build(root, tables):
     figures.append(("Robustness of external validation 2 and the overlap of the misses", "vembye_overlap.png", "The figure compares the observed real human votes with Jev outputs and summarises robustness analyses in external validation 2.\nThe eight patterns below are summed across reviews among final inclusions.\nExpected counts assume independent decisions within each review and are then summed.\nBoth humans missed 21 final inclusions caught by Jev, compared with 19.1 expected under independence.\n\n" + pattern_table + "\n\n" + markdown(["Strategy", "Leave-one-review-out analyses", "Pooled sensitivity, range"], loo_rows) + "\n\nEach analysis omits one review.\nFor one-human strategies, both choices of the retained human contribute to the pooled count."))
     figures.append(("Between-review variation in disagreement between Jev and the reference labels", "literal_gap.png", "Each point represents one review.\nThe horizontal axis is the proportion of final inclusions that Jev called negative at the threshold of 0.3.\nThe vertical axis is the proportion of records with a Jev probability of at least 0.9 that were excluded at title-and-abstract screening.\nRecords without a title-and-abstract reference label are excluded from the vertical-axis denominator.\nReviews with no strongly positive records have no vertical-axis estimate.\nThe initial definition used all Jev positives at the threshold of 0.3 for the vertical-axis denominator.\nThe plotted definition was changed after the results were available.\nThe two definitions have different denominators.\nDisagreement includes Jev's own errors and cannot separate model error from differences in interpretation of eligibility criteria."))
     gap = read_csv(root, "humanvotes-ai-20261008/analysis/literal-gap-20261026/reviews.csv")
+    repo = Path(__file__).resolve().parent.parent
+    humanvotes_facts = {row["review"]: row for row in read_csv(repo, "docs/humanvotes_review_facts.csv")}
+    vembye_ids = [row["review"] for row in gap if row["set"] == "vembye"]
+    if len(vembye_ids) != 10 or set(vembye_ids) != humanvotes_facts.keys():
+        raise ValueError("Human-vote review facts do not match the ten gap reviews")
+    for row in gap:
+        if row["set"] == "vembye":
+            row["final"] = humanvotes_facts[row["review"]]["final_inclusions"]
     gap_rows = []
     for dataset, name in [("external61", "External validation 1"), ("vembye", "External validation 2")]:
         for field, denominator, definition in [
@@ -291,19 +299,19 @@ def check_expected(text, facts):
     assert [row[2] for row in development] == [5, 12, 1, 0, 6, 11]
     assert [row[3] for row in development[2:4]] == ["0.92", "0.99"]
     assert facts["overlap"][4:7] == ["44", "1", "0.897"]
-    assert facts["overlap"][7:] == ["49", "1", "0.907"]
+    assert facts["overlap"][7:] == ["49", "1", "0.91"]
     assert [facts["study"][key] for key in ("s1_union_independent", "s1_union_dependent", "s3_readdepth_round3", "s4_either")] == [0, 2, 1, 4]
     assert facts["undecidable"] == (13, 9)
     assert facts["subpopulation"] == (29, 8, 69, 9, 7, 1, 0)
     assert facts["eligibility"] == (32, 22)
-    assert facts["specificity"] == ["0.362", "0.378", "0.194", "0.069"]
+    assert facts["specificity"] == ["0.36", "0.38", "0.19", "0.07"]
     assert facts["specificity_counts"][0] == facts["specificity_counts"][1]
     assert facts["patterns"][0] == 21
     assert round(facts["patterns"][1], 1) == 19.1
     assert len(facts["threshold"]) == 2
     assert all(value <= 2 for value in facts["threshold"])
     assert facts["leave_one_out"]["single_or_jev"] == (1.0, 1.0)
-    assert [proportion(value) for value in facts["leave_one_out"]["human_or"]] == ["0.920", "0.974"]
+    assert [proportion(value) for value in facts["leave_one_out"]["human_or"]] == ["0.92", "0.97"]
     headings = re.findall(r"^## Supplementary (Table|Figure) S(\d+)\.", text, re.MULTILINE)
     assert headings == [("Table", str(number)) for number in range(1, 18)] + [("Figure", str(number)) for number in range(1, 4)]
     prose = re.sub(r"!\[\]\(docs/figures/[^)]+\)", "", text)

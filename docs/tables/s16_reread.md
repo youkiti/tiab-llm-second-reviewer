@@ -2,24 +2,24 @@
 
 | Strategy | p_final | p_other | Expected missed final inclusions (of 335, per human) | Expected sensitivity | Expected reviews reaching 0.95 (of 10) | Share sent to full text | Human effort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Two humans (union) | — | — | 21 | 0.937 | 8 | 0.072 | 1.00 |
-| Second-screener strategy, no re-reading | — | — | 0 | 1.000 | 10 | 0.165 | 0.50 |
-| Same-human re-reading | 0.750 | 0.050 | 15.9 | 0.953 | 7.16 | 0.055 | 0.56 |
-| Same-human re-reading | 0.750 | 0.100 | 15.9 | 0.953 | 7.16 | 0.061 | 0.56 |
-| Same-human re-reading | 0.750 | 0.250 | 15.9 | 0.953 | 7.16 | 0.078 | 0.56 |
-| Same-human re-reading | 0.750 | 0.500 | 15.9 | 0.953 | 7.16 | 0.107 | 0.56 |
-| Same-human re-reading | 0.850 | 0.050 | 9.5 | 0.972 | 8.47 | 0.055 | 0.56 |
-| Same-human re-reading | 0.850 | 0.100 | 9.5 | 0.972 | 8.47 | 0.061 | 0.56 |
-| Same-human re-reading | 0.850 | 0.250 | 9.5 | 0.972 | 8.47 | 0.078 | 0.56 |
-| Same-human re-reading | 0.850 | 0.500 | 9.5 | 0.972 | 8.47 | 0.107 | 0.56 |
-| Same-human re-reading | 0.950 | 0.050 | 3.2 | 0.991 | 9.65 | 0.055 | 0.56 |
-| Same-human re-reading | 0.950 | 0.100 | 3.2 | 0.991 | 9.65 | 0.061 | 0.56 |
-| Same-human re-reading | 0.950 | 0.250 | 3.2 | 0.991 | 9.65 | 0.078 | 0.56 |
-| Same-human re-reading | 0.950 | 0.500 | 3.2 | 0.991 | 9.65 | 0.107 | 0.56 |
-| Same-human re-reading | 1.000 | 0.050 | 0.0 | 1.000 | 10.00 | 0.055 | 0.56 |
-| Same-human re-reading | 1.000 | 0.100 | 0.0 | 1.000 | 10.00 | 0.061 | 0.56 |
-| Same-human re-reading | 1.000 | 0.250 | 0.0 | 1.000 | 10.00 | 0.078 | 0.56 |
-| Same-human re-reading | 1.000 | 0.500 | 0.0 | 1.000 | 10.00 | 0.107 | 0.56 |
+| Two humans (union) | — | — | 21 | 0.94 | 8 | 0.07 | 1.00 |
+| Second-screener strategy, no re-reading | — | — | 0 | 1.00 | 10 | 0.17 | 0.50 |
+| Same-human re-reading | 0.75 | 0.05 | 15.9 | 0.95 | 7.16 | 0.05 | 0.56 |
+| Same-human re-reading | 0.75 | 0.10 | 15.9 | 0.95 | 7.16 | 0.06 | 0.56 |
+| Same-human re-reading | 0.75 | 0.25 | 15.9 | 0.95 | 7.16 | 0.08 | 0.56 |
+| Same-human re-reading | 0.75 | 0.50 | 15.9 | 0.95 | 7.16 | 0.11 | 0.56 |
+| Same-human re-reading | 0.85 | 0.05 | 9.5 | 0.97 | 8.47 | 0.06 | 0.56 |
+| Same-human re-reading | 0.85 | 0.10 | 9.5 | 0.97 | 8.47 | 0.06 | 0.56 |
+| Same-human re-reading | 0.85 | 0.25 | 9.5 | 0.97 | 8.47 | 0.08 | 0.56 |
+| Same-human re-reading | 0.85 | 0.50 | 9.5 | 0.97 | 8.47 | 0.11 | 0.56 |
+| Same-human re-reading | 0.95 | 0.05 | 3.2 | 0.99 | 9.65 | 0.06 | 0.56 |
+| Same-human re-reading | 0.95 | 0.10 | 3.2 | 0.99 | 9.65 | 0.06 | 0.56 |
+| Same-human re-reading | 0.95 | 0.25 | 3.2 | 0.99 | 9.65 | 0.08 | 0.56 |
+| Same-human re-reading | 0.95 | 0.50 | 3.2 | 0.99 | 9.65 | 0.11 | 0.56 |
+| Same-human re-reading | 1.00 | 0.05 | 0.0 | 1.00 | 10.00 | 0.06 | 0.56 |
+| Same-human re-reading | 1.00 | 0.10 | 0.0 | 1.00 | 10.00 | 0.06 | 0.56 |
+| Same-human re-reading | 1.00 | 0.25 | 0.0 | 1.00 | 10.00 | 0.08 | 0.56 |
+| Same-human re-reading | 1.00 | 0.50 | 0.0 | 1.00 | 10.00 | 0.11 | 0.56 |
 
 Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each final inclusion with probability p_final and each other record with probability p_other (assumed values). Values are averaged over the two humans.
 

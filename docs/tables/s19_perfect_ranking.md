@@ -2,16 +2,16 @@
 
 | Stopping level / band | Reviews | Share read, median [Q1–Q3] | One-human effort, median | Sample size, median |
 | --- | --- | --- | --- | --- |
-| First spend test (level 0.025) | 189 | 0.842 [0.605–0.882] | 0.42 | 1,046 |
-| First spend test (level 0.025): positives 0–18 | 44 | 0.977 | — | — |
-| First spend test (level 0.025): positives 19–37 | 51 | 0.844 | — | — |
-| First spend test (level 0.025): positives 38–56 | 27 | 0.715 | — | — |
-| First spend test (level 0.025): positives 57+ | 67 | 0.525 | — | — |
-| Single test (level 0.05) | 189 | 0.777 [0.531–0.837] | 0.39 | 932 |
-| Single test (level 0.05): positives 0–18 | 44 | 0.952 | — | — |
-| Single test (level 0.05): positives 19–37 | 51 | 0.780 | — | — |
-| Single test (level 0.05): positives 38–56 | 27 | 0.640 | — | — |
-| Single test (level 0.05): positives 57+ | 67 | 0.468 | — | — |
+| First spend test (level 0.025) | 189 | 0.84 [0.60–0.88] | 0.42 | 1,046 |
+| First spend test (level 0.025): positives 0–18 | 44 | 0.98 | — | — |
+| First spend test (level 0.025): positives 19–37 | 51 | 0.84 | — | — |
+| First spend test (level 0.025): positives 38–56 | 27 | 0.71 | — | — |
+| First spend test (level 0.025): positives 57+ | 67 | 0.52 | — | — |
+| Single test (level 0.05) | 189 | 0.78 [0.53–0.84] | 0.39 | 932 |
+| Single test (level 0.05): positives 0–18 | 44 | 0.95 | — | — |
+| Single test (level 0.05): positives 19–37 | 51 | 0.78 | — | — |
+| Single test (level 0.05): positives 38–56 | 27 | 0.64 | — | — |
+| Single test (level 0.05): positives 57+ | 67 | 0.47 | — | — |
 
 | Stopping level | Specificity | No-false-positive probability, median | Reviews with probability > 0.5 |
 | --- | --- | --- | --- |

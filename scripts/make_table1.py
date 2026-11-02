@@ -6,7 +6,10 @@ external61-20261008/review_types.csv,
 searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl,
 searchbench-20261001/stage5-ex014513/reviews189.txt, and
 humanvotes-ai-20261008/datasets/humanvotes-vembye10/reviews.jsonl.
-Ignores criteria. Writes table1.csv, table1.md and manifest.json under --out;
+Additional inputs relative to the repository root: docs/review_types_development.csv
+(review, type) and docs/humanvotes_review_facts.csv (review, type,
+last_database_search, final_inclusions). Ignores criteria.
+Writes table1.csv, table1.md and manifest.json under --out;
 --docs-copy optionally receives table1.md. Quartiles use the exclusive method.
 """
 
@@ -24,10 +27,11 @@ HEADERS = ("Characteristic", "Development (189 reviews)", "External validation 1
 TYPE_NAMES = ("intervention", "diagnostic", "qualitative")
 
 
-def read_csv(path):
+def read_csv(path, required=None):
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
-        required = {"review", "type", "search_cutoff", "cutoff_2023_or_later", "r_final_ge20"}
+        if required is None:
+            required = {"review", "type", "search_cutoff", "cutoff_2023_or_later", "r_final_ge20"}
         if not required.issubset(reader.fieldnames or []):
             raise ValueError(f"{path}: missing required columns")
         return list(reader)
@@ -105,6 +109,22 @@ def load_types(path, reviews):
     return [sum(row["type"] == name for row in types.values()) for name in TYPE_NAMES]
 
 
+def load_review_facts(path, reviews, required):
+    facts = {}
+    for number, row in enumerate(read_csv(path, required), 2):
+        review = row["review"]
+        if review not in reviews or review in facts or row["type"] not in TYPE_NAMES:
+            raise ValueError(f"{path}: row {number}: unknown/duplicate review or invalid type")
+        facts[review] = row
+    if facts.keys() != reviews.keys():
+        raise ValueError(f"{path}: review ids do not match the selected reviews")
+    return facts
+
+
+def counts_by_type(facts):
+    return [sum(row["type"] == name for row in facts.values()) for name in TYPE_NAMES]
+
+
 def number(value):
     return f"{value:,.2f}".rstrip("0").rstrip(".")
 
@@ -155,7 +175,7 @@ def summarize(reviews, path, record_dates=False, allow_missing=False, type_count
         recent = sum(value >= date(2023, 1, 1) for value in dates)
         missing = n - len(dates)
         span = f"{min(dates)} to {max(dates)}" if dates else "not recorded"
-        cell = f"{span}; {count_percent(recent, n)}"
+        cell = span
         if missing:
             raise ValueError(f"{path}: {missing:,} reviews have missing last search dates")
         cells.append(cell)
@@ -178,6 +198,9 @@ def main():
         ("development_ids", "searchbench-20261001/stage5-ex014513/reviews189.txt"),
         ("vembye", "humanvotes-ai-20261008/datasets/humanvotes-vembye10/reviews.jsonl"),
     )}
+    repo = Path(__file__).resolve().parent.parent
+    paths["development_types"] = repo / "docs/review_types_development.csv"
+    paths["humanvotes_facts"] = repo / "docs/humanvotes_review_facts.csv"
     external = load_reviews(paths["external"])
     development = load_development(paths["development"], paths["development_ids"])
     vembye = load_reviews(paths["vembye"])
@@ -185,14 +208,31 @@ def main():
         if len(reviews) != expected:
             raise ValueError(f"{paths[name]}: expected {expected} reviews, found {len(reviews)}")
     types = load_types(paths["types"], external)
+    development_facts = load_review_facts(paths["development_types"], development, {"review", "type"})
+    humanvotes_facts = load_review_facts(paths["humanvotes_facts"], vembye, {"review", "type", "last_database_search", "final_inclusions"})
+    months = []
+    for review, row in humanvotes_facts.items():
+        month = row["last_database_search"]
+        search_date(month + "-01", paths["humanvotes_facts"], review)
+        months.append(month)
+        final = int(row["final_inclusions"])
+        if not 0 <= final <= vembye[review]["n_records"]:
+            raise ValueError(f"{paths['humanvotes_facts']}: invalid final inclusions for {review}")
+        vembye[review]["r_final"] = final
+    if sum(row["r_final"] for row in vembye.values()) != 517:
+        raise ValueError("Expected 517 final inclusions in external validation 2")
     columns = []
     counts = {}
     for name, reviews, dated, missing, type_counts in (
         ("external", external, True, False, types),
-        ("development", development, True, True, None),
-        ("vembye", vembye, False, False, None),
+        ("development", development, True, True, counts_by_type(development_facts)),
+        ("vembye", vembye, False, False, counts_by_type(humanvotes_facts)),
     ):
         cells, counts[name] = summarize(reviews, paths[name], dated, missing, type_counts)
+        if name == "vembye":
+            cells[-1] = f"{min(months)} to {max(months)}"
+            counts[name].update(search_dates_recorded=len(months), search_dates_missing=0,
+                                search_dates_ge2023=sum(month >= "2023-01" for month in months))
         columns.append(cells)
     columns = [columns[1], columns[0], columns[2]]
     labels = (
@@ -204,7 +244,7 @@ def main():
         "Reviews with fewer than 20 final inclusions",
         "Reviews with 18 or fewer title-and-abstract positives",
         "Review type: intervention / diagnostic accuracy / qualitative",
-        "Last search date: range; on or after 2023-01-01",
+        "Last search date, range",
     )
     table = [(label, *(column[i] for column in columns)) for i, label in enumerate(labels)]
     commit = subprocess.run(
@@ -218,7 +258,7 @@ def main():
         writer.writerows(table)
     markdown = ["| " + " | ".join(HEADERS) + " |", "| " + " | ".join(["---"] * 4) + " |"]
     markdown.extend("| " + " | ".join(row) + " |" for row in table)
-    markdown.extend(["", "For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 517 final inclusions, 335 had two votes and were used in the analyses."])
+    markdown.extend(["", "For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 517 final inclusions, 335 had two votes and were used in the analyses. Review type in the development reviews and external validation 1 followed the eligibility sections of each Cochrane review: index tests for diagnostic accuracy, phenomena of interest for qualitative, otherwise intervention. For external validation 2, we read review type and the month of the last search from the published reviews."])
     (args.out / "table1.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
     manifest = dict(commit=commit, post_hoc=True, quartile_method="statistics.quantiles exclusive",
                     inputs={name: dict(path=str(path.resolve()), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
