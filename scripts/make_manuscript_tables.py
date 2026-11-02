@@ -142,6 +142,7 @@ def make_tables(root):
     fits = index(csv_rows("fit", "procedure", "measure", "re", "re_lo", "re_hi", "pooled", "tau_zero", "boundary_mass", "unstable", "sparse", "fitted"), "procedure", "measure")
     descriptive = index(csv_rows("descriptive", "procedure", "measure", "events", "total", "fn_final", "reviews_with_fn"), "procedure", "measure")
     rows = []
+    audit_shares = set()
     diagnostics["fallbacks"] = []
     diagnostics["missing_fulltext"] = []
     diagnostics["boundary_sensitivity"] = []
@@ -174,16 +175,20 @@ def make_tables(root):
             if fallback(full):
                 diagnostics["fallbacks"].append([procedure, "fulltext"])
         if procedure in ("s2a_hybrid", "s2b_adaptive"):
-            full_cell += "†"
+            audit_shares.add(full_cell)
+            full_cell = "†"
         criterion = "not applicable" if procedure.startswith("ref_") else ("Yes" if truth(row["pass"]) else "No")
         rows.append([strategy_labels[procedure], label, count(row["failures"]), proportion(row["lower95"]), criterion, effort(row["effort_median"]), sensitivity_cell, f"{count(row['fn_final'])} / {count(row['reviews_with_fn'])}", full_cell])
+    if len(audit_shares) != 1:
+        raise ValueError("strategies 2a and 2b differ in the share found by human checking")
+    audit_share = audit_shares.pop()
     add("table2.md", "Table 2: The four strategies against the criterion (external validation 1, 61 reviews)",
         [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower confidence limit", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share sent to full-text assessment, review-level median estimate [95% CI]"], rows)],
         ["The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record.",
          "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
          "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.000 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",
-         "† For strategies 2a and 2b, the share of all records that human checking found to be title-and-abstract positive, not comparable with the other rows.",
+         f"† For strategies 2a and 2b, human checking found title-and-abstract positives in {audit_share} of all records, a quantity not comparable with the other rows.",
          "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-screener strategy: one human + Jev.",
          "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B. We refer to both as LLMs."], ["judgement", "fit", "descriptive"])
 

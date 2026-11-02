@@ -4,8 +4,8 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Second-screener strategy (independent errors) | 1 | 0.925 | Yes | 0.50 | 0.997 [0.991, 0.999] | 11 / 8 | 0.362 [0.331, 0.394] |
 | 1 | Second-screener strategy (correlated errors) | 4 | 0.856 | No | 0.50 | 0.990 [0.983, 0.995] | 36 / 16 | 0.326 [0.299, 0.355] |
-| 2a | Hybrid audit | 1 | 0.925 | Yes | 0.87 | pooled 0.999 | 2 / 2 | 0.020 [0.014, 0.028]† |
-| 2b | Adaptive audit | 0 | 0.952 | Yes | 0.94 | pooled 0.998 | 5 / 3 | 0.020 [0.014, 0.028]† |
+| 2a | Hybrid audit | 1 | 0.925 | Yes | 0.87 | pooled 0.999 | 2 / 2 | † |
+| 2b | Adaptive audit | 0 | 0.952 | Yes | 0.94 | pooled 0.998 | 5 / 3 | † |
 | 3 | Set-depth rule 1 | 6 | 0.815 | No | 0.19 | 0.994 [0.985, 0.997] | 45 / 15 | not computed |
 | 3 | Set-depth rule 2 | 6 | 0.815 | No | 0.29 | 0.999 [0.992, 1.000] | 16 / 9 | not computed |
 | 3 | Set-depth rule 3 | 4 | 0.856 | No | 0.39 | 1.000 [0.992, 1.000]‡ | 14 / 6 | not computed |
@@ -23,7 +23,7 @@ Pooled values are shown where the review-level model could not be estimated reli
 
 ‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.
 
-† For strategies 2a and 2b, the share of all records that human checking found to be title-and-abstract positive, not comparable with the other rows.
+† For strategies 2a and 2b, human checking found title-and-abstract positives in 0.020 [0.014, 0.028] of all records, a quantity not comparable with the other rows.
 
 LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-screener strategy: one human + Jev.
 
