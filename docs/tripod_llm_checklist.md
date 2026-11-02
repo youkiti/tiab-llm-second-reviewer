@@ -6,15 +6,15 @@ Completed for an evaluation study (E) of a classification task (C), following th
 | --- | --- | --- | --- | --- |
 | Title | 2a | Identify the study as developing, fine-tuning, and/or evaluating the performance of an LLM, specifying the task, the target population, and the outcome to be predicted. | Title names the LLM role and the setting. That this is an evaluation, and the outcome, are stated in the abstract | 1 |
 | Abstract | 2b | Provide a brief explanation of the healthcare context, use case and rationale for developing or evaluating the performance of an LLM. | Abstract | 1 |
-| Objectives | 2c | Specify the study objectives, including whether the study describes LLMs development, tuning, and/or evaluation | Abstract | 1 |
-| Methods | 2d | Describe the key elements of the study setting. | Abstract | 1 |
+| Objectives | 2c | Specify the study objectives, including whether the study describes LLMs development, tuning, and/or evaluation | Abstract | 2 |
+| Methods | 2d | Describe the key elements of the study setting. | Abstract | 2 |
 | Methods | 2e | Detail all data used in the study, specify data splits and any selective use of data. | Partly in the abstract (numbers of reviews). Sources and splits are in Methods, Data | 10 |
 | Methods | 2f | Specify the name and version of LLM used. | Not in the abstract. Methods, Large language models | 11 |
 | Methods | 2g | Briefly summarize the LLM-building steps, including any fine-tuning, reward modeling, reinforcement learning with human feedback (RLHF), etc. | Not required for evaluation studies |  |
-| Methods | 2h | Describe the specific tasks performed by the LLMs (e.g., medical QA, summarization, extraction), highlighting key inputs and outputs used in the final LLM. | Abstract | 1 |
-| Methods | 2i | Specify the evaluation datasets/populations used, including the endpoint evaluated, and detail whether this information was held out during training/tuning where relevant, and what measure(s) were used to evaluate LLM performance. | Abstract | 1 |
-| Results | 2j | Give an overall report and interpretation of the main results. | Abstract | 1 |
-| Discussion | 2k | Explicitly state any broader implications or concerns that have arisen in light of these results. | Abstract | 1 |
+| Methods | 2h | Describe the specific tasks performed by the LLMs (e.g., medical QA, summarization, extraction), highlighting key inputs and outputs used in the final LLM. | Abstract | 2 |
+| Methods | 2i | Specify the evaluation datasets/populations used, including the endpoint evaluated, and detail whether this information was held out during training/tuning where relevant, and what measure(s) were used to evaluate LLM performance. | Abstract | 2 |
+| Results | 2j | Give an overall report and interpretation of the main results. | Abstract | 2 |
+| Discussion | 2k | Explicitly state any broader implications or concerns that have arisen in light of these results. | Abstract | 2 |
 | Other | 2l | Give the registration number and name of the registry or repository (if relevant). | Not required for evaluation studies. The protocol commit is in Methods |  |
 | Background | 3a | Explain the healthcare context / use case (e.g., administrative, diagnostic, therapeutic, clinical workflow) and rationale for developing or evaluating the LLM, including references to existing approaches and models. | Introduction | 2 |
 | Background | 3b | Describe the target population and the intended use of the LLM in the context of the care pathway, including its intended users in current gold standard practices (e.g., healthcare professionals, patients, public, or administrators). | Introduction | 2 |

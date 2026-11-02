@@ -225,7 +225,7 @@ We added the following analyses after seeing the external-validation results. Th
 
 ### Added labels
 
-Judgements on the content of missed records (abstract-undecidable inclusions, subpopulation-type inclusions and eligibility conditions not passed to Jev) were made by the first author, a physician and systematic-review methodologist, with an LLM reading each record first. No label was annotated independently by two humans, so we did not measure inter-annotator agreement. The written procedures and the LLMs used are in the repository (Code availability).
+Judgements on the content of missed records (abstract-undecidable inclusions, subpopulation-type inclusions and eligibility conditions not passed to Jev) were made by the first author, a physician and systematic-review methodologist, with an LLM reading each record first. For subpopulation-type inclusions the first author confirmed only the records that the LLM marked as counting or unsure. No label was annotated independently by two humans, so we did not measure inter-annotator agreement. The written procedures and the LLMs used are in the repository (Code availability).
 
 ### Open-weight model
 
