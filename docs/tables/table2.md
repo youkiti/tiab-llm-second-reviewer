@@ -2,8 +2,8 @@
 
 | Strategy | Setting | Reviews below 0.95 (of 61) | One-sided 95% lower confidence limit | Criterion met | Human effort, median | Sensitivity, review-level median estimate [95% CI] | Missed final inclusions (reports / reviews) | Share of records that were candidates for full-text assessment, review-level median estimate [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Second-screener strategy (independent errors) | 1 | 0.92 | Yes | 0.50 | 1.00 [0.99, 1.00] | 11 / 8 | 0.36 [0.33, 0.39] |
-| 1 | Second-screener strategy (correlated errors) | 4 | 0.86 | No | 0.50 | 0.99 [0.98, 0.99] | 36 / 16 | 0.33 [0.30, 0.35] |
+| 1 | Second-reviewer strategy (independent errors) | 1 | 0.92 | Yes | 0.50 | 1.00 [0.99, 1.00] | 11 / 8 | 0.36 [0.33, 0.39] |
+| 1 | Second-reviewer strategy (correlated errors) | 4 | 0.86 | No | 0.50 | 0.99 [0.98, 0.99] | 36 / 16 | 0.33 [0.30, 0.35] |
 | 2a | Hybrid audit | 1 | 0.92 | Yes | 0.87 | pooled 1.00 | 2 / 2 | † |
 | 2b | Adaptive audit | 0 | 0.95 | Yes | 0.94 | pooled 1.00 | 5 / 3 | † |
 | 3 | Set-depth rule 1 | 6 | 0.82 | No | 0.19 | 0.99 [0.98, 1.00] | 45 / 15 | not computed |
@@ -25,7 +25,7 @@ Pooled values are shown where the review-level model could not be estimated reli
 
 † For strategies 2a and 2b, human checking found title-and-abstract positives in 0.02 [0.01, 0.03] of all records, a quantity not comparable with the other rows.
 
-LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-screener strategy: one human + Jev.
+LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.
 
 Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM.
 
