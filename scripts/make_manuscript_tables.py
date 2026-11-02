@@ -20,14 +20,14 @@ from pathlib import Path
 
 
 PROCEDURES = (
-    ("s1_union_independent", "One human + Jev (independent errors)"),
-    ("s1_union_dependent", "One human + Jev (correlated errors)"),
-    ("s2a_hybrid", "Hybrid"),
-    ("s2b_adaptive", "Adaptive with a safety stratum"),
-    ("s3_readdepth_round1", "Reading to a set depth, rule 1"),
-    ("s3_readdepth_round2", "Reading to a set depth, rule 2"),
-    ("s3_readdepth_round3", "Reading to a set depth, rule 3"),
-    ("s4_either", "Jev or Qwen positive"),
+    ("s1_union_independent", "Second-screener strategy (independent errors)"),
+    ("s1_union_dependent", "Second-screener strategy (correlated errors)"),
+    ("s2a_hybrid", "Hybrid audit"),
+    ("s2b_adaptive", "Adaptive audit"),
+    ("s3_readdepth_round1", "Set-depth rule 1"),
+    ("s3_readdepth_round2", "Set-depth rule 2"),
+    ("s3_readdepth_round3", "Set-depth rule 3"),
+    ("s4_either", "LLM-only screening"),
     ("ref_dual_independent", "Two humans (independent errors)"),
     ("ref_dual_dependent", "Two humans (correlated errors)"),
     ("ref_a_alone", "Jev alone"),
@@ -37,10 +37,10 @@ HUMAN_STRATEGY = {"single_or_jev": "1", "any": "4"}
 HUMAN_RULES = (
     ("human_or", "Two humans (union)", 1.0),
     ("human_single", "One human", 0.5),
-    ("single_or_jev", "One human + Jev", 0.5),
+    ("single_or_jev", "Second-screener strategy", 0.5),
     ("single_or_qwen", "One human + Qwen", 0.5),
     ("jev", "Jev alone", 0.0),
-    ("any", "Jev or Qwen positive", 0.0),
+    ("any", "LLM-only screening", 0.0),
 )
 INPUTS = {
     "judgement": "external61-20261008/table/judgement.csv",
@@ -183,7 +183,8 @@ def make_tables(root):
          "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
          "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.000 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",
-         "† For strategies 2a and 2b, the share of title-and-abstract positives found by human checking, not comparable with the other rows.",
+         "† For strategies 2a and 2b, the share of all records that human checking found to be title-and-abstract positive, not comparable with the other rows.",
+         "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-screener strategy: one human + Jev.",
          "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B. We refer to both as LLMs."], ["judgement", "fit", "descriptive"])
 
     human = index([row for row in csv_rows("human_fit", "reviews_set", "set", "rule", "measure", "events", "total", "pooled", "re", "re_lo", "re_hi") if row["reviews_set"] == "all" and row["set"] == "two_votes"], "rule", "measure")
@@ -200,7 +201,7 @@ def make_tables(root):
     add("table3.md", "Table 3: External validation 2 (10 reviews with real dual-screening votes)",
         [markdown(["Strategy", "Setting", "Final inclusions caught (events/total and proportion)", "Reviews with a missed final inclusion", "Share sent to full-text assessment, review-level median estimate [95% CI]", "Human effort"], rows)],
         ["Uses reviews_set=all and set=two_votes; sensitivity uses measure=sens_final and full-text share uses measure=selected.",
-         "The One human, One human + Jev and One human + Qwen rows count each of the two humans once (denominator = votes), so their intervals are too narrow. Reviews with a missed final inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
+         "The One human, Second-screener strategy and One human + Qwen rows count each final inclusion once for each of the two humans (335 final inclusions and 2 humans give 670 inclusion-human combinations), so their intervals are too narrow. Reviews with a missed final inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
 
     names = dict(PROCEDURES)
     settings = {"se0.87_sp0.8_corr-none": "Sensitivity 0.87, specificity 0.80, independent errors", "se0.87_sp0.8_corr-primary": "Sensitivity 0.87, specificity 0.80, correlated errors", "perfect": "Error-free human"}
@@ -225,7 +226,7 @@ def make_tables(root):
     rows = []
     for low, high, label in ((0, 18, "0–18"), (19, 37, "19–37"), (38, 56, "38–56"), (57, float("inf"), "57+")):
         ids = [key[0] for key, row in review_index.items() if low <= row["r_ta"] <= high]
-        for procedure, name in (("s2a_hybrid", "Hybrid (2a)"), ("s2b_adaptive", "Adaptive with safety stratum (2b)")):
+        for procedure, name in (("s2a_hybrid", "Hybrid audit (2a)"), ("s2b_adaptive", "Adaptive audit (2b)")):
             values = [float(efforts[(procedure, review)]["effort"]) for review in ids]
             rows.append([label, name, count(len(values)), effort(statistics.median(values))])
     add("s09_effort_bands.md", "Table S5: Human effort of the audit strategies by number of title-and-abstract positives",
@@ -262,7 +263,7 @@ def make_tables(root):
     sens = human[("single_or_jev", "sens_final")]
     selected = [row for row in rules if row["set"] == "two_votes" and row["rule"] == "single_or_jev"]
     reaching = sum(int(row["tp_final"]) / int(row["r_final"]) >= 0.95 for row in selected)
-    rows.append(["One human + Jev, no re-reading", "—", "—", count(int(sens["total"]) - int(sens["events"])), proportion(sens["pooled"]), count(reaching), proportion(human[("single_or_jev", "selected")]["pooled"]), effort(0.5)])
+    rows.append(["Second-screener strategy, no re-reading", "—", "—", count(int(sens["total"]) - int(sens["events"])), proportion(sens["pooled"]), count(reaching), proportion(human[("single_or_jev", "selected")]["pooled"]), effort(0.5)])
     diagnostics["reread_final_inclusion_votes"] = 670
     for row in csv_rows("reread", "p_final", "p_other", "r_final", "expected_missed", "expected_sensitivity", "expected_reviews_ge_095", "selected_share", "effort"):
         if int(row["r_final"]) != 2 * 335:
