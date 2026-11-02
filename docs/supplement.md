@@ -521,7 +521,7 @@ Disagreement includes Jev's own errors and cannot separate model error from diff
 | External validation 1 | Final inclusions called negative (threshold 0.3) | 61 | 0.000 | 0.000–0.500 | 20 | 2–296 |
 | External validation 1 | Title-and-abstract exclusions among positives (threshold 0.3) | 61 | 0.859 | 0.392–0.993 | 403 | 15–3,810 |
 | External validation 1 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 59 | 0.250 | 0.000–1.000 | 16 | 1–164 |
-| External validation 2 | Final inclusions called negative (threshold 0.3) | 10 | 0.000 | 0.000–0.167 | 39.5 | 6–150 |
+| External validation 2 | Final inclusions called negative (threshold 0.3) | 10 | 0.000 | 0.000–0.167 | 39.5 | 6–148 |
 | External validation 2 | Title-and-abstract exclusions among positives (threshold 0.3) | 10 | 0.740 | 0.526–0.944 | 1174.5 | 312–3,130 |
 | External validation 2 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 9 | 0.000 | 0.000–0.750 | 3 | 1–34 |
 

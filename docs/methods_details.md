@@ -32,7 +32,7 @@ Titles and abstracts were sent untruncated. Records without an abstract were sen
 
 In external validation 2, 84,259 records have a publication year and 6,334 do not. The earliest years in that source (from 1584) were not verified. Counts of records are pairs of review and record, so a paper in two reviews counts twice. In the 80,661 records with two votes, 2,293 have no abstract and nine of these are final inclusions. The nine records without a Jev output were long inputs that returned HTTP 400, and none was a title-and-abstract positive or final inclusion.
 
-Records without an output counted as LLM-positive in strategies 1 and 4 and in the single-LLM comparators, and went first in the human checking order in strategies 2 and 3. Class imbalance was not addressed by resampling or weighting, because the criterion is evaluated review by review. In external validation 2, 184 of 519 final inclusions were left out of the main analysis (125 with three or more votes, 44 with one and 15 with none).
+Records without an output counted as LLM-positive in strategies 1 and 4 and in the single-LLM comparators, and went first in the human checking order in strategies 2 and 3. Class imbalance was not addressed by resampling or weighting, because the criterion is evaluated review by review. In external validation 2, 182 of 517 final inclusions were left out of the main analysis (123 with three or more votes, 44 with one and 15 with none).
 
 ## LLM requests
 
@@ -74,5 +74,7 @@ The prompt comes from an earlier replication with Jev. Version 1.13 added one se
 | Subpopulation-type inclusions (66 of external validation 1, 335 of external validation 2) | Claude marked each record as count, unsure or do not count | First author confirmed records marked count or unsure (29 and 69). Records marked do not count were not inspected |
 | Eligibility conditions not passed to Jev (61 reviews) | Claude Opus 5.5 | First author confirmed all 61 with the LLM's reading in view |
 | Study designs of the studies still missed (31) | Claude Opus 5.5 | Not needed under the rule, because none was marked as a mismatch or unsure |
+
+In external validation 2 the matching of final inclusions to records was checked as follows. The first author inspected 132 of 519 linked records. The other 387 were accepted without inspection because title, first author and year matched (381 records) or only the year differed, by one (six records). Of the records inspected in this check, two were different documents and were removed, which left 130 inspected of 517. Sixteen were other versions of the included report and stayed.
 
 No label was annotated independently by two humans, so inter-annotator agreement was not measured. Quotes from the LLMs were checked by code against the source text. The content of their judgements was not.

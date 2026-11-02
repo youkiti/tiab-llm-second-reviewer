@@ -121,7 +121,7 @@ The direction of the difference in full-text assessment depended on the assumed 
 
 <!-- outline 4.2 (real votes) -->
 
-External validation 2 comprised 10 reviews with real dual-screening votes. Of 90,593 records, 80,661 had two votes and entered the analyses, and these held 335 of the 519 final inclusions. The second-screener strategy caught all 335 final inclusions whichever of the two humans was kept (670 of 670 inclusion-human combinations). Dual independent screening caught 314 of 335 (Table 3). LLM-only screening, the union of Jev and Qwen, also caught all 335, and Jev alone caught 333.
+External validation 2 comprised 10 reviews with real dual-screening votes. Of 90,593 records, 80,661 had two votes and entered the analyses, and these held 335 of the 517 final inclusions. The second-screener strategy caught all 335 final inclusions whichever of the two humans was kept (670 of 670 inclusion-human combinations). Dual independent screening caught 314 of 335 (Table 3). LLM-only screening, the union of Jev and Qwen, also caught all 335, and Jev alone caught 333.
 
 #### Overlap and the nature of the misses
 
@@ -173,7 +173,7 @@ We conducted a retrospective simulation study with a pre-specified external vali
 
 **External validation 1.** We used 61 reviews from the same benchmark that were not used in development (383,511 records; 2,629 final inclusions; Table 1). Fifty-three were intervention reviews, four diagnostic test accuracy reviews and four qualitative reviews. Forty-two had a last search on or after 1 January 2023.
 
-**External validation 2 (real dual-screening votes).** From published data with real dual-screening votes [Vembye 2025] we used the 10 reviews for which we could add final inclusions and eligibility criteria (90,593 records), mostly in social science and education. The authors of that dataset did not run GPT on these 10 reviews. We added final inclusions and eligibility criteria from the published reviews. For final inclusions, an LLM drafted the list and the first author confirmed it. Whether the real votes were initial independent decisions or votes made after consulting each other cannot be told from the published data.
+**External validation 2 (real dual-screening votes).** From published data with real dual-screening votes [Vembye 2025] we used the 10 reviews for which we could add final inclusions and eligibility criteria (90,593 records), mostly in social science and education. The authors of that dataset did not run GPT on these 10 reviews. We added final inclusions and eligibility criteria from the published reviews. For final inclusions, an LLM listed the included studies from each review and a script matched them to the records by DOI or exact title. The first author inspected 130 of the resulting 517 records. The other 387 were accepted without inspection because their title, first author and year matched, with the year allowed to differ by one. Whether the real votes were initial independent decisions or votes made after consulting each other cannot be told from the published data.
 
 **Reference standard.** We scored sensitivity against final inclusions. Each record carried two labels: the title-and-abstract label (whether the review team sent it to full-text assessment) and the final inclusion label (whether it was included in the review). In the benchmark, a record found in neither the included nor the excluded studies of the review was taken as title-and-abstract negative, which was an inference. Final inclusions that the rebuilt search did not return were outside the denominator of sensitivity: 772 of 5,351 included PMIDs (14.4%) in the development reviews and 680 of 3,309 (20.6%) in external validation 1. During a strategy, human checking revealed only the title-and-abstract label. Final inclusions were never revealed to the strategies. Recall refers to title-and-abstract labels and sensitivity to final inclusions.
 
@@ -217,7 +217,7 @@ We fixed the protocol (version 2.0) and the execution plan in a repository commi
 
 ### Analysis of external validation 2
 
-In external validation 2 we used the real votes as observed, and only records with two votes entered the analyses (80,661 records; 335 of 519 final inclusions). Dual independent screening was the union of the real votes. For one human and for one human plus an LLM, we retained each of the two humans in turn and weighted the two cases equally. This gave a denominator of 670 inclusion-human combinations. The review-level intervals for these rows are therefore too narrow. A record proceeded to full-text assessment when the human or the LLM selected it. This external validation was planned as pre-registration exploration with no criterion. All 10 reviews reaching 0.95 would give a one-sided 95% Clopper–Pearson lower limit of 0.741, so it cannot test the criterion.
+In external validation 2 we used the real votes as observed, and only records with two votes entered the analyses (80,661 records; 335 of 517 final inclusions). Dual independent screening was the union of the real votes. For one human and for one human plus an LLM, we retained each of the two humans in turn and weighted the two cases equally. This gave a denominator of 670 inclusion-human combinations. The review-level intervals for these rows are therefore too narrow. A record proceeded to full-text assessment when the human or the LLM selected it. This external validation was planned as pre-registration exploration with no criterion. All 10 reviews reaching 0.95 would give a one-sided 95% Clopper–Pearson lower limit of 0.741, so it cannot test the criterion.
 
 ### Analyses added after the results were seen
 
@@ -299,7 +299,7 @@ R.S. reports grants from the Osake-no-Kagaku Foundation and speaker's honoraria 
 | --- | --- | --- | --- |
 | Reviews | 189 | 61 | 10 |
 | Records | 816,035; 1,698 [578.5, 5,197.5] | 383,511; 3,015 [895, 7,171] | 90,593; 9,109.5 [4,792, 13,725] |
-| Final inclusions | 4,579; 14 [6, 29.5] | 2,629; 20 [11.5, 50.5] | 519; 39.5 [11.25, 87.75] |
+| Final inclusions | 4,579; 14 [6, 29.5] | 2,629; 20 [11.5, 50.5] | 517; 39.5 [11.25, 87.75] |
 | Title-and-abstract positives | 10,215; 36 [20, 72.5] | 4,840; 40 [28.5, 134.5] | 3,658; 375.5 [236.5, 478] |
 | Final inclusions per record (%) | 1.0% [0.2%, 3.2%] | 1.0% [0.3%, 2.4%] | 0.5% [0.1%, 1.3%] |
 | Reviews with fewer than 20 final inclusions | 118 (62.4%) | 30 (49.2%) | 3 (30.0%) |
@@ -307,7 +307,7 @@ R.S. reports grants from the Osake-no-Kagaku Foundation and speaker's honoraria 
 | Review type: intervention / diagnostic accuracy / qualitative | not recorded | 53 / 4 / 4 | not recorded |
 | Last search date: range; on or after 2023-01-01 | 2015-01-20 to 2025-09-01; 13 (6.9%) | 2018-01-24 to 2025-08-07; 42 (68.9%) | not recorded |
 
-For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 519 final inclusions, 335 had two votes and were used in the analyses.
+For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 517 final inclusions, 335 had two votes and were used in the analyses.
 
 ### Table 2. The four strategies against the criterion (external validation 1, 61 reviews)
 
