@@ -47,7 +47,7 @@
 4. **判定：** レビュー単位で感度0.95以上かを二値にし、成功割合の片側95% Clopper–Pearson 下限が0.90を超えるか。戦略ごとの8行。合格は未達2件まで（下限 0.9004）。多重性の補正はせず、合格した中から1つを選ばない（計画書 6.2・13節）。
 5. **実票での検証：** Vembye 2025 の公開データのうち、2人分の記録された票がそろう10レビュー（90,593レコード）。票が初回の独立判定か、相互に参照した後の票かは、公開データからは分からない（探索の記録 3.11 の限界）。最終組み入れは元レビューから AI が下書きし研究責任者が確定。ヒトA∨B とヒトA∨AI・ヒトB∨AI、AI だけ（Jev 単独、Jev か Qwen）を同じ対象で比べた。
 6. **結果を見た後の解析（方法で一括して書く）：** 外部検証の結果を見た後に足した解析は、方法のこの項にまとめて書き、結果の節では「事後なので示さない」といった注記を付けずに数字を示し、解釈と限界は考察で扱う（疫学論文の書き方。研究責任者、2026-10-22）。対象は、研究単位の感度、特異度0.98の感度分析、人の誤りの仮定を振った格子（P1）、総費用（P2）、Vembye の頑健性と8通りの判定表（P3）、開発との重なり・しきい値の曲線・渡していない基準の節（P4）、部分集団型の数え上げ、研究デザインの点検、61レビューどうしの共有の感度分析、一般的な一文を足す実験。それぞれ、定義を計算や読む前に固定したコミットを書く。
-7. **重みが公開された判定モデル（登録前の探索、補足表 S21）：** Jev は提供者の API でしか使えないので、重みが公開された同種の判定モデル Decision 2.0 Lux 9B を、開発データの固定済み30レビューから流す前に選んだ7レビュー（37,215レコード、最終組み入れ209件）に当て、Jev・Qwen・DeepSeek の保存済みの出力と同じ集計で並べた（探索の記録 3.10、`docs/experiment_plan_vega.md`）。合否の目安は置いていない。4戦略と外部検証には使っていない。
+7. **重みが公開された判定モデル（登録前の探索、補足表 S15）：** Jev は提供者の API でしか使えないので、重みが公開された同種の判定モデル Decision 2.0 Lux 9B を、開発データの固定済み30レビューから流す前に選んだ7レビュー（37,215レコード、最終組み入れ209件）に当て、Jev・Qwen・DeepSeek の保存済みの出力と同じ集計で並べた（探索の記録 3.10、`docs/experiment_plan_vega.md`）。合否の目安は置いていない。4戦略と外部検証には使っていない。
 8. **報告指針（研究責任者の選択、2026-10-25）：** TRIPOD-LLM と RAISE に沿って書く。引用は codex の Web 調査で原文と照合した（2026-10-25）。
     - TRIPOD-LLM：Gallifant J ほか. The TRIPOD-LLM reporting guideline for studies using large language models. Nat Med 2025;31:60–69. doi:10.1038/s41591-024-03425-5。チェックリストは https://www.tripod-statement.org/tripod-llm/ 。研究の型ごとに当てはまる項目を報告する（"Items applicable to every type and task covered in the study should be reported."）。この研究は既存の LLM の評価（E）と分類（C：“Assigning predefined labels to text data.”）に当たる。補足に項目番号・本文の位置・当てはまらない理由の対応表を付ける。患者データや臨床アウトカムを条件にする項目（16a〜d など）は当てはまらない理由を書いて残す。
     - RAISE：Responsible use of AI in evidence SynthEsis 1〜3（Thomas J ほか、OSF、doi:10.17605/OSF.IO/FWAUD）。本体は OSF に v.4（2026-09-25 更新）がある（RAISE 1 recommendations https://osf.io/download/d5ajy/ 、RAISE 2 building and evaluating https://osf.io/download/y26pj/ 、RAISE 3 selecting and using https://osf.io/download/kd9q5/ 。2026-10-25 に OSF の API で一覧を確認）。RAISE 2 は2026-10-25 に研究責任者が落とした PDF で読んだ（表紙の版表示は "DRAFT FOR CONSULTATION AND REVISION Version 4. 25 August 2026"。意見募集のための草案なので、引くときは版と日付を書く）。評価研究の報告は「Reporting guidelines and guidance」（pp.23〜25）にあり、"While there are not yet widely adopted reporting standards for AI tools in evidence synthesis" として、Kolbinger らの枠組みを系統的レビュー向けに直した項目を示す。項目は、Introduction（既存の道具、AI の道具の名前・版・開発者・入手方法・働きと人の監督、目的）、Methods（評価の設計：前向きか後ろ向きか、評価の場面、データの出所、データの選び方、前処理、正解の作り方と精度の確保、モデルの種類と版、道具とプロンプトの開発と汚染の防ぎ方、性能の指標とばらつき、解析の方法と内的・外的妥当性、誤りの分析、解釈）、Results（方法の順に）、Discussion（強みと限界・一般化、偏り、実務での価値と費用、使い方の含意：統合の結論を損なう危険）、Other（倫理）。スクリーニングの評価については、全範囲を覆う正解の集合で感度が十分に高いかを見ること（pp.17〜18）を求める。補足の対応表は TRIPOD-LLM だけにし、RAISE 2 の対応表は付けない。本文では TRIPOD-LLM と RAISE 2 の2つを引用する（研究責任者、2026-10-25）。あわせて、4団体の共同声明（Flemyng E ほか、Cochrane・Campbell・JBI・CEE、2025。Environ Evid 2025;14:20、doi:10.1186/s13750-025-00374-5。ほか3誌に同時掲載）の要求（"Any use of AI or automation that makes or suggests judgements should be fully and transparently reported in the evidence synthesis report."）も引く。RAISE は草案なので「RAISE に準拠」とは書かず、「RAISE 2（草案 v4）の報告項目を参照した」と書く。
@@ -67,7 +67,7 @@
 | 原稿の見出し | 中身（この骨組みの節） |
 |---|---|
 | Characteristics of the reviews | 表1、データの順と問いの案内 |
-| Development of the screening strategies | 4.6 の開発189の成績を1段落（感度の分母は186）。表は補足 S1 |
+| Development of the screening strategies | 4.6 の開発189の成績を1段落（感度の分母は186）。表は補足表 S1 |
 | External validation 1 with simulated human decisions | 以下の5小見出し |
 | └ Strategy variants | 4.1 の8行の合否（冒頭の文で主張と独立の条件を述べる）、見落とし11対51・36対83。表2、図1 |
 | └ Dependence on the human error assumptions | 4.2 の仮定の格子と研究内でそろう誤り。図2 |
@@ -404,7 +404,7 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 | 12 | 新規の SR で基準が読みながら変わる問題に、静的な再生は答えていない | 答えていないと認める。人1人が全件を読む手順がこの変化を吸収できるかは、前向きの検証で確かめる仮説として研究の含意（research implication）に置く。基準が読みながら変わることの論拠は、下の二段構えの表 | 8節、7.0 の二段構え | この研究は固定した基準・保存した判定に対する既知の組み入れの保持を測った |
 | 13 | AI の出力は1回の実行で、再実行すると結果が変わる | 結果は保存した1回の出力に条件付くと明記する。同じ基準で流し直すと、部分集団型66件中7件が0.3をまたいだ | 8節、7節（一文を足す実験） | 再実行・モデル更新を含む運用の再現性は評価していない |
 | 14 | 一般的な一文を足して効かなかったからといって、「線はレビューごとの解釈で決まる」とは言えない | 言えるのは「試した一般的な一文では十分な改善が得られなかった」まで。レビューごとに部分集団を名指しする基準は次の実験の仮説 | 7節（一文を足す事後の実験） | 一文1通り、Jev だけ |
-| 15 | Jev は提供者の API でしか使えず、版が廃止されれば結果を出し直せない | 重みが公開された Lux 9B を開発の7レビューに当てると、集計の精度は Jev に近かった（最終組み入れの見落とし 5件と10件、人手確認に回る件数は0.85倍）。Lux 9B は版を固定でき、手元の計算機で重みから動かすと、提供経路での350件と出力の差は最大0.008、しきい値0.3での判定の入れ替わりは0件だった | 3節の7、補足表 S21（探索の記録 3.10） | 7レビューの登録前の探索で、区間は不安定。1件ずつの判定は一致しない（κ 0.643）ので「Jev と同じ結果」とは書かず、「集計の精度が近い」までにする。Lux 9B を戦略に組み込む、または Jev の代わりに使うなら、新しい決定と別の検証データが要る（計画書 6節） |
+| 15 | Jev は提供者の API でしか使えず、版が廃止されれば結果を出し直せない | 重みが公開された Lux 9B を開発の7レビューに当てると、集計の精度は Jev に近かった（最終組み入れの見落とし 5件と10件、人手確認に回る件数は0.85倍）。Lux 9B は版を固定でき、手元の計算機で重みから動かすと、提供経路での350件と出力の差は最大0.008、しきい値0.3での判定の入れ替わりは0件だった | 3節の7、補足表 S15（探索の記録 3.10） | 7レビューの登録前の探索で、区間は不安定。1件ずつの判定は一致しない（κ 0.643）ので「Jev と同じ結果」とは書かず、「集計の精度が近い」までにする。Lux 9B を戦略に組み込む、または Jev の代わりに使うなら、新しい決定と別の検証データが要る（計画書 6節） |
 
 **検証していない人の配置（反論「なぜその配置を試さなかったか」）。** codex（gpt-6-astra、max）に、結果を見せて別の配置を洗い出させた10候補（2026-10-22）を、研究責任者が点検ページで判断した。考察では次のように答える。
 
@@ -628,6 +628,7 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 - **Abstract と Introduction（2026-11-02、Doc の rev 102）。** Abstract は人の感度の仮定を明示し（simulated humans, sensitivity 0.87）、"and only with independent errors" は本人が削除、語順を変えた（149語）。Introduction は第1段落を3文に言い換え、時間の数字を Oami 2024 の実測（1人100件あたり中央値17.2分）にした。17 person-hours は 3,000 件（外部検証の中央値 3,015 件）からの計算。研究目的の文を足し、未解明の文を RQ に合わせ、戦略4は delegating の表現にした（human-on-the-loop とは呼ばない。2026年秋の文献の codex 調査による）。
 - **読みやすさと値のレビューの反映（2026-11-02、研究責任者のカード）。** Fable xhigh と gpt-6-astra xhigh の読みやすさのレビュー、gpt-6-astra max の値の照合を受けた。戦略の名前は図表でも本文にそろえる：Second-screener strategy、Hybrid audit（2a）、Adaptive audit（2b）、Set-depth rule 1〜3、LLM-only screening（この項は、下の「表の行の One human + Jev はそのまま」「表2の行名 Jev or Qwen positive はそのまま」を改める）。Two humans、One human、One human + Qwen、Jev alone、Qwen alone の参考行はそのまま。Results の冒頭に小節 Criterion and how to read the results を置き、基準（61件中2件まで）、報告単位、人の仮定、閾値0.3をそこに集める。Results 本文は未達のレビュー数と合否だけにし、下側信頼限界は表2に任せる。Introduction で和集合の規則と4戦略の名前を定義する。Abstract と Discussion の実票の結果は all 335 final inclusions と書く。見落としが少ないという言い切りは人の感度0.87に限定し、感度0.98と0.95で相関ありでは2人が少ないこと、そのとき両方とも多くの反復で基準を満たすことを書く。17レビューの除外は「未達が最大1件減る」、256通りは「合否は変わらない」と分けて書き、44レビューの下限（戦略1は0.897）は補足表に置く。特異度0.98の比は同じ誤りの設定で0.194対0.069、約2.8倍に直した。
 - **読みやすさの23件の採否（2026-11-02、研究責任者、判定ページ）。** 戦略2・3の1記録を2判定と数えるのは、人が確認する記録を2人が読む想定だからと Methods に書く。考察は詳細な数字を避けて抽象化する（第4段落）。pilot の文は削る。Methods の Randomness は、固定した乱数の種で無作為に抽出したことだけを書き、seed の値は解析コードに任せる。pre-registration exploration は Open-weight model の節では使わず、Qwen と DeepSeek は従来型の open-weight LLM と書く。表2の監査戦略の全文確認の列は † だけにし、値は注に移す。Abstract は語数の上限のため with correlated human-LLM errors とする。
+- **補足の番号（2026-11-02、研究責任者のカード）。** 図と表を別の通し番号にする（Supplementary Figure S1〜S3、Supplementary Table S1〜S17）。どちらも本文の初出順。2a の経路は補足表 S3 に足した。層別（S17）と不一致のばらつき（図 S3）は Methods の末尾から引く。
 - **Abstract の肝の数字（2026-11-02、Doc の rev 71）。** 見落としの件数（11 対 51、36 対 83）をやめ、0.95 感度に届いたレビューの割合（98% 対 90%、93% 対 82%）にした（研究責任者が確定）。主要基準そのものの数字で、分母は 61 レビュー（60、55、57、50）。語数のため reading to a set depth は第5文から落とし、第3文の only strategy に任せた。第1文は labour-intensive の形にした。
 - **用語を論文全体で統一する（研究責任者、2026-10-26、カード）。**
     - 人1人が全件を判定し、2人目の独立したスクリーナーを LLM にする手順は **an LLM as the second screener**（例：*screening with an LLM as the second screener*）。初出で「人1人と LLM が全件を独立に判定し、どちらかが組み入れとした文献は全文確認に進む（和集合）」と定義する。和集合の規則は名前からは読めないので、定義で必ず補う。
@@ -640,7 +641,7 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
     - **1件ごとの判定：** 人は **title-and-abstract decisions**、LLM は **outputs**、陽性・陰性は **LLM-positive / LLM-negative**。**judgement** は8行の判定（eight judgements）だけに使う。
     - **戦略1：** 手順を指すときは **the second-screener strategy**（または *screening with an LLM as the second screener*）。**the second screener** は LLM の役割だけに使う。
     - **戦略4：** 本文では **LLM-only screening**（初出で Jev or Qwen positive と定義）。参考行の単一モデルは **a single LLM (Jev alone)** と書き分ける。表2の行名「Jev or Qwen positive」「Jev alone」はそのまま。
-    - **部分集団型：** **subpopulation-type inclusions**（subgroup は subgroup analysis と紛れるので使わない。補足表 S17 と Handbook 3.2.1 の subpopulations にそろう）。
+    - **部分集団型：** **subpopulation-type inclusions**（subgroup は subgroup analysis と紛れるので使わない。補足表 S8 と Handbook 3.2.1 の subpopulations にそろう）。
     - **関連報告：** **secondary reports of included studies**（MECIR C42 の文言にそろう。初出で「組み入れた研究の追加の報告（二次解析、付随する質的研究など）」と定義）。trials ではなく studies。
     - **D-31：** **inclusions not decidable from the title and abstract**、初出の後は **abstract-undecidable inclusions**。
     - **表：** 表2と図1の行頭の「1.〜8.」を外し、**Strategy 列**（1, 1, 2a, 2b, 3, 3, 3, 4）を足す。表2・表3・S8・S9・S16 の列見出し「Procedure」は **Strategy** にし、参考行は「Ref.」で区別する。

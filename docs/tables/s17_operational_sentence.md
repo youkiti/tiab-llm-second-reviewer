@@ -1,4 +1,4 @@
-# Table S14: Jev rerun with one general sentence on subpopulations added to the criteria
+# Table S13: Jev rerun with one general sentence on subpopulations added to the criteria
 
 A = the original long criteria, rerun; B = the same criteria with one sentence added: studies whose participants all belong to a subpopulation of the review's population are included even when the subpopulation is not named in the criteria. Jev (jev-1.13.0), threshold 0.3; 1,401 records × 2 conditions, all outputs valid. Plan fixed before any request (`docs/posthoc_operational_criteria_plan.md`).
 
