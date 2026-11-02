@@ -118,6 +118,7 @@ def to_docx(markdown, docx, landscape):
 
 def supplement_markdown():
     text = (ROOT / "docs" / "supplement.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    text += "\n" + (ROOT / "docs" / "tripod_llm_checklist.md").read_text(encoding="utf-8").replace("\r\n", "\n")
     blocks = [widen(b) if b.startswith("|") else b for b in text.split("\n\n")]
     return "\n\n".join(blocks)
 
