@@ -15,7 +15,7 @@
 | Ref. | Jev alone | 11 | 0.72 | not applicable | 0.00 | 0.98 [0.97, 0.99] | 79 / 22 | 0.16 [0.13, 0.20] |
 | Ref. | Qwen alone | 11 | 0.72 | not applicable | 0.00 | 0.98 [0.97, 0.99] | 92 / 21 | 0.13 [0.11, 0.17] |
 
-The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record.
+The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record. Final inclusions were counted by report.
 
 Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.
 

@@ -200,7 +200,7 @@ def make_tables(root):
     audit_share = audit_shares.pop()
     add("table2.md", "Table 2: The four strategies against the criterion (external validation 1, 61 reviews)",
         [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower confidence limit", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]"], rows)],
-        ["The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record.",
+        ["The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record. Final inclusions were counted by report.",
          "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
          "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",
