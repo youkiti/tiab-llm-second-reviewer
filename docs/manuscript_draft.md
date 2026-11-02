@@ -243,11 +243,11 @@ In addition to the LLMs evaluated in this study, the authors used OpenAI Codex, 
 
 ## Data availability
 
-Protocol, decision log, plans and aggregate results are available at https://github.com/youkiti/tiab-llm-second-screener. <!-- to be made public at preprint submission --> Record-level labels of the benchmarks are withheld to avoid their use in model training; they are available to editors and reviewers on request. The screening data used in external validation 2 are available from the original authors' repository [Vembye 2025].
+Protocol, decision log, plans and aggregate results are available at https://github.com/youkiti/tiab-llm-second-reviewer. <!-- to be made public at preprint submission --> Record-level labels of the benchmarks are withheld to avoid their use in model training; they are available to editors and reviewers on request. The screening data used in external validation 2 are available from the original authors' repository [Vembye 2025].
 
 ## Code availability
 
-The code for the simulation, the replays and the tables and figures is available at https://github.com/youkiti/tiab-llm-second-screener under the MIT licence. The repository also holds the prompt, the request settings, the selection of reviews, the processing of records, the labelling procedures, and run times and costs (docs/methods_details.md). <!-- to be made public at preprint submission -->
+The code for the simulation, the replays and the tables and figures is available at https://github.com/youkiti/tiab-llm-second-reviewer under the MIT licence. The repository also holds the prompt, the request settings, the selection of reviews, the processing of records, the labelling procedures, and run times and costs (docs/methods_details.md). <!-- to be made public at preprint submission -->
 
 ## Acknowledgements
 
