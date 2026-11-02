@@ -15,7 +15,7 @@ Sources:
 Status: the whole text was proofread and revised by the corresponding author in the Claude Doc https://claude.ai/artifact/Nqijq5K7Gp3XtNpWrkgPsu (rev 60, 2026-11-01); it has not yet been reviewed by the coauthors. Numbers come only from the outline. Citations are placeholders [Author year] to be numbered.
 -->
 
-**Authors:** Yuki Kataoka¹⁻⁶, Ryuhei So³,⁷,⁸, Yasushi Tsujimoto³,⁹,¹⁰, Atsushi Mizuno¹¹, Rikuta Hamaya¹², Hisashi Noma¹³,¹⁴, Kimi Oseto¹⁵, Toshi A. Furukawa¹⁰
+**Authors:** Yuki Kataoka^1–6^, Ryuhei So^3,7,8^, Yasushi Tsujimoto^3,9,10^, Atsushi Mizuno^11^, Rikuta Hamaya^12^, Hisashi Noma^13,14^, Kimi Oseto^15^, Toshi A. Furukawa^10^
 
 **Affiliations:**
 
@@ -37,7 +37,7 @@ Status: the whole text was proofread and revised by the corresponding author in 
 
 **Corresponding author:** Yuki Kataoka (youkiti@gmail.com)
 
-**ORCID:** Yuki Kataoka 0000-0001-7982-5213; Ryuhei So 0000-0002-9838-350X; Yasushi Tsujimoto 0000-0002-7214-5589; Atsushi Mizuno 0000-0002-7596-7633; Rikuta Hamaya 0009-0001-2129-8956; Hisashi Noma 0000-0002-2520-9949; Toshi A. Furukawa 0000-0003-2159-3776
+**ORCID:** Yuki Kataoka <https://orcid.org/0000-0001-7982-5213>; Ryuhei So <https://orcid.org/0000-0002-9838-350X>; Yasushi Tsujimoto <https://orcid.org/0000-0002-7214-5589>; Atsushi Mizuno <https://orcid.org/0000-0002-7596-7633>; Rikuta Hamaya <https://orcid.org/0009-0001-2129-8956>; Hisashi Noma <https://orcid.org/0000-0002-2520-9949>; Toshi A. Furukawa <https://orcid.org/0000-0003-2159-3776>
 
 ## Abstract
 

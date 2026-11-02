@@ -5,6 +5,7 @@ Citations [Author year] become superscript numbers in order of first citation.
 
 Usage:
     python scripts/build_final_docx.py --out-dir final --stem "LLM second screener" --date 2026-11-02
+    python scripts/build_final_docx.py --out-dir final --date 2026-11-02 --spacing 1  # single-spaced, for arXiv
 """
 import argparse
 import re
@@ -89,10 +90,10 @@ def insert_after(body, anchor, addition):
     return body[:end] + "\n\n" + addition + body[end:]
 
 
-def to_docx(markdown, docx, landscape):
-    """Run pandoc, then scale every table to the text width."""
-    subprocess.run(["pandoc", str(markdown), "-f", "markdown", "-t", "docx", f"--reference-doc={ROOT / 'docs' / 'reference.docx'}", f"--resource-path={ROOT}", "-o", str(docx)], check=True)
-    width = 13000 if landscape else 9000
+def to_docx(markdown, docx, landscape, single):
+    """Run pandoc, scale every table to the text width, and set the line spacing."""
+    subprocess.run(["pandoc", str(markdown), "-f", "markdown", "-t", "docx", f"--reference-doc={ROOT / 'docs' / 'reference.docx'}", "--syntax-highlighting=none", f"--resource-path={ROOT}", "-o", str(docx)], check=True)
+    width = 12900 if landscape else 9000
     temporary = docx.with_suffix(".tmp")
 
     def grid(match):
@@ -104,11 +105,16 @@ def to_docx(markdown, docx, landscape):
             data = source.read(item.filename)
             if item.filename == "word/document.xml":
                 xml = re.sub(r"<w:tblGrid>.*?</w:tblGrid>", grid, data.decode("utf-8"), flags=re.S)
+                # Keep each table row on one page, and each header row with the row after it.
+                xml = re.sub(r"<w:tr>(?!<w:trPr>)", "<w:tr><w:trPr><w:cantSplit /></w:trPr>", xml).replace("<w:tr><w:trPr><w:tblHeader", "<w:tr><w:trPr><w:cantSplit /><w:tblHeader")
+                xml = re.sub(r"<w:tr><w:trPr><w:cantSplit /><w:tblHeader.*?</w:tr>", lambda m: m.group(0).replace('<w:pStyle w:val="Compact" />', '<w:pStyle w:val="Compact" /><w:keepNext />'), xml, flags=re.S)
                 if landscape:
                     xml, n = re.subn(r"<w:pgSz [^>]*/>", '<w:pgSz w:w="15840" w:h="12240" w:orient="landscape" />', xml)
                     if n == 0:
-                        xml = xml.replace("</w:body>", '<w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape" /><w:pgMar w:top="1080" w:right="1296" w:bottom="1080" w:left="1296" w:header="720" w:footer="720" w:gutter="0" /></w:sectPr></w:body>')
+                        xml = xml.replace("</w:body>", '<w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape" /><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0" /></w:sectPr></w:body>')
                 data = xml.encode("utf-8")
+            if item.filename == "word/styles.xml" and single:
+                data = data.replace(b'w:line="360"', b'w:line="240"')
             target.writestr(item, data)
     temporary.replace(docx)
     with zipfile.ZipFile(docx) as check:
@@ -116,9 +122,20 @@ def to_docx(markdown, docx, landscape):
             raise ValueError("damaged docx")
 
 
-def supplement_markdown():
+def checklist(single):
+    """Keep the page column of the chosen line spacing."""
+    lines = []
+    for line in (ROOT / "docs" / "tripod_llm_checklist.md").read_text(encoding="utf-8").replace("\r\n", "\n").split("\n"):
+        if line.startswith("|"):
+            cells = line.strip("|").split("|")
+            line = "|" + "|".join(cells[:4] + [cells[5 if single else 4].replace("Page, single-spaced", "Page")]) + "|"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def supplement_markdown(single):
     text = (ROOT / "docs" / "supplement.md").read_text(encoding="utf-8").replace("\r\n", "\n")
-    text += "\n" + (ROOT / "docs" / "tripod_llm_checklist.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    text += "\n" + checklist(single)
     blocks = [widen(b) if b.startswith("|") else b for b in text.split("\n\n")]
     return "\n\n".join(blocks)
 
@@ -128,8 +145,11 @@ def main():
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--stem", default="LLM second screener")
     parser.add_argument("--date", required=True)
+    parser.add_argument("--spacing", choices=["1.5", "1"], default="1.5", help="1.5 for the coauthors, 1 for arXiv")
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    single = args.spacing == "1"
+    label = " single-spaced" if single else ""
     text = (ROOT / "docs" / "manuscript_draft.md").read_text(encoding="utf-8").replace("\r\n", "\n")
     text = re.sub(r"[ \t]*<!--.*?-->", "", text, flags=re.S)
     text = re.sub(r"[ \t]+\n", "\n", text)
@@ -150,8 +170,8 @@ def main():
     legend1 = re.search(r"\*\*Figure 1\..*", legends).group(0)
     legend2 = re.search(r"\*\*Figure 2\..*", legends).group(0)
     figures = ROOT / "docs" / "figures"
-    figure1 = f"![]({figures.as_posix()}/external61_figure1.png){{width=6.3in}}\n\n{legend1}"
-    figure2 = f"![]({figures.as_posix()}/posthoc_p1a.png){{width=6.3in}}\n\n{legend2}"
+    figure1 = f"![]({figures.as_posix()}/external61_figure1.png){{width=6.25in}}\n\n{legend1}"
+    figure2 = f"![]({figures.as_posix()}/posthoc_p1a.png){{width=6.25in}}\n\n{legend2}"
 
     def table(start, end):
         block = between(start, end)
@@ -164,15 +184,16 @@ def main():
     body = insert_after(body, "External validation 2 comprised 10 reviews", table("### Table 3.", "## Supplementary Information"))
 
     body, references = number_citations(body, read_references())
-    out = f"{title}\n\n{title_page}\n\n{body}\n\n## References\n\n" + "\n".join(references) + "\n"
+    # Blank lines keep the list loose: pandoc would give a tight list the table style Compact.
+    out = f"{title}\n\n{title_page}\n\n{body}\n\n## References\n\n" + "\n\n".join(references) + "\n"
     if "—" in out:
         raise ValueError("em dash in the manuscript")
     manuscript = args.out_dir / "manuscript.md"
     manuscript.write_text(out, encoding="utf-8", newline="\n")
-    to_docx(manuscript, args.out_dir / f"{args.stem} manuscript final {args.date}.docx", False)
+    to_docx(manuscript, args.out_dir / f"{args.stem} manuscript final {args.date}{label}.docx", False, single)
     supplement = args.out_dir / "supplement.md"
-    supplement.write_text(supplement_markdown(), encoding="utf-8", newline="\n")
-    to_docx(supplement, args.out_dir / f"{args.stem} supplement final {args.date}.docx", True)
+    supplement.write_text(supplement_markdown(single), encoding="utf-8", newline="\n")
+    to_docx(supplement, args.out_dir / f"{args.stem} supplement final {args.date}{label}.docx", True, single)
     print(args.out_dir, len(out.split()), "words,", len(references), "references")
 
 
