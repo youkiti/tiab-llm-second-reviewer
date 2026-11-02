@@ -25,7 +25,9 @@ Paired A and B: 3 rescued (A negative, B positive), 0 lost. Difference in share 
 
 | Title-and-abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
 |---|---:|---:|---:|---|
-| Positive | 500 | 0.720 | 0.694 | −0.026 [−0.079, +0.006] |
-| Negative | 500 | 0.128 | 0.126 | −0.002 [−0.015, +0.010] |
+| Positive | 500 | 0.72 | 0.69 | −0.026 [−0.079, +0.006] |
+| Negative | 500 | 0.13 | 0.13 | −0.002 [−0.015, +0.010] |
+
+Differences are shown to three decimals because they are small.
 
 Source: `docs/posthoc_operational_criteria_results.md` section 2 (outputs under `simulation/results/posthoc-operational-20261021/summary/`, produced on the DGX Spark; not copied to this machine).

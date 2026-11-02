@@ -7,7 +7,7 @@
 | Final inclusions per record (%) | 1.0% [0.2%, 3.2%] | 1.0% [0.3%, 2.4%] | 0.5% [0.1%, 1.3%] |
 | Reviews with fewer than 20 final inclusions | 118 (62.4%) | 30 (49.2%) | 3 (30.0%) |
 | Reviews with 18 or fewer title-and-abstract positives | 44 (23.3%) | 11 (18.0%) | 0 (0.0%) |
-| Review type: intervention / diagnostic accuracy / qualitative | not recorded | 53 / 4 / 4 | not recorded |
-| Last search date: range; on or after 2023-01-01 | 2015-01-20 to 2025-09-01; 13 (6.9%) | 2018-01-24 to 2025-08-07; 42 (68.9%) | not recorded |
+| Review type: intervention / diagnostic accuracy / qualitative | 166 / 14 / 9 | 53 / 4 / 4 | 9 / 0 / 1 |
+| Last search date, range | 2015-01-20 to 2025-09-01 | 2018-01-24 to 2025-08-07 | 2014-04 to 2022-05 |
 
-For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 517 final inclusions, 335 had two votes and were used in the analyses.
+For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 517 final inclusions, 335 had two votes and were used in the analyses. Review type in the development reviews and external validation 1 followed the eligibility sections of each Cochrane review: index tests for diagnostic accuracy, phenomena of interest for qualitative, otherwise intervention. For external validation 2, we read review type and the month of the last search from the published reviews.

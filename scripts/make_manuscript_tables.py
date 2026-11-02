@@ -96,7 +96,15 @@ def truth(value):
 
 
 def proportion(value):
+    return f"{float(value):.2f}".replace("-", "−")
+
+
+def proportion3(value):
     return f"{float(value):.3f}".replace("-", "−")
+
+
+def limit(value):
+    return proportion3(value) if proportion(value) == "0.90" else proportion(value)
 
 
 def effort(value):
@@ -107,8 +115,8 @@ def count(value):
     return f"{int(value):,}".replace("-", "−")
 
 
-def interval(row, estimate="re", low="re_lo", high="re_hi"):
-    return f"{proportion(row[estimate])} [{proportion(row[low])}, {proportion(row[high])}]"
+def interval(row, estimate="re", low="re_lo", high="re_hi", formatter=proportion):
+    return f"{formatter(row[estimate])} [{formatter(row[low])}, {formatter(row[high])}]"
 
 
 def fallback(row):
@@ -168,7 +176,7 @@ def make_tables(root):
         if fallback(sens):
             diagnostics["fallbacks"].append([procedure, "sens_final"])
         sensitivity_cell = estimate(sens)
-        if not fallback(sens) and proportion(sens["re"]) == "1.000":
+        if not fallback(sens) and proportion3(sens["re"]) == "1.000":
             sensitivity_cell += "‡"
             diagnostics["boundary_sensitivity"].append(procedure)
         full = fits.get((procedure, "fulltext"))
@@ -186,19 +194,19 @@ def make_tables(root):
             audit_shares.add(full_cell)
             full_cell = "†"
         criterion = "not applicable" if procedure.startswith("ref_") else ("Yes" if truth(row["pass"]) else "No")
-        rows.append([strategy_labels[procedure], label, count(row["failures"]), proportion(row["lower95"]), criterion, effort(row["effort_median"]), sensitivity_cell, f"{count(row['fn_final'])} / {count(row['reviews_with_fn'])}", full_cell])
+        rows.append([strategy_labels[procedure], label, count(row["failures"]), limit(row["lower95"]), criterion, effort(row["effort_median"]), sensitivity_cell, f"{count(row['fn_final'])} / {count(row['reviews_with_fn'])}", full_cell])
     if len(audit_shares) != 1:
         raise ValueError("strategies 2a and 2b differ in the share found by human checking")
     audit_share = audit_shares.pop()
     add("table2.md", "Table 2: The four strategies against the criterion (external validation 1, 61 reviews)",
-        [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower confidence limit", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share sent to full-text assessment, review-level median estimate [95% CI]"], rows)],
+        [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower confidence limit", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]"], rows)],
         ["The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record.",
          "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
-         "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.000 can still be below one.",
+         "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",
          f"† For strategies 2a and 2b, human checking found title-and-abstract positives in {audit_share} of all records, a quantity not comparable with the other rows.",
          "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-screener strategy: one human + Jev.",
-         "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B. We refer to both as LLMs."], ["judgement", "fit", "descriptive"])
+         "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM."], ["judgement", "fit", "descriptive"])
 
     human = index([row for row in csv_rows("human_fit", "reviews_set", "set", "rule", "measure", "events", "total", "pooled", "re", "re_lo", "re_hi") if row["reviews_set"] == "all" and row["set"] == "two_votes"], "rule", "measure")
     rules = csv_rows("human_rules", "review_id", "set", "rule", "r_final", "tp_final")
@@ -212,7 +220,7 @@ def make_tables(root):
             raise ValueError(f"{rule}: expected ten review rows")
         rows.append([HUMAN_STRATEGY.get(rule, "Ref."), label, f"{count(sens['events'])}/{count(sens['total'])} ({proportion(sens['pooled'])})", count(misses), interval(human[(rule, "selected")]), effort(human_effort)])
     add("table3.md", "Table 3: External validation 2 (10 reviews with real dual-screening votes)",
-        [markdown(["Strategy", "Setting", "Final inclusions caught (events/total and proportion)", "Reviews with a missed final inclusion", "Share sent to full-text assessment, review-level median estimate [95% CI]", "Human effort"], rows)],
+        [markdown(["Strategy", "Setting", "Final inclusions caught (events/total and proportion)", "Reviews with a missed final inclusion", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]", "Human effort"], rows)],
         ["Uses reviews_set=all and set=two_votes; sensitivity uses measure=sens_final and full-text share uses measure=selected.",
          "The One human, Second-screener strategy and One human + Qwen rows count each final inclusion once for each of the two humans (335 final inclusions and 2 humans give 670 inclusion-human combinations), so their intervals are too narrow. Reviews with a missed final inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
 
@@ -302,8 +310,8 @@ def make_tables(root):
             rows.append([f"{label}: positives {band_label}", count(values["n"]), proportion(values["median"]), "—", "—"])
         for specificity, values in row.get("no_false_positive", {}).items():
             value = values["median"]
-            formatted = f"{value:.0e}".replace("-", "−") if 0 < value < 0.001 else proportion(value)
-            probabilities.append([label, proportion(specificity), formatted, count(values["reviews_gt_0_5"])])
+            formatted = f"{value:.0e}".replace("-", "−") if 0 < value < 0.001 else (proportion3(value) if 0.001 <= value < 0.01 else proportion(value))
+            probabilities.append([label, proportion3(specificity), formatted, count(values["reviews_gt_0_5"])])
     add("s19_perfect_ranking.md", "Table S16: Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)",
         [markdown(["Stopping level / band", "Reviews", "Share read, median [Q1–Q3]", "One-human effort, median", "Sample size, median"], rows),
          markdown(["Stopping level", "Specificity", "No-false-positive probability, median", "Reviews with probability > 0.5"], probabilities)],
@@ -315,16 +323,17 @@ def make_tables(root):
     group_names = {"all": "All final inclusions", "applies=true": "Omitted sections contain eligibility conditions", "applies=false": "Omitted sections contain no eligibility conditions", "stored_negative": "Stored negatives", "ta_pos": "Title-and-abstract positive", "ta_neg": "Title-and-abstract negative"}
     rows = []
     for row in groups + negatives:
-        rows.append([group_names[row["group"]], *(count(row[key]) for key in ("n", "reviews", "a_pos", "c_pos", "rescued", "lost")), interval(row, "diff", "diff_low", "diff_high")])
+        rows.append([group_names[row["group"]], *(count(row[key]) for key in ("n", "reviews", "a_pos", "c_pos", "rescued", "lost")), interval(row, "diff", "diff_low", "diff_high", proportion3)])
     strata_rows = []
     for row in csv_rows("strata", "group", "n", "share_a", "share_c", "diff", "diff_low", "diff_high"):
-        strata_rows.append([group_names[row["group"]], count(row["n"]), proportion(row["share_a"]), proportion(row["share_c"]), interval(row, "diff", "diff_low", "diff_high")])
+        strata_rows.append([group_names[row["group"]], count(row["n"]), proportion(row["share_a"]), proportion(row["share_c"]), interval(row, "diff", "diff_low", "diff_high", proportion3)])
     flips = index(csv_rows("flips", "set", "flips", "compared"), "set")[("T1_all",)]
     add("s20_full_criteria.md", "Table S11: Jev rerun with the full eligibility criteria",
         [markdown(["T1 group", "n", "Reviews", "Positive A", "Positive C", "Rescued", "Lost", "Share difference C − A [low, high]"], rows),
          markdown(["T2 stratum", "n", "Share positive A", "Share positive C", "Difference C − A [low, high]"], strata_rows)],
         [f"Noise (same criteria rerun): {count(flips['flips'])} flips of {count(flips['compared'])} T1 records.",
-         "A = criteria as originally given; C = full criteria. Rescued = A negative to C positive; lost = A positive to C negative. Intervals use the existing review-level bootstrap results."], ["groups", "negative", "strata", "flips"])
+         "A = criteria as originally given; C = full criteria. Rescued = A negative to C positive; lost = A positive to C negative. Intervals use the existing review-level bootstrap results.",
+         "Differences are shown to three decimals because they are small."], ["groups", "negative", "strata", "flips"])
     return tables, diagnostics
 
 

@@ -24,30 +24,30 @@ These data were used for development.
 
 | Strategy | Human error assumptions | Within-study errors | Counting unit | Replications | Proportion meeting the criterion | Reviews below 0.95, median | Range | Missed final inclusions, mean |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Second-screener strategy | Independent errors | Independent across reports | Report | 200 | 0.865 | 1 | 0–5 | 10.14 |
-| Second-screener strategy | Independent errors | Independent across reports | Study | 200 | 0.995 | 0 | 0–3 | 5.49 |
-| Dual independent screening | Independent errors | Independent across reports | Report | 200 | 0.025 | 6 | 0–15 | 44.33 |
-| Dual independent screening | Independent errors | Independent across reports | Study | 200 | 0.155 | 5 | 0–10 | 24.40 |
-| Second-screener strategy | Independent errors | Fully shared within studies | Report | 200 | 0.945 | 1 | 0–3 | 10.38 |
-| Second-screener strategy | Independent errors | Fully shared within studies | Study | 200 | 1.000 | 0 | 0–2 | 5.83 |
-| Dual independent screening | Independent errors | Fully shared within studies | Report | 200 | 0.065 | 5 | 1–12 | 42.34 |
-| Dual independent screening | Independent errors | Fully shared within studies | Study | 200 | 0.060 | 6 | 1–13 | 30.54 |
-| Second-screener strategy | Independent errors | Half shared within studies | Report | 200 | 0.920 | 1 | 0–4 | 10.24 |
-| Second-screener strategy | Independent errors | Half shared within studies | Study | 200 | 1.000 | 0 | 0–2 | 5.62 |
-| Dual independent screening | Independent errors | Half shared within studies | Report | 200 | 0.070 | 6 | 0–15 | 43.12 |
-| Dual independent screening | Independent errors | Half shared within studies | Study | 200 | 0.150 | 5 | 1–11 | 24.25 |
-| Second-screener strategy | Correlated errors | Half shared within studies | Report | 200 | 0.100 | 4 | 1–9 | 33.17 |
-| Second-screener strategy | Correlated errors | Half shared within studies | Study | 200 | 0.750 | 2 | 0–4 | 17.11 |
-| Dual independent screening | Correlated errors | Half shared within studies | Report | 200 | 0.000 | 12 | 4–22 | 77.97 |
-| Dual independent screening | Correlated errors | Half shared within studies | Study | 200 | 0.005 | 8 | 2–18 | 42.06 |
-| Second-screener strategy | Correlated errors | Fully shared within studies | Report | 200 | 0.170 | 4 | 0–10 | 32.72 |
-| Second-screener strategy | Correlated errors | Fully shared within studies | Study | 200 | 0.665 | 2 | 0–5 | 17.32 |
-| Dual independent screening | Correlated errors | Fully shared within studies | Report | 200 | 0.000 | 12 | 6–20 | 77.64 |
-| Dual independent screening | Correlated errors | Fully shared within studies | Study | 200 | 0.000 | 9 | 3–17 | 45.34 |
-| Second-screener strategy | Correlated errors | Independent across reports | Report | 200 | 0.095 | 5 | 1–9 | 33.13 |
-| Second-screener strategy | Correlated errors | Independent across reports | Study | 200 | 0.700 | 2 | 0–5 | 16.84 |
-| Dual independent screening | Correlated errors | Independent across reports | Report | 200 | 0.000 | 12 | 3–20 | 78.19 |
-| Dual independent screening | Correlated errors | Independent across reports | Study | 200 | 0.005 | 8 | 2–14 | 41.33 |
+| Second-screener strategy | Independent errors | Independent across reports | Report | 200 | 0.86 | 1 | 0–5 | 10.14 |
+| Second-screener strategy | Independent errors | Independent across reports | Study | 200 | 0.99 | 0 | 0–3 | 5.49 |
+| Dual independent screening | Independent errors | Independent across reports | Report | 200 | 0.03 | 6 | 0–15 | 44.33 |
+| Dual independent screening | Independent errors | Independent across reports | Study | 200 | 0.15 | 5 | 0–10 | 24.40 |
+| Second-screener strategy | Independent errors | Fully shared within studies | Report | 200 | 0.94 | 1 | 0–3 | 10.38 |
+| Second-screener strategy | Independent errors | Fully shared within studies | Study | 200 | 1.00 | 0 | 0–2 | 5.83 |
+| Dual independent screening | Independent errors | Fully shared within studies | Report | 200 | 0.07 | 5 | 1–12 | 42.34 |
+| Dual independent screening | Independent errors | Fully shared within studies | Study | 200 | 0.06 | 6 | 1–13 | 30.54 |
+| Second-screener strategy | Independent errors | Half shared within studies | Report | 200 | 0.92 | 1 | 0–4 | 10.24 |
+| Second-screener strategy | Independent errors | Half shared within studies | Study | 200 | 1.00 | 0 | 0–2 | 5.62 |
+| Dual independent screening | Independent errors | Half shared within studies | Report | 200 | 0.07 | 6 | 0–15 | 43.12 |
+| Dual independent screening | Independent errors | Half shared within studies | Study | 200 | 0.15 | 5 | 1–11 | 24.25 |
+| Second-screener strategy | Correlated errors | Half shared within studies | Report | 200 | 0.10 | 4 | 1–9 | 33.17 |
+| Second-screener strategy | Correlated errors | Half shared within studies | Study | 200 | 0.75 | 2 | 0–4 | 17.11 |
+| Dual independent screening | Correlated errors | Half shared within studies | Report | 200 | 0.00 | 12 | 4–22 | 77.97 |
+| Dual independent screening | Correlated errors | Half shared within studies | Study | 200 | 0.01 | 8 | 2–18 | 42.06 |
+| Second-screener strategy | Correlated errors | Fully shared within studies | Report | 200 | 0.17 | 4 | 0–10 | 32.72 |
+| Second-screener strategy | Correlated errors | Fully shared within studies | Study | 200 | 0.67 | 2 | 0–5 | 17.32 |
+| Dual independent screening | Correlated errors | Fully shared within studies | Report | 200 | 0.00 | 12 | 6–20 | 77.64 |
+| Dual independent screening | Correlated errors | Fully shared within studies | Study | 200 | 0.00 | 9 | 3–17 | 45.34 |
+| Second-screener strategy | Correlated errors | Independent across reports | Report | 200 | 0.10 | 5 | 1–9 | 33.13 |
+| Second-screener strategy | Correlated errors | Independent across reports | Study | 200 | 0.70 | 2 | 0–5 | 16.84 |
+| Dual independent screening | Correlated errors | Independent across reports | Report | 200 | 0.00 | 12 | 3–20 | 78.19 |
+| Dual independent screening | Correlated errors | Independent across reports | Study | 200 | 0.01 | 8 | 2–14 | 41.33 |
 
 Human sensitivity was 0.87 and specificity was 0.80.
 Each row summarises repeated simulations under the stated assumption about errors shared by reports of the same study.
@@ -79,21 +79,21 @@ Effort is relative to two humans reading every record.
 
 | Setting | Strategy | Reviews below 0.95 | Missed final inclusions | Pooled sensitivity | Human effort, median |
 | --- | --- | --- | --- | --- | --- |
-| Sensitivity 0.87, specificity 0.80, independent errors | Hybrid audit | 48 | 341 | 0.870 | 0.50 |
-| Sensitivity 0.87, specificity 0.80, independent errors | Adaptive audit | 48 | 341 | 0.870 | 0.50 |
-| Sensitivity 0.87, specificity 0.80, independent errors | Set-depth rule 1 | 48 | 378 | 0.856 | 0.10 |
-| Sensitivity 0.87, specificity 0.80, independent errors | Set-depth rule 2 | 49 | 354 | 0.865 | 0.14 |
-| Sensitivity 0.87, specificity 0.80, independent errors | Set-depth rule 3 | 49 | 352 | 0.866 | 0.19 |
-| Sensitivity 0.87, specificity 0.80, correlated errors | Hybrid audit | 48 | 355 | 0.865 | 0.50 |
-| Sensitivity 0.87, specificity 0.80, correlated errors | Adaptive audit | 48 | 355 | 0.865 | 0.50 |
-| Sensitivity 0.87, specificity 0.80, correlated errors | Set-depth rule 1 | 49 | 379 | 0.856 | 0.10 |
-| Sensitivity 0.87, specificity 0.80, correlated errors | Set-depth rule 2 | 49 | 364 | 0.862 | 0.14 |
-| Sensitivity 0.87, specificity 0.80, correlated errors | Set-depth rule 3 | 49 | 362 | 0.862 | 0.19 |
-| Error-free human | Hybrid audit | 1 | 2 | 0.999 | 0.44 |
-| Error-free human | Adaptive audit | 0 | 5 | 0.998 | 0.47 |
-| Error-free human | Set-depth rule 1 | 6 | 45 | 0.983 | 0.10 |
-| Error-free human | Set-depth rule 2 | 6 | 16 | 0.994 | 0.14 |
-| Error-free human | Set-depth rule 3 | 4 | 14 | 0.995 | 0.19 |
+| Sensitivity 0.87, specificity 0.80, independent errors | Hybrid audit | 48 | 341 | 0.87 | 0.50 |
+| Sensitivity 0.87, specificity 0.80, independent errors | Adaptive audit | 48 | 341 | 0.87 | 0.50 |
+| Sensitivity 0.87, specificity 0.80, independent errors | Set-depth rule 1 | 48 | 378 | 0.86 | 0.10 |
+| Sensitivity 0.87, specificity 0.80, independent errors | Set-depth rule 2 | 49 | 354 | 0.87 | 0.14 |
+| Sensitivity 0.87, specificity 0.80, independent errors | Set-depth rule 3 | 49 | 352 | 0.87 | 0.19 |
+| Sensitivity 0.87, specificity 0.80, correlated errors | Hybrid audit | 48 | 355 | 0.86 | 0.50 |
+| Sensitivity 0.87, specificity 0.80, correlated errors | Adaptive audit | 48 | 355 | 0.86 | 0.50 |
+| Sensitivity 0.87, specificity 0.80, correlated errors | Set-depth rule 1 | 49 | 379 | 0.86 | 0.10 |
+| Sensitivity 0.87, specificity 0.80, correlated errors | Set-depth rule 2 | 49 | 364 | 0.86 | 0.14 |
+| Sensitivity 0.87, specificity 0.80, correlated errors | Set-depth rule 3 | 49 | 362 | 0.86 | 0.19 |
+| Error-free human | Hybrid audit | 1 | 2 | 1.00 | 0.44 |
+| Error-free human | Adaptive audit | 0 | 5 | 1.00 | 0.47 |
+| Error-free human | Set-depth rule 1 | 6 | 45 | 0.98 | 0.10 |
+| Error-free human | Set-depth rule 2 | 6 | 16 | 0.99 | 0.14 |
+| Error-free human | Set-depth rule 3 | 4 | 14 | 0.99 | 0.19 |
 
 Effort here counts one decision per record checked by the single human.
 Table 2 counts two decisions per record checked, so the error-free-human values 0.44 and 0.47 correspond to 0.87 and 0.94 in Table 2.
@@ -102,20 +102,21 @@ Table 2 counts two decisions per record checked, so the error-free-human values 
 
 | Strategy | All reviews | Below 0.95 | Lower limit | Without development overlap | Below 0.95 | Lower limit | One per shared-study cluster | Below 0.95, range | Lower limit, range |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Second-screener strategy (independent errors) | 61 | 1 | 0.925 | 44 | 1 | 0.897 | 49 | 1 | 0.907 |
-| Second-screener strategy (correlated errors) | 61 | 4 | 0.856 | 44 | 3 | 0.833 | 49 | 2–3 | 0.849–0.877 |
-| Hybrid audit | 61 | 1 | 0.925 | 44 | 1 | 0.897 | 49 | 1 | 0.907 |
-| Adaptive audit | 61 | 0 | 0.952 | 44 | 0 | 0.934 | 49 | 0 | 0.941 |
-| Set-depth rule 1 | 61 | 6 | 0.815 | 44 | 5 | 0.776 | 49 | 4–5 | 0.797–0.823 |
-| Set-depth rule 2 | 61 | 6 | 0.815 | 44 | 6 | 0.748 | 49 | 5 | 0.797 |
-| Set-depth rule 3 | 61 | 4 | 0.856 | 44 | 4 | 0.804 | 49 | 3 | 0.849 |
-| LLM-only screening | 61 | 8 | 0.776 | 44 | 7 | 0.722 | 49 | 6–7 | 0.748–0.773 |
+| Second-screener strategy (independent errors) | 61 | 1 | 0.92 | 44 | 1 | 0.897 | 49 | 1 | 0.91 |
+| Second-screener strategy (correlated errors) | 61 | 4 | 0.86 | 44 | 3 | 0.83 | 49 | 2–3 | 0.85–0.88 |
+| Hybrid audit | 61 | 1 | 0.92 | 44 | 1 | 0.897 | 49 | 1 | 0.91 |
+| Adaptive audit | 61 | 0 | 0.95 | 44 | 0 | 0.93 | 49 | 0 | 0.94 |
+| Set-depth rule 1 | 61 | 6 | 0.82 | 44 | 5 | 0.78 | 49 | 4–5 | 0.80–0.82 |
+| Set-depth rule 2 | 61 | 6 | 0.82 | 44 | 6 | 0.75 | 49 | 5 | 0.80 |
+| Set-depth rule 3 | 61 | 4 | 0.86 | 44 | 4 | 0.80 | 49 | 3 | 0.85 |
+| LLM-only screening | 61 | 8 | 0.78 | 44 | 7 | 0.72 | 49 | 6–7 | 0.75–0.77 |
 
 Limits are one-sided 95% lower confidence limits for the proportion of reviews reaching sensitivity 0.95.
 The 44-review analysis excludes reviews sharing included studies with the development data.
 With 44 reviews, one review below 0.95 puts the lower limit below 0.90.
 The 49-review analysis retains one review per cluster across all 256 combinations.
 Sensitivity counts reports.
+Limits that would round to 0.90 are shown to three decimals, because two decimals cannot show whether they exceed 0.90.
 
 ## Supplementary Table S6. Sensitivity counted by study
 
@@ -143,14 +144,14 @@ This comparison was added after the results were available.
 
 | Strategy after excluding affected reviews | Reviews | Reviews below 0.95 | Lower limit | Criterion |
 | --- | --- | --- | --- | --- |
-| Second-screener strategy (independent errors) | 52 | 1 | 0.912 | Met the criterion |
-| Second-screener strategy (correlated errors) | 52 | 4 | 0.833 | Did not meet the criterion |
-| Hybrid audit | 52 | 1 | 0.912 | Met the criterion |
-| Adaptive audit | 52 | 0 | 0.944 | Met the criterion |
-| Set-depth rule 1 | 52 | 6 | 0.785 | Did not meet the criterion |
-| Set-depth rule 2 | 52 | 4 | 0.833 | Did not meet the criterion |
-| Set-depth rule 3 | 52 | 2 | 0.884 | Did not meet the criterion |
-| LLM-only screening | 52 | 7 | 0.762 | Did not meet the criterion |
+| Second-screener strategy (independent errors) | 52 | 1 | 0.91 | Met the criterion |
+| Second-screener strategy (correlated errors) | 52 | 4 | 0.83 | Did not meet the criterion |
+| Hybrid audit | 52 | 1 | 0.91 | Met the criterion |
+| Adaptive audit | 52 | 0 | 0.94 | Met the criterion |
+| Set-depth rule 1 | 52 | 6 | 0.78 | Did not meet the criterion |
+| Set-depth rule 2 | 52 | 4 | 0.83 | Did not meet the criterion |
+| Set-depth rule 3 | 52 | 2 | 0.88 | Did not meet the criterion |
+| LLM-only screening | 52 | 7 | 0.76 | Did not meet the criterion |
 
 There were 13 inclusions not decidable from the title and abstract across 9 reviews. Twelve of the 13 were secondary reports of included studies.
 These counts come from confirmed record assessments and are reported only in aggregate.
@@ -216,8 +217,8 @@ Counts use the confirmed assessments of the 61 external-validation reviews.
 
 | Records that are not final inclusions | n | Share positive A | Share positive C | Difference C − A [low, high] |
 | --- | --- | --- | --- | --- |
-| Title-and-abstract positive | 500 | 0.698 | 0.698 | 0.000 [−0.033, 0.036] |
-| Title-and-abstract negative | 500 | 0.078 | 0.088 | 0.010 [−0.002, 0.025] |
+| Title-and-abstract positive | 500 | 0.70 | 0.70 | 0.000 [−0.033, 0.036] |
+| Title-and-abstract negative | 500 | 0.08 | 0.09 | 0.010 [−0.002, 0.025] |
 
 Rerunning the same criteria changed the classification of 7 of the 2,629 final inclusions.
 
@@ -226,22 +227,24 @@ C = full criteria.
 Rescued = A negative to C positive. Lost = A positive to C negative.
 Intervals use the existing review-level bootstrap results.
 
+Differences are shown to three decimals because they are small.
+
 ## Supplementary Table S12. Human specificity of 0.98
 
 | Strategy | Specificity 0.80, estimate [95% CI] | Specificity 0.98, estimate [95% CI] |
 | --- | --- | --- |
-| Second-screener strategy (independent errors) | 0.362 [0.331, 0.394] | 0.194 [0.160, 0.235] |
-| Second-screener strategy (correlated errors) | 0.326 [0.299, 0.355] | 0.185 [0.151, 0.225] |
-| Hybrid audit | 0.020 [0.014, 0.028] | 0.020 [0.014, 0.028] |
-| Adaptive audit | 0.020 [0.014, 0.028] | 0.020 [0.014, 0.028] |
+| Second-screener strategy (independent errors) | 0.36 [0.33, 0.39] | 0.19 [0.16, 0.23] |
+| Second-screener strategy (correlated errors) | 0.33 [0.30, 0.35] | 0.19 [0.15, 0.23] |
+| Hybrid audit | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] |
+| Adaptive audit | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] |
 | Set-depth rule 1 | Not estimated | Not estimated |
 | Set-depth rule 2 | Not estimated | Not estimated |
 | Set-depth rule 3 | Not estimated | Not estimated |
-| LLM-only screening | 0.190 [0.152, 0.234] | 0.190 [0.152, 0.234] |
-| Two humans (independent errors) | 0.378 [0.372, 0.384] | 0.069 [0.060, 0.078] |
-| Two humans (correlated errors) | 0.358 [0.352, 0.365] | 0.068 [0.060, 0.077] |
-| Jev alone | 0.162 [0.129, 0.202] | 0.162 [0.129, 0.202] |
-| Qwen alone | 0.135 [0.107, 0.168] | 0.135 [0.107, 0.168] |
+| LLM-only screening | 0.19 [0.15, 0.23] | 0.19 [0.15, 0.23] |
+| Two humans (independent errors) | 0.38 [0.37, 0.38] | 0.07 [0.06, 0.08] |
+| Two humans (correlated errors) | 0.36 [0.35, 0.36] | 0.07 [0.06, 0.08] |
+| Jev alone | 0.16 [0.13, 0.20] | 0.16 [0.13, 0.20] |
+| Qwen alone | 0.13 [0.11, 0.17] | 0.13 [0.11, 0.17] |
 
 CI, confidence interval.
 Estimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.
@@ -275,8 +278,10 @@ Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interva
 
 | Title-and-abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
 |---|---:|---:|---:|---|
-| Positive | 500 | 0.720 | 0.694 | −0.026 [−0.079, +0.006] |
-| Negative | 500 | 0.128 | 0.126 | −0.002 [−0.015, +0.010] |
+| Positive | 500 | 0.72 | 0.69 | −0.026 [−0.079, +0.006] |
+| Negative | 500 | 0.13 | 0.13 | −0.002 [−0.015, +0.010] |
+
+Differences are shown to three decimals because they are small.
 
 A = the original long criteria, rerun.
 B = the same criteria with one sentence added: studies whose participants all belong to a subpopulation of the review's population are included even when the subpopulation is not named in the criteria.
@@ -287,24 +292,24 @@ Plan fixed before any request.
 
 | Strategy | Probability of retaining a final inclusion | Probability of retaining another record | Expected missed final inclusions (of 335, per human) | Expected sensitivity | Expected reviews reaching 0.95 (of 10) | Share sent to full text | Human effort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Two humans (union) | Not applicable | Not applicable | 21 | 0.937 | 8 | 0.072 | 1.00 |
-| Second-screener strategy, no re-reading | Not applicable | Not applicable | 0 | 1.000 | 10 | 0.165 | 0.50 |
-| Same-human re-reading | 0.750 | 0.050 | 15.9 | 0.953 | 7.16 | 0.055 | 0.56 |
-| Same-human re-reading | 0.750 | 0.100 | 15.9 | 0.953 | 7.16 | 0.061 | 0.56 |
-| Same-human re-reading | 0.750 | 0.250 | 15.9 | 0.953 | 7.16 | 0.078 | 0.56 |
-| Same-human re-reading | 0.750 | 0.500 | 15.9 | 0.953 | 7.16 | 0.107 | 0.56 |
-| Same-human re-reading | 0.850 | 0.050 | 9.5 | 0.972 | 8.47 | 0.055 | 0.56 |
-| Same-human re-reading | 0.850 | 0.100 | 9.5 | 0.972 | 8.47 | 0.061 | 0.56 |
-| Same-human re-reading | 0.850 | 0.250 | 9.5 | 0.972 | 8.47 | 0.078 | 0.56 |
-| Same-human re-reading | 0.850 | 0.500 | 9.5 | 0.972 | 8.47 | 0.107 | 0.56 |
-| Same-human re-reading | 0.950 | 0.050 | 3.2 | 0.991 | 9.65 | 0.055 | 0.56 |
-| Same-human re-reading | 0.950 | 0.100 | 3.2 | 0.991 | 9.65 | 0.061 | 0.56 |
-| Same-human re-reading | 0.950 | 0.250 | 3.2 | 0.991 | 9.65 | 0.078 | 0.56 |
-| Same-human re-reading | 0.950 | 0.500 | 3.2 | 0.991 | 9.65 | 0.107 | 0.56 |
-| Same-human re-reading | 1.000 | 0.050 | 0.0 | 1.000 | 10.00 | 0.055 | 0.56 |
-| Same-human re-reading | 1.000 | 0.100 | 0.0 | 1.000 | 10.00 | 0.061 | 0.56 |
-| Same-human re-reading | 1.000 | 0.250 | 0.0 | 1.000 | 10.00 | 0.078 | 0.56 |
-| Same-human re-reading | 1.000 | 0.500 | 0.0 | 1.000 | 10.00 | 0.107 | 0.56 |
+| Two humans (union) | Not applicable | Not applicable | 21 | 0.94 | 8 | 0.07 | 1.00 |
+| Second-screener strategy, no re-reading | Not applicable | Not applicable | 0 | 1.00 | 10 | 0.17 | 0.50 |
+| Same-human re-reading | 0.75 | 0.05 | 15.9 | 0.95 | 7.16 | 0.05 | 0.56 |
+| Same-human re-reading | 0.75 | 0.10 | 15.9 | 0.95 | 7.16 | 0.06 | 0.56 |
+| Same-human re-reading | 0.75 | 0.25 | 15.9 | 0.95 | 7.16 | 0.08 | 0.56 |
+| Same-human re-reading | 0.75 | 0.50 | 15.9 | 0.95 | 7.16 | 0.11 | 0.56 |
+| Same-human re-reading | 0.85 | 0.05 | 9.5 | 0.97 | 8.47 | 0.06 | 0.56 |
+| Same-human re-reading | 0.85 | 0.10 | 9.5 | 0.97 | 8.47 | 0.06 | 0.56 |
+| Same-human re-reading | 0.85 | 0.25 | 9.5 | 0.97 | 8.47 | 0.08 | 0.56 |
+| Same-human re-reading | 0.85 | 0.50 | 9.5 | 0.97 | 8.47 | 0.11 | 0.56 |
+| Same-human re-reading | 0.95 | 0.05 | 3.2 | 0.99 | 9.65 | 0.06 | 0.56 |
+| Same-human re-reading | 0.95 | 0.10 | 3.2 | 0.99 | 9.65 | 0.06 | 0.56 |
+| Same-human re-reading | 0.95 | 0.25 | 3.2 | 0.99 | 9.65 | 0.08 | 0.56 |
+| Same-human re-reading | 0.95 | 0.50 | 3.2 | 0.99 | 9.65 | 0.11 | 0.56 |
+| Same-human re-reading | 1.00 | 0.05 | 0.0 | 1.00 | 10.00 | 0.06 | 0.56 |
+| Same-human re-reading | 1.00 | 0.10 | 0.0 | 1.00 | 10.00 | 0.06 | 0.56 |
+| Same-human re-reading | 1.00 | 0.25 | 0.0 | 1.00 | 10.00 | 0.08 | 0.56 |
+| Same-human re-reading | 1.00 | 0.50 | 0.0 | 1.00 | 10.00 | 0.11 | 0.56 |
 
 Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each final inclusion and each other record with the probabilities in the table, which are assumed values.
 Values are averaged over the two humans.
@@ -315,22 +320,23 @@ Human effort is relative to two humans reading every record. The no-re-reading r
 
 | Measure | Jev | Lux 9B | Qwen3.8 27B | DeepSeek V4.1 Flash |
 |---|---:|---:|---:|---:|
-| Pooled sensitivity (final inclusions) | 0.952 | 0.976 | 0.962 | 0.938 |
+| Pooled sensitivity (final inclusions) | 0.95 | 0.98 | 0.96 | 0.94 |
 | Difference from Jev [95% interval] | ref. | +0.024 [−0.012, +0.059] | +0.010 [0.000, +0.021] | −0.014 [−0.062, +0.012] |
 | Final inclusions missed (of 209) | 10 | 5 | 8 | 13 |
 | Reviews with sensitivity ≥ 0.95 (of 7) | 5 | 6 | 5 | 4 |
-| Pooled recall (title-and-abstract labels) | 0.859 | 0.869 | 0.874 | 0.774 |
+| Pooled recall (title-and-abstract labels) | 0.86 | 0.87 | 0.87 | 0.77 |
 | Difference from Jev [95% interval] | ref. | +0.010 [−0.003, +0.029] | +0.015 [−0.037, +0.043] | −0.085 [−0.163, −0.012] |
 | Title-and-abstract positives missed (of 412) | 58 | 54 | 52 | 93 |
 | Records sent to human checking | 4,418 | 3,762 | 4,411 | 2,372 |
-| Ratio to Jev | ref. | 0.852 | 0.998 | 0.537 |
-| Median AUC per review | 0.996 | 0.993 | 0.983 | 0.990 |
-| Agreement with Jev (κ, all records) | ref. | 0.643 | 0.693 | 0.535 |
+| Ratio to Jev | ref. | 0.85 | 1.00 | 0.54 |
+| Median AUC per review | 1.00 | 0.99 | 0.98 | 0.99 |
+| Agreement with Jev (κ, all records) | ref. | 0.64 | 0.69 | 0.54 |
 
+Differences are shown to three decimals because they are small.
 Intervals are review-level bootstrap intervals (2,000 resamples).
 With seven reviews they are unstable. Read the counts first.
 An interval that crosses 0 does not show equivalence or non-inferiority.
-Jev's 10 missed final inclusions all fall in two reviews. In the full 30 reviews Jev's pooled sensitivity was 0.978, so these seven reviews are not representative of the 30.
+Jev's 10 missed final inclusions all fall in two reviews. In the full 30 reviews Jev's pooled sensitivity was 0.98, so these seven reviews are not representative of the 30.
 
 Seven of the 30 fixed development reviews, chosen before any request by a seeded shuffle and a cap of 38,000 records: 37,215 records, 209 final inclusions, 412 title-and-abstract positives.
 Long criteria, prompt v1.13, threshold 0.3, one run per record.
@@ -342,16 +348,16 @@ This comparison is not part of the external validation and does not change the f
 
 | Stopping level / band | Reviews | Share read, median [Q1–Q3] | One-human effort, median | Sample size, median |
 | --- | --- | --- | --- | --- |
-| First spend test (level 0.025) | 189 | 0.842 [0.605–0.882] | 0.42 | 1,046 |
-| First spend test (level 0.025): positives 0–18 | 44 | 0.977 | Not applicable | Not applicable |
-| First spend test (level 0.025): positives 19–37 | 51 | 0.844 | Not applicable | Not applicable |
-| First spend test (level 0.025): positives 38–56 | 27 | 0.715 | Not applicable | Not applicable |
-| First spend test (level 0.025): positives 57+ | 67 | 0.525 | Not applicable | Not applicable |
-| Single test (level 0.05) | 189 | 0.777 [0.531–0.837] | 0.39 | 932 |
-| Single test (level 0.05): positives 0–18 | 44 | 0.952 | Not applicable | Not applicable |
-| Single test (level 0.05): positives 19–37 | 51 | 0.780 | Not applicable | Not applicable |
-| Single test (level 0.05): positives 38–56 | 27 | 0.640 | Not applicable | Not applicable |
-| Single test (level 0.05): positives 57+ | 67 | 0.468 | Not applicable | Not applicable |
+| First spend test (level 0.025) | 189 | 0.84 [0.60–0.88] | 0.42 | 1,046 |
+| First spend test (level 0.025): positives 0–18 | 44 | 0.98 | Not applicable | Not applicable |
+| First spend test (level 0.025): positives 19–37 | 51 | 0.84 | Not applicable | Not applicable |
+| First spend test (level 0.025): positives 38–56 | 27 | 0.71 | Not applicable | Not applicable |
+| First spend test (level 0.025): positives 57+ | 67 | 0.52 | Not applicable | Not applicable |
+| Single test (level 0.05) | 189 | 0.78 [0.53–0.84] | 0.39 | 932 |
+| Single test (level 0.05): positives 0–18 | 44 | 0.95 | Not applicable | Not applicable |
+| Single test (level 0.05): positives 19–37 | 51 | 0.78 | Not applicable | Not applicable |
+| Single test (level 0.05): positives 38–56 | 27 | 0.64 | Not applicable | Not applicable |
+| Single test (level 0.05): positives 57+ | 67 | 0.47 | Not applicable | Not applicable |
 
 | Stopping level | Specificity | No-false-positive probability, median | Reviews with probability > 0.5 |
 | --- | --- | --- | --- |
@@ -373,95 +379,96 @@ Small probabilities use scientific notation with one significant digit.
 
 | Strategy | Stratum | Reviews evaluable | Reviews below 0.95 | Lower limit |
 | --- | --- | --- | --- | --- |
-| Second-screener strategy (independent errors) | Fewer than 20 final inclusions | 30 | 1 | 0.851 |
-| Second-screener strategy (independent errors) | 20 or more final inclusions | 31 | 0 | 0.908 |
-| Second-screener strategy (independent errors) | Intervention review | 53 | 1 | 0.914 |
+| Second-screener strategy (independent errors) | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
+| Second-screener strategy (independent errors) | 20 or more final inclusions | 31 | 0 | 0.91 |
+| Second-screener strategy (independent errors) | Intervention review | 53 | 1 | 0.91 |
 | Second-screener strategy (independent errors) | Diagnostic review | 4 | 0 | Descriptive only |
 | Second-screener strategy (independent errors) | Qualitative review | 4 | 0 | Descriptive only |
-| Second-screener strategy (independent errors) | Last search before 2023 | 19 | 0 | 0.854 |
-| Second-screener strategy (independent errors) | Last search in 2023 or later | 42 | 1 | 0.892 |
-| Second-screener strategy (correlated errors) | Fewer than 20 final inclusions | 30 | 1 | 0.851 |
-| Second-screener strategy (correlated errors) | 20 or more final inclusions | 31 | 3 | 0.768 |
-| Second-screener strategy (correlated errors) | Intervention review | 53 | 4 | 0.836 |
+| Second-screener strategy (independent errors) | Last search before 2023 | 19 | 0 | 0.85 |
+| Second-screener strategy (independent errors) | Last search in 2023 or later | 42 | 1 | 0.89 |
+| Second-screener strategy (correlated errors) | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
+| Second-screener strategy (correlated errors) | 20 or more final inclusions | 31 | 3 | 0.77 |
+| Second-screener strategy (correlated errors) | Intervention review | 53 | 4 | 0.84 |
 | Second-screener strategy (correlated errors) | Diagnostic review | 4 | 0 | Descriptive only |
 | Second-screener strategy (correlated errors) | Qualitative review | 4 | 0 | Descriptive only |
-| Second-screener strategy (correlated errors) | Last search before 2023 | 19 | 1 | 0.774 |
-| Second-screener strategy (correlated errors) | Last search in 2023 or later | 42 | 3 | 0.826 |
-| Hybrid audit | Fewer than 20 final inclusions | 30 | 1 | 0.851 |
-| Hybrid audit | 20 or more final inclusions | 31 | 0 | 0.908 |
-| Hybrid audit | Intervention review | 53 | 1 | 0.914 |
+| Second-screener strategy (correlated errors) | Last search before 2023 | 19 | 1 | 0.77 |
+| Second-screener strategy (correlated errors) | Last search in 2023 or later | 42 | 3 | 0.83 |
+| Hybrid audit | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
+| Hybrid audit | 20 or more final inclusions | 31 | 0 | 0.91 |
+| Hybrid audit | Intervention review | 53 | 1 | 0.91 |
 | Hybrid audit | Diagnostic review | 4 | 0 | Descriptive only |
 | Hybrid audit | Qualitative review | 4 | 0 | Descriptive only |
-| Hybrid audit | Last search before 2023 | 19 | 0 | 0.854 |
-| Hybrid audit | Last search in 2023 or later | 42 | 1 | 0.892 |
+| Hybrid audit | Last search before 2023 | 19 | 0 | 0.85 |
+| Hybrid audit | Last search in 2023 or later | 42 | 1 | 0.89 |
 | Adaptive audit | Fewer than 20 final inclusions | 30 | 0 | 0.905 |
-| Adaptive audit | 20 or more final inclusions | 31 | 0 | 0.908 |
-| Adaptive audit | Intervention review | 53 | 0 | 0.945 |
+| Adaptive audit | 20 or more final inclusions | 31 | 0 | 0.91 |
+| Adaptive audit | Intervention review | 53 | 0 | 0.95 |
 | Adaptive audit | Diagnostic review | 4 | 0 | Descriptive only |
 | Adaptive audit | Qualitative review | 4 | 0 | Descriptive only |
-| Adaptive audit | Last search before 2023 | 19 | 0 | 0.854 |
-| Adaptive audit | Last search in 2023 or later | 42 | 0 | 0.931 |
-| Set-depth rule 1 | Fewer than 20 final inclusions | 30 | 2 | 0.805 |
-| Set-depth rule 1 | 20 or more final inclusions | 31 | 4 | 0.729 |
-| Set-depth rule 1 | Intervention review | 53 | 6 | 0.789 |
+| Adaptive audit | Last search before 2023 | 19 | 0 | 0.85 |
+| Adaptive audit | Last search in 2023 or later | 42 | 0 | 0.93 |
+| Set-depth rule 1 | Fewer than 20 final inclusions | 30 | 2 | 0.80 |
+| Set-depth rule 1 | 20 or more final inclusions | 31 | 4 | 0.73 |
+| Set-depth rule 1 | Intervention review | 53 | 6 | 0.79 |
 | Set-depth rule 1 | Diagnostic review | 4 | 0 | Descriptive only |
 | Set-depth rule 1 | Qualitative review | 4 | 0 | Descriptive only |
-| Set-depth rule 1 | Last search before 2023 | 19 | 2 | 0.704 |
-| Set-depth rule 1 | Last search in 2023 or later | 42 | 4 | 0.795 |
-| Set-depth rule 2 | Fewer than 20 final inclusions | 30 | 4 | 0.720 |
-| Set-depth rule 2 | 20 or more final inclusions | 31 | 2 | 0.811 |
-| Set-depth rule 2 | Intervention review | 53 | 6 | 0.789 |
+| Set-depth rule 1 | Last search before 2023 | 19 | 2 | 0.70 |
+| Set-depth rule 1 | Last search in 2023 or later | 42 | 4 | 0.80 |
+| Set-depth rule 2 | Fewer than 20 final inclusions | 30 | 4 | 0.72 |
+| Set-depth rule 2 | 20 or more final inclusions | 31 | 2 | 0.81 |
+| Set-depth rule 2 | Intervention review | 53 | 6 | 0.79 |
 | Set-depth rule 2 | Diagnostic review | 4 | 0 | Descriptive only |
 | Set-depth rule 2 | Qualitative review | 4 | 0 | Descriptive only |
-| Set-depth rule 2 | Last search before 2023 | 19 | 0 | 0.854 |
-| Set-depth rule 2 | Last search in 2023 or later | 42 | 6 | 0.737 |
-| Set-depth rule 3 | Fewer than 20 final inclusions | 30 | 1 | 0.851 |
-| Set-depth rule 3 | 20 or more final inclusions | 31 | 3 | 0.768 |
-| Set-depth rule 3 | Intervention review | 53 | 4 | 0.836 |
+| Set-depth rule 2 | Last search before 2023 | 19 | 0 | 0.85 |
+| Set-depth rule 2 | Last search in 2023 or later | 42 | 6 | 0.74 |
+| Set-depth rule 3 | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
+| Set-depth rule 3 | 20 or more final inclusions | 31 | 3 | 0.77 |
+| Set-depth rule 3 | Intervention review | 53 | 4 | 0.84 |
 | Set-depth rule 3 | Diagnostic review | 4 | 0 | Descriptive only |
 | Set-depth rule 3 | Qualitative review | 4 | 0 | Descriptive only |
-| Set-depth rule 3 | Last search before 2023 | 19 | 1 | 0.774 |
-| Set-depth rule 3 | Last search in 2023 or later | 42 | 3 | 0.826 |
-| LLM-only screening | Fewer than 20 final inclusions | 30 | 4 | 0.720 |
-| LLM-only screening | 20 or more final inclusions | 31 | 4 | 0.729 |
-| LLM-only screening | Intervention review | 53 | 8 | 0.744 |
+| Set-depth rule 3 | Last search before 2023 | 19 | 1 | 0.77 |
+| Set-depth rule 3 | Last search in 2023 or later | 42 | 3 | 0.83 |
+| LLM-only screening | Fewer than 20 final inclusions | 30 | 4 | 0.72 |
+| LLM-only screening | 20 or more final inclusions | 31 | 4 | 0.73 |
+| LLM-only screening | Intervention review | 53 | 8 | 0.74 |
 | LLM-only screening | Diagnostic review | 4 | 0 | Descriptive only |
 | LLM-only screening | Qualitative review | 4 | 0 | Descriptive only |
-| LLM-only screening | Last search before 2023 | 19 | 2 | 0.704 |
-| LLM-only screening | Last search in 2023 or later | 42 | 6 | 0.737 |
-| Two humans (independent errors) | Fewer than 20 final inclusions | 30 | 6 | 0.643 |
-| Two humans (independent errors) | 20 or more final inclusions | 31 | 0 | 0.908 |
-| Two humans (independent errors) | Intervention review | 53 | 4 | 0.836 |
+| LLM-only screening | Last search before 2023 | 19 | 2 | 0.70 |
+| LLM-only screening | Last search in 2023 or later | 42 | 6 | 0.74 |
+| Two humans (independent errors) | Fewer than 20 final inclusions | 30 | 6 | 0.64 |
+| Two humans (independent errors) | 20 or more final inclusions | 31 | 0 | 0.91 |
+| Two humans (independent errors) | Intervention review | 53 | 4 | 0.84 |
 | Two humans (independent errors) | Diagnostic review | 4 | 1 | Descriptive only |
 | Two humans (independent errors) | Qualitative review | 4 | 1 | Descriptive only |
-| Two humans (independent errors) | Last search before 2023 | 19 | 2 | 0.704 |
-| Two humans (independent errors) | Last search in 2023 or later | 42 | 4 | 0.795 |
-| Two humans (correlated errors) | Fewer than 20 final inclusions | 30 | 7 | 0.606 |
-| Two humans (correlated errors) | 20 or more final inclusions | 31 | 4 | 0.729 |
-| Two humans (correlated errors) | Intervention review | 53 | 9 | 0.722 |
+| Two humans (independent errors) | Last search before 2023 | 19 | 2 | 0.70 |
+| Two humans (independent errors) | Last search in 2023 or later | 42 | 4 | 0.80 |
+| Two humans (correlated errors) | Fewer than 20 final inclusions | 30 | 7 | 0.61 |
+| Two humans (correlated errors) | 20 or more final inclusions | 31 | 4 | 0.73 |
+| Two humans (correlated errors) | Intervention review | 53 | 9 | 0.72 |
 | Two humans (correlated errors) | Diagnostic review | 4 | 1 | Descriptive only |
 | Two humans (correlated errors) | Qualitative review | 4 | 1 | Descriptive only |
-| Two humans (correlated errors) | Last search before 2023 | 19 | 5 | 0.524 |
-| Two humans (correlated errors) | Last search in 2023 or later | 42 | 6 | 0.737 |
-| Jev alone | Fewer than 20 final inclusions | 30 | 6 | 0.643 |
-| Jev alone | 20 or more final inclusions | 31 | 5 | 0.690 |
-| Jev alone | Intervention review | 53 | 11 | 0.680 |
+| Two humans (correlated errors) | Last search before 2023 | 19 | 5 | 0.52 |
+| Two humans (correlated errors) | Last search in 2023 or later | 42 | 6 | 0.74 |
+| Jev alone | Fewer than 20 final inclusions | 30 | 6 | 0.64 |
+| Jev alone | 20 or more final inclusions | 31 | 5 | 0.69 |
+| Jev alone | Intervention review | 53 | 11 | 0.68 |
 | Jev alone | Diagnostic review | 4 | 0 | Descriptive only |
 | Jev alone | Qualitative review | 4 | 0 | Descriptive only |
-| Jev alone | Last search before 2023 | 19 | 4 | 0.581 |
-| Jev alone | Last search in 2023 or later | 42 | 7 | 0.710 |
-| Qwen alone | Fewer than 20 final inclusions | 30 | 4 | 0.720 |
-| Qwen alone | 20 or more final inclusions | 31 | 7 | 0.617 |
-| Qwen alone | Intervention review | 53 | 11 | 0.680 |
+| Jev alone | Last search before 2023 | 19 | 4 | 0.58 |
+| Jev alone | Last search in 2023 or later | 42 | 7 | 0.71 |
+| Qwen alone | Fewer than 20 final inclusions | 30 | 4 | 0.72 |
+| Qwen alone | 20 or more final inclusions | 31 | 7 | 0.62 |
+| Qwen alone | Intervention review | 53 | 11 | 0.68 |
 | Qwen alone | Diagnostic review | 4 | 0 | Descriptive only |
 | Qwen alone | Qualitative review | 4 | 0 | Descriptive only |
-| Qwen alone | Last search before 2023 | 19 | 3 | 0.641 |
-| Qwen alone | Last search in 2023 or later | 42 | 8 | 0.682 |
+| Qwen alone | Last search before 2023 | 19 | 3 | 0.64 |
+| Qwen alone | Last search in 2023 or later | 42 | 8 | 0.68 |
 
 Limits are one-sided 95% lower confidence limits for the proportion of reviews reaching sensitivity 0.95.
 Strata flagged for description only have no lower limit displayed.
 No decision about meeting the criterion is made from stratified results.
 Sensitivity counts final inclusions by report.
+Limits that would round to 0.90 are shown to three decimals, because two decimals cannot show whether they exceed 0.90.
 
 ## Supplementary Figure S1. Threshold curves for LLM-only screening
 
@@ -469,8 +476,8 @@ Sensitivity counts final inclusions by report.
 
 External validation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows.
 LLM, large language model.
-At threshold 0.15, Jev alone had one review below 0.95 sensitivity and sent 0.372 of records to full-text assessment (pooled across reviews).
-At threshold 0.15, LLM-only screening had one review below 0.95 sensitivity and sent 0.376 of records to full-text assessment (pooled across reviews).
+At threshold 0.15, Jev alone had one review below 0.95 sensitivity and sent 0.37 of records to full-text assessment (pooled across reviews).
+At threshold 0.15, LLM-only screening had one review below 0.95 sensitivity and sent 0.38 of records to full-text assessment (pooled across reviews).
 Thresholds were explored after the results were available.
 
 ## Supplementary Figure S2. Robustness of external validation 2 and the overlap of the misses
@@ -495,9 +502,9 @@ Both humans missed 21 final inclusions caught by Jev, compared with 19.1 expecte
 
 | Strategy | Leave-one-review-out analyses | Pooled sensitivity, range |
 | --- | --- | --- |
-| Dual independent screening | 10 | 0.920–0.974 |
-| One human | 10 | 0.792–0.849 |
-| Second-screener strategy | 10 | 1.000 |
+| Dual independent screening | 10 | 0.92–0.97 |
+| One human | 10 | 0.79–0.85 |
+| Second-screener strategy | 10 | 1.00 |
 
 Each analysis omits one review.
 For one-human strategies, both choices of the retained human contribute to the pooled count.
@@ -518,12 +525,12 @@ Disagreement includes Jev's own errors and cannot separate model error from diff
 
 | Dataset | Definition | Reviews | Proportion, median | Proportion, range | Denominator per review, median | Denominator per review, range |
 | --- | --- | --- | --- | --- | --- | --- |
-| External validation 1 | Final inclusions called negative (threshold 0.3) | 61 | 0.000 | 0.000–0.500 | 20 | 2–296 |
-| External validation 1 | Title-and-abstract exclusions among positives (threshold 0.3) | 61 | 0.859 | 0.392–0.993 | 403 | 15–3,810 |
-| External validation 1 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 59 | 0.250 | 0.000–1.000 | 16 | 1–164 |
-| External validation 2 | Final inclusions called negative (threshold 0.3) | 10 | 0.000 | 0.000–0.167 | 39.5 | 6–148 |
-| External validation 2 | Title-and-abstract exclusions among positives (threshold 0.3) | 10 | 0.740 | 0.526–0.944 | 1174.5 | 312–3,130 |
-| External validation 2 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 9 | 0.000 | 0.000–0.750 | 3 | 1–34 |
+| External validation 1 | Final inclusions called negative (threshold 0.3) | 61 | 0.00 | 0.00–0.50 | 20 | 2–296 |
+| External validation 1 | Title-and-abstract exclusions among positives (threshold 0.3) | 61 | 0.86 | 0.39–0.99 | 403 | 15–3,810 |
+| External validation 1 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 59 | 0.25 | 0.00–1.00 | 16 | 1–164 |
+| External validation 2 | Final inclusions called negative (threshold 0.3) | 10 | 0.00 | 0.00–0.17 | 39.5 | 6–148 |
+| External validation 2 | Title-and-abstract exclusions among positives (threshold 0.3) | 10 | 0.74 | 0.53–0.94 | 1174.5 | 312–3,130 |
+| External validation 2 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 9 | 0.00 | 0.00–0.75 | 3 | 1–34 |
 
 Denominators are summarised across reviews with an estimate.
 The initial and revised definitions are both shown without review identifiers.
