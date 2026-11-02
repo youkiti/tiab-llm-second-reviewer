@@ -35,8 +35,8 @@ N_REVIEWS = 61
 # Display order and labels. The first eight rows are the judged rows (protocol 13);
 # the last four are reference rows without a judgement.
 PROCEDURES = [
-    ("s1_union_independent", "Strategy 1: Second-screener strategy (independent errors)"),
-    ("s1_union_dependent", "Strategy 1: Second-screener strategy (correlated errors)"),
+    ("s1_union_independent", "Strategy 1: Second-reviewer strategy (independent errors)"),
+    ("s1_union_dependent", "Strategy 1: Second-reviewer strategy (correlated errors)"),
     ("s2a_hybrid", "Strategy 2a: Hybrid audit"),
     ("s2b_adaptive", "Strategy 2b: Adaptive audit"),
     ("s3_readdepth_round1", "Strategy 3: Set-depth rule 1"),

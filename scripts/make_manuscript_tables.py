@@ -20,8 +20,8 @@ from pathlib import Path
 
 
 PROCEDURES = (
-    ("s1_union_independent", "Second-screener strategy (independent errors)"),
-    ("s1_union_dependent", "Second-screener strategy (correlated errors)"),
+    ("s1_union_independent", "Second-reviewer strategy (independent errors)"),
+    ("s1_union_dependent", "Second-reviewer strategy (correlated errors)"),
     ("s2a_hybrid", "Hybrid audit"),
     ("s2b_adaptive", "Adaptive audit"),
     ("s3_readdepth_round1", "Set-depth rule 1"),
@@ -37,7 +37,7 @@ HUMAN_STRATEGY = {"single_or_jev": "1", "any": "4"}
 HUMAN_RULES = (
     ("human_or", "Two humans (union)", 1.0),
     ("human_single", "One human", 0.5),
-    ("single_or_jev", "Second-screener strategy", 0.5),
+    ("single_or_jev", "Second-reviewer strategy", 0.5),
     ("single_or_qwen", "One human + Qwen", 0.5),
     ("jev", "Jev alone", 0.0),
     ("any", "LLM-only screening", 0.0),
@@ -205,7 +205,7 @@ def make_tables(root):
          "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",
          f"† For strategies 2a and 2b, human checking found title-and-abstract positives in {audit_share} of all records, a quantity not comparable with the other rows.",
-         "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-screener strategy: one human + Jev.",
+         "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.",
          "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM."], ["judgement", "fit", "descriptive"])
 
     human = index([row for row in csv_rows("human_fit", "reviews_set", "set", "rule", "measure", "events", "total", "pooled", "re", "re_lo", "re_hi") if row["reviews_set"] == "all" and row["set"] == "two_votes"], "rule", "measure")
@@ -222,7 +222,7 @@ def make_tables(root):
     add("table3.md", "Table 3: External validation 2 (10 reviews with real dual-screening votes)",
         [markdown(["Strategy", "Setting", "Final inclusions caught (events/total and proportion)", "Reviews with a missed final inclusion", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]", "Human effort"], rows)],
         ["Uses reviews_set=all and set=two_votes; sensitivity uses measure=sens_final and full-text share uses measure=selected.",
-         "The One human, Second-screener strategy and One human + Qwen rows count each final inclusion once for each of the two humans (335 final inclusions and 2 humans give 670 inclusion-human combinations), so their intervals are too narrow. Reviews with a missed final inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
+         "The One human, Second-reviewer strategy and One human + Qwen rows count each final inclusion once for each of the two humans (335 final inclusions and 2 humans give 670 inclusion-human combinations), so their intervals are too narrow. Reviews with a missed final inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
 
     names = dict(PROCEDURES)
     settings = {"se0.87_sp0.8_corr-none": "Sensitivity 0.87, specificity 0.80, independent errors", "se0.87_sp0.8_corr-primary": "Sensitivity 0.87, specificity 0.80, correlated errors", "perfect": "Error-free human"}
@@ -287,7 +287,7 @@ def make_tables(root):
     sens = human[("single_or_jev", "sens_final")]
     selected = [row for row in rules if row["set"] == "two_votes" and row["rule"] == "single_or_jev"]
     reaching = sum(int(row["tp_final"]) / int(row["r_final"]) >= 0.95 for row in selected)
-    rows.append(["Second-screener strategy, no re-reading", "—", "—", count(int(sens["total"]) - int(sens["events"])), proportion(sens["pooled"]), count(reaching), proportion(human[("single_or_jev", "selected")]["pooled"]), effort(0.5)])
+    rows.append(["Second-reviewer strategy, no re-reading", "—", "—", count(int(sens["total"]) - int(sens["events"])), proportion(sens["pooled"]), count(reaching), proportion(human[("single_or_jev", "selected")]["pooled"]), effort(0.5)])
     diagnostics["reread_final_inclusion_votes"] = 670
     for row in csv_rows("reread", "p_final", "p_other", "r_final", "expected_missed", "expected_sensitivity", "expected_reviews_ge_095", "selected_share", "effort"):
         if int(row["r_final"]) != 2 * 335:

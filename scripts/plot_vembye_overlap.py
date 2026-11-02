@@ -1,4 +1,4 @@
-"""Plot Vembye screener overlap (post hoc).
+"""Plot Vembye reviewer overlap (post hoc).
 
 Input under --root: posthoc-astra-20261021/p3/p3b_patterns.csv.
 This descriptive figure was added after the external-validation results were
@@ -102,7 +102,7 @@ def plot_overlap(totals, reviews):
     ax.legend(loc="lower right", frameon=False, fontsize=9)
     total = sum(values[0] for values in totals.values())
     fig.suptitle(
-        "Final inclusions missed by each combination of screeners\n"
+        "Final inclusions missed by each combination of reviewers\n"
         f"(external validation 2, {reviews} reviews, {total:,} final inclusions with two human votes);\n"
         "expected counts assume independent errors", fontsize=12
     )

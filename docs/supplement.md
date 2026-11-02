@@ -1,13 +1,13 @@
 # Supplementary Information
 
-*Large language models as the second screener in de novo systematic reviews*
+*Large language models as the second reviewer in de novo systematic reviews*
 
 ## Supplementary Table S1. Results of the screening strategies in the 189 development reviews
 
 | Strategy | Reviews evaluable for sensitivity | Reviews below 0.95 | Human effort, median |
 | --- | --- | --- | --- |
-| Second-screener strategy (independent errors) | 186 | 5 | 0.50 |
-| Second-screener strategy (correlated errors) | 186 | 12 | 0.50 |
+| Second-reviewer strategy (independent errors) | 186 | 5 | 0.50 |
+| Second-reviewer strategy (correlated errors) | 186 | 12 | 0.50 |
 | Hybrid audit | 186 | 1 | 0.92 |
 | Adaptive audit | 186 | 0 | 0.99 |
 | Set-depth rule (cross-validated) | 186 | 6 | 0.36 |
@@ -24,28 +24,28 @@ These data were used for development.
 
 | Strategy | Human error assumptions | Within-study errors | Counting unit | Replications | Proportion meeting the criterion | Reviews below 0.95, median | Range | Missed final inclusions, mean |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Second-screener strategy | Independent errors | Independent across reports | Report | 200 | 0.86 | 1 | 0–5 | 10.14 |
-| Second-screener strategy | Independent errors | Independent across reports | Study | 200 | 0.99 | 0 | 0–3 | 5.49 |
+| Second-reviewer strategy | Independent errors | Independent across reports | Report | 200 | 0.86 | 1 | 0–5 | 10.14 |
+| Second-reviewer strategy | Independent errors | Independent across reports | Study | 200 | 0.99 | 0 | 0–3 | 5.49 |
 | Dual independent screening | Independent errors | Independent across reports | Report | 200 | 0.03 | 6 | 0–15 | 44.33 |
 | Dual independent screening | Independent errors | Independent across reports | Study | 200 | 0.15 | 5 | 0–10 | 24.40 |
-| Second-screener strategy | Independent errors | Fully shared within studies | Report | 200 | 0.94 | 1 | 0–3 | 10.38 |
-| Second-screener strategy | Independent errors | Fully shared within studies | Study | 200 | 1.00 | 0 | 0–2 | 5.83 |
+| Second-reviewer strategy | Independent errors | Fully shared within studies | Report | 200 | 0.94 | 1 | 0–3 | 10.38 |
+| Second-reviewer strategy | Independent errors | Fully shared within studies | Study | 200 | 1.00 | 0 | 0–2 | 5.83 |
 | Dual independent screening | Independent errors | Fully shared within studies | Report | 200 | 0.07 | 5 | 1–12 | 42.34 |
 | Dual independent screening | Independent errors | Fully shared within studies | Study | 200 | 0.06 | 6 | 1–13 | 30.54 |
-| Second-screener strategy | Independent errors | Half shared within studies | Report | 200 | 0.92 | 1 | 0–4 | 10.24 |
-| Second-screener strategy | Independent errors | Half shared within studies | Study | 200 | 1.00 | 0 | 0–2 | 5.62 |
+| Second-reviewer strategy | Independent errors | Half shared within studies | Report | 200 | 0.92 | 1 | 0–4 | 10.24 |
+| Second-reviewer strategy | Independent errors | Half shared within studies | Study | 200 | 1.00 | 0 | 0–2 | 5.62 |
 | Dual independent screening | Independent errors | Half shared within studies | Report | 200 | 0.07 | 6 | 0–15 | 43.12 |
 | Dual independent screening | Independent errors | Half shared within studies | Study | 200 | 0.15 | 5 | 1–11 | 24.25 |
-| Second-screener strategy | Correlated errors | Half shared within studies | Report | 200 | 0.10 | 4 | 1–9 | 33.17 |
-| Second-screener strategy | Correlated errors | Half shared within studies | Study | 200 | 0.75 | 2 | 0–4 | 17.11 |
+| Second-reviewer strategy | Correlated errors | Half shared within studies | Report | 200 | 0.10 | 4 | 1–9 | 33.17 |
+| Second-reviewer strategy | Correlated errors | Half shared within studies | Study | 200 | 0.75 | 2 | 0–4 | 17.11 |
 | Dual independent screening | Correlated errors | Half shared within studies | Report | 200 | 0.00 | 12 | 4–22 | 77.97 |
 | Dual independent screening | Correlated errors | Half shared within studies | Study | 200 | 0.01 | 8 | 2–18 | 42.06 |
-| Second-screener strategy | Correlated errors | Fully shared within studies | Report | 200 | 0.17 | 4 | 0–10 | 32.72 |
-| Second-screener strategy | Correlated errors | Fully shared within studies | Study | 200 | 0.67 | 2 | 0–5 | 17.32 |
+| Second-reviewer strategy | Correlated errors | Fully shared within studies | Report | 200 | 0.17 | 4 | 0–10 | 32.72 |
+| Second-reviewer strategy | Correlated errors | Fully shared within studies | Study | 200 | 0.67 | 2 | 0–5 | 17.32 |
 | Dual independent screening | Correlated errors | Fully shared within studies | Report | 200 | 0.00 | 12 | 6–20 | 77.64 |
 | Dual independent screening | Correlated errors | Fully shared within studies | Study | 200 | 0.00 | 9 | 3–17 | 45.34 |
-| Second-screener strategy | Correlated errors | Independent across reports | Report | 200 | 0.10 | 5 | 1–9 | 33.13 |
-| Second-screener strategy | Correlated errors | Independent across reports | Study | 200 | 0.70 | 2 | 0–5 | 16.84 |
+| Second-reviewer strategy | Correlated errors | Independent across reports | Report | 200 | 0.10 | 5 | 1–9 | 33.13 |
+| Second-reviewer strategy | Correlated errors | Independent across reports | Study | 200 | 0.70 | 2 | 0–5 | 16.84 |
 | Dual independent screening | Correlated errors | Independent across reports | Report | 200 | 0.00 | 12 | 3–20 | 78.19 |
 | Dual independent screening | Correlated errors | Independent across reports | Study | 200 | 0.01 | 8 | 2–14 | 41.33 |
 
@@ -102,8 +102,8 @@ Table 2 counts two decisions per record checked, so the error-free-human values 
 
 | Strategy | All reviews | Below 0.95 | Lower limit | Without development overlap | Below 0.95 | Lower limit | One per shared-study cluster | Below 0.95, range | Lower limit, range |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Second-screener strategy (independent errors) | 61 | 1 | 0.92 | 44 | 1 | 0.897 | 49 | 1 | 0.91 |
-| Second-screener strategy (correlated errors) | 61 | 4 | 0.86 | 44 | 3 | 0.83 | 49 | 2–3 | 0.85–0.88 |
+| Second-reviewer strategy (independent errors) | 61 | 1 | 0.92 | 44 | 1 | 0.897 | 49 | 1 | 0.91 |
+| Second-reviewer strategy (correlated errors) | 61 | 4 | 0.86 | 44 | 3 | 0.83 | 49 | 2–3 | 0.85–0.88 |
 | Hybrid audit | 61 | 1 | 0.92 | 44 | 1 | 0.897 | 49 | 1 | 0.91 |
 | Adaptive audit | 61 | 0 | 0.95 | 44 | 0 | 0.93 | 49 | 0 | 0.94 |
 | Set-depth rule 1 | 61 | 6 | 0.82 | 44 | 5 | 0.78 | 49 | 4–5 | 0.80–0.82 |
@@ -122,8 +122,8 @@ Limits that would round to 0.90 are shown to three decimals, because two decimal
 
 | Strategy | Reviews | Reviews below 0.95 by report | Missed reports | Reviews below 0.95 by study | Missed studies |
 | --- | --- | --- | --- | --- | --- |
-| Second-screener strategy (independent errors) | 61 | 1 | 11 | 0 | 6 |
-| Second-screener strategy (correlated errors) | 61 | 4 | 36 | 2 | 18 |
+| Second-reviewer strategy (independent errors) | 61 | 1 | 11 | 0 | 6 |
+| Second-reviewer strategy (correlated errors) | 61 | 4 | 36 | 2 | 18 |
 | Hybrid audit | 61 | 1 | 2 | 0 | 1 |
 | Adaptive audit | 61 | 0 | 5 | 0 | 2 |
 | Set-depth rule 1 | 61 | 6 | 45 | 3 | 27 |
@@ -144,8 +144,8 @@ This comparison was added after the results were available.
 
 | Strategy after excluding affected reviews | Reviews | Reviews below 0.95 | Lower limit | Criterion |
 | --- | --- | --- | --- | --- |
-| Second-screener strategy (independent errors) | 52 | 1 | 0.91 | Met the criterion |
-| Second-screener strategy (correlated errors) | 52 | 4 | 0.83 | Did not meet the criterion |
+| Second-reviewer strategy (independent errors) | 52 | 1 | 0.91 | Met the criterion |
+| Second-reviewer strategy (correlated errors) | 52 | 4 | 0.83 | Did not meet the criterion |
 | Hybrid audit | 52 | 1 | 0.91 | Met the criterion |
 | Adaptive audit | 52 | 0 | 0.94 | Met the criterion |
 | Set-depth rule 1 | 52 | 6 | 0.78 | Did not meet the criterion |
@@ -175,9 +175,9 @@ These denominators differ.
 | --- | --- | --- |
 | Dual independent screening | 7 | 69 |
 | Jev alone | 1 | 69 |
-| Second-screener strategy | 0 | 138 |
+| Second-reviewer strategy | 0 | 138 |
 
-The second-screener strategy counts both choices of the retained human.
+The second-reviewer strategy counts both choices of the retained human.
 Each of the 69 records contributes two combinations.
 
 ## Supplementary Table S9. Study design of studies still missed (study-level count)
@@ -233,8 +233,8 @@ Differences are shown to three decimals because they are small.
 
 | Strategy | Specificity 0.80, estimate [95% CI] | Specificity 0.98, estimate [95% CI] |
 | --- | --- | --- |
-| Second-screener strategy (independent errors) | 0.36 [0.33, 0.39] | 0.19 [0.16, 0.23] |
-| Second-screener strategy (correlated errors) | 0.33 [0.30, 0.35] | 0.19 [0.15, 0.23] |
+| Second-reviewer strategy (independent errors) | 0.36 [0.33, 0.39] | 0.19 [0.16, 0.23] |
+| Second-reviewer strategy (correlated errors) | 0.33 [0.30, 0.35] | 0.19 [0.15, 0.23] |
 | Hybrid audit | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] |
 | Adaptive audit | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] |
 | Set-depth rule 1 | Not estimated | Not estimated |
@@ -293,7 +293,7 @@ Plan fixed before any request.
 | Strategy | Probability of retaining a final inclusion | Probability of retaining another record | Expected missed final inclusions (of 335, per human) | Expected sensitivity | Expected reviews reaching 0.95 (of 10) | Share sent to full text | Human effort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Two humans (union) | Not applicable | Not applicable | 21 | 0.94 | 8 | 0.07 | 1.00 |
-| Second-screener strategy, no re-reading | Not applicable | Not applicable | 0 | 1.00 | 10 | 0.17 | 0.50 |
+| Second-reviewer strategy, no re-reading | Not applicable | Not applicable | 0 | 1.00 | 10 | 0.17 | 0.50 |
 | Same-human re-reading | 0.75 | 0.05 | 15.9 | 0.95 | 7.16 | 0.05 | 0.56 |
 | Same-human re-reading | 0.75 | 0.10 | 15.9 | 0.95 | 7.16 | 0.06 | 0.56 |
 | Same-human re-reading | 0.75 | 0.25 | 15.9 | 0.95 | 7.16 | 0.08 | 0.56 |
@@ -379,20 +379,20 @@ Small probabilities use scientific notation with one significant digit.
 
 | Strategy | Stratum | Reviews evaluable | Reviews below 0.95 | Lower limit |
 | --- | --- | --- | --- | --- |
-| Second-screener strategy (independent errors) | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
-| Second-screener strategy (independent errors) | 20 or more final inclusions | 31 | 0 | 0.91 |
-| Second-screener strategy (independent errors) | Intervention review | 53 | 1 | 0.91 |
-| Second-screener strategy (independent errors) | Diagnostic review | 4 | 0 | Descriptive only |
-| Second-screener strategy (independent errors) | Qualitative review | 4 | 0 | Descriptive only |
-| Second-screener strategy (independent errors) | Last search before 2023 | 19 | 0 | 0.85 |
-| Second-screener strategy (independent errors) | Last search in 2023 or later | 42 | 1 | 0.89 |
-| Second-screener strategy (correlated errors) | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
-| Second-screener strategy (correlated errors) | 20 or more final inclusions | 31 | 3 | 0.77 |
-| Second-screener strategy (correlated errors) | Intervention review | 53 | 4 | 0.84 |
-| Second-screener strategy (correlated errors) | Diagnostic review | 4 | 0 | Descriptive only |
-| Second-screener strategy (correlated errors) | Qualitative review | 4 | 0 | Descriptive only |
-| Second-screener strategy (correlated errors) | Last search before 2023 | 19 | 1 | 0.77 |
-| Second-screener strategy (correlated errors) | Last search in 2023 or later | 42 | 3 | 0.83 |
+| Second-reviewer strategy (independent errors) | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
+| Second-reviewer strategy (independent errors) | 20 or more final inclusions | 31 | 0 | 0.91 |
+| Second-reviewer strategy (independent errors) | Intervention review | 53 | 1 | 0.91 |
+| Second-reviewer strategy (independent errors) | Diagnostic review | 4 | 0 | Descriptive only |
+| Second-reviewer strategy (independent errors) | Qualitative review | 4 | 0 | Descriptive only |
+| Second-reviewer strategy (independent errors) | Last search before 2023 | 19 | 0 | 0.85 |
+| Second-reviewer strategy (independent errors) | Last search in 2023 or later | 42 | 1 | 0.89 |
+| Second-reviewer strategy (correlated errors) | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
+| Second-reviewer strategy (correlated errors) | 20 or more final inclusions | 31 | 3 | 0.77 |
+| Second-reviewer strategy (correlated errors) | Intervention review | 53 | 4 | 0.84 |
+| Second-reviewer strategy (correlated errors) | Diagnostic review | 4 | 0 | Descriptive only |
+| Second-reviewer strategy (correlated errors) | Qualitative review | 4 | 0 | Descriptive only |
+| Second-reviewer strategy (correlated errors) | Last search before 2023 | 19 | 1 | 0.77 |
+| Second-reviewer strategy (correlated errors) | Last search in 2023 or later | 42 | 3 | 0.83 |
 | Hybrid audit | Fewer than 20 final inclusions | 30 | 1 | 0.85 |
 | Hybrid audit | 20 or more final inclusions | 31 | 0 | 0.91 |
 | Hybrid audit | Intervention review | 53 | 1 | 0.91 |
@@ -484,7 +484,7 @@ Thresholds were explored after the results were available.
 
 ![](docs/figures/vembye_overlap.png)
 
-The figure shows observed and expected counts for each combination of screeners in external validation 2.
+The figure shows observed and expected counts for each combination of reviewers in external validation 2.
 The eight patterns below are summed across reviews among final inclusions.
 Expected counts assume independent decisions within each review and are then summed.
 Both humans missed 21 final inclusions caught by Jev, compared with 19.1 expected under independence.
@@ -504,7 +504,7 @@ Both humans missed 21 final inclusions caught by Jev, compared with 19.1 expecte
 | --- | --- | --- |
 | Dual independent screening | 10 | 0.92–0.97 |
 | One human | 10 | 0.79–0.85 |
-| Second-screener strategy | 10 | 1.00 |
+| Second-reviewer strategy | 10 | 1.00 |
 
 Each analysis omits one review.
 For one-human strategies, both choices of the retained human contribute to the pooled count.

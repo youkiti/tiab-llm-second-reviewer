@@ -4,7 +4,7 @@ Figures and tables are placed right after the paragraph that first cites them.
 Citations [Author year] become superscript numbers in order of first citation.
 
 Usage:
-    python scripts/build_final_docx.py --out-dir final --stem "LLM second screener" --date 2026-11-02
+    python scripts/build_final_docx.py --out-dir final --stem "LLM second reviewer" --date 2026-11-02
     python scripts/build_final_docx.py --out-dir final --date 2026-11-02 --spacing 1  # single-spaced, for arXiv
 """
 import argparse
@@ -143,7 +143,7 @@ def supplement_markdown(single):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--stem", default="LLM second screener")
+    parser.add_argument("--stem", default="LLM second reviewer")
     parser.add_argument("--date", required=True)
     parser.add_argument("--spacing", choices=["1.5", "1"], default="1.5", help="1.5 for the coauthors, 1 for arXiv")
     args = parser.parse_args()
@@ -179,7 +179,7 @@ def main():
         return f"**{heading.removeprefix('### ')}**\n\n" + widen(rest.strip())
 
     body = insert_after(body, "Table 1 shows", table("### Table 1.", "### Table 2."))
-    body = insert_after(body, "The second-screener strategy was the only strategy that met the criterion with half", table("### Table 2.", "### Table 3.") + "\n\n" + figure1)
+    body = insert_after(body, "The second-reviewer strategy was the only strategy that met the criterion with half", table("### Table 2.", "### Table 3.") + "\n\n" + figure1)
     body = insert_after(body, "When we regenerated only the human title-and-abstract decisions", figure2)
     body = insert_after(body, "External validation 2 comprised 10 reviews", table("### Table 3.", "## Supplementary Information"))
 

@@ -72,7 +72,7 @@ WORDING = (
     ("over the 16,384-token input limit. counted as sent to human checking", "over the 16,384-token input limit, counted as sent to human checking"),
     ("Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in external validation 1.", "External validation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows."),
     ("had 1 reviews below sensitivity 0.95", "had one review below 0.95 sensitivity"),
-    ("The figure compares the observed real human votes with Jev outputs and summarises robustness analyses in external validation 2.", "The figure shows observed and expected counts for each combination of screeners in external validation 2."),
+    ("The figure compares the observed real human votes with Jev outputs and summarises robustness analyses in external validation 2.", "The figure shows observed and expected counts for each combination of reviewers in external validation 2."),
 )
 
 
@@ -163,7 +163,7 @@ def build(root, tables):
 
     rows = []
     for row in read_csv(root, POSTHOC + "p1c/p1c_summary.csv"):
-        name = {"human_llm_union": "Second-screener strategy", "dual_human": "Dual independent screening"}[row["procedure"]]
+        name = {"human_llm_union": "Second-reviewer strategy", "dual_human": "Dual independent screening"}[row["procedure"]]
         assumption = {"none": "Independent errors", "primary": "Correlated errors"}[row["corr"]]
         sharing = {"independent": "Independent across reports", "half": "Half shared within studies", "full": "Fully shared within studies"}[row["share"]]
         rows.append([name, assumption, sharing, row["level"].capitalize(), row["reps"], proportion(row["pass_prob"]), f"{float(row['fails_median']):g}", span(row["fails_min"], row["fails_max"]), f"{float(row['misses_mean']):.2f}"])
@@ -195,7 +195,7 @@ def build(root, tables):
     sub2 = unique([row for row in read_csv(root, POSTHOC + "p4g-vembye/p4g_vembye.csv") if row["definition"] == "broad_confirmed_count" and row["group"] == "subgroup"])
     misses = [int(sub2["records"]) - int(sub2["human_pair_union"]), int(sub2["records"]) - int(sub2["jev_positive"]), int(sub2["human_votes"]) - int(sub2["human_single_or_jev"])]
     facts["subpopulation"] = (int(sub1["records"]), int(sub1["reviews"]), int(sub2["records"]), int(sub2["reviews"]), *misses)
-    add(8, "Subpopulation-type inclusions (external validation 1 and 2)", ["Dataset", "Subpopulation-type final inclusions", "Reviews"], [["External validation 1", sub1["records"], sub1["reviews"]], ["External validation 2", sub2["records"], sub2["reviews"]]], "The counts use the confirmed broad definition.\nExternal validation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.\nExternal validation 2 examined all 335 final inclusions.\nThese denominators differ.\n" + markdown(["Strategy in external validation 2", "Missed subpopulation-type final inclusions", "Counting denominator"], [["Dual independent screening", misses[0], sub2["records"]], ["Jev alone", misses[1], sub2["records"]], ["Second-screener strategy", misses[2], sub2["human_votes"]]]) + "\n\nThe second-screener strategy counts both choices of the retained human.\nEach of the 69 records contributes two combinations.")
+    add(8, "Subpopulation-type inclusions (external validation 1 and 2)", ["Dataset", "Subpopulation-type final inclusions", "Reviews"], [["External validation 1", sub1["records"], sub1["reviews"]], ["External validation 2", sub2["records"], sub2["reviews"]]], "The counts use the confirmed broad definition.\nExternal validation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.\nExternal validation 2 examined all 335 final inclusions.\nThese denominators differ.\n" + markdown(["Strategy in external validation 2", "Missed subpopulation-type final inclusions", "Counting denominator"], [["Dual independent screening", misses[0], sub2["records"]], ["Jev alone", misses[1], sub2["records"]], ["Second-reviewer strategy", misses[2], sub2["human_votes"]]]) + "\n\nThe second-reviewer strategy counts both choices of the retained human.\nEach of the 69 records contributes two combinations.")
 
     confirmed = [json.loads(line) for line in (root / POSTHOC / "p4e/judgments_confirmed.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     kinds = Counter(kind for row in confirmed if row["applies"] for kind in set(row["kinds"]))
@@ -252,7 +252,7 @@ def build(root, tables):
     loo = [row for row in read_csv(root, POSTHOC + "p3/p3a_leave_one_review_out.csv") if row["dropped_review"]]
     loo_rows = []
     facts["leave_one_out"] = {}
-    for key, name in [("human_or", "Dual independent screening"), ("human_single", "One human"), ("single_or_jev", "Second-screener strategy"), ("any", "LLM-only screening")]:
+    for key, name in [("human_or", "Dual independent screening"), ("human_single", "One human"), ("single_or_jev", "Second-reviewer strategy"), ("any", "LLM-only screening")]:
         selected = [row for row in loo if row["rule"] == key]
         if not selected:
             continue
@@ -284,7 +284,7 @@ def build(root, tables):
             gap_rows.append([name, definition, len(selected), proportion(statistics.median(values)), span(min(values), max(values), proportion), f"{statistics.median(denominators):g}", span(min(denominators), max(denominators))])
     title, filename, caption = figures[-1]
     figures[-1] = (title, filename, caption + "\n\n" + markdown(["Dataset", "Definition", "Reviews", "Proportion, median", "Proportion, range", "Denominator per review, median", "Denominator per review, range"], gap_rows) + "\n\nDenominators are summarised across reviews with an estimate.\nThe initial and revised definitions are both shown without review identifiers.")
-    text = "# Supplementary Information\n\n*Large language models as the second screener in de novo systematic reviews*\n\n"
+    text = "# Supplementary Information\n\n*Large language models as the second reviewer in de novo systematic reviews*\n\n"
     for number in range(1, 18):
         title, body = sections[number]
         text += f"## Supplementary Table S{number}. {title}\n\n{body}\n\n"

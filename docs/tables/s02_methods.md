@@ -11,20 +11,20 @@ All settings below were fixed in protocol v2.0 (PROTOCOL.md chapters 10, 11 and 
 
 ## Human error model (strategy 1 and dual independent screening)
 
-A human screener sends a record to full-text review with probability 0.87 when the record is a final inclusion, 0.87 when it is positive only at title-and-abstract, and 0.20 when it is negative at title-and-abstract (specificity 0.80). These values come from the single-screening arm of a randomised trial (Gartlehner et al. 2020); applying its specificity to the title-and-abstract negatives and using the same probability for the two positive groups are additional assumptions without measurements.
+A human reviewer sends a record to full-text review with probability 0.87 when the record is a final inclusion, 0.87 when it is positive only at title-and-abstract, and 0.20 when it is negative at title-and-abstract (specificity 0.80). These values come from the single-screening arm of a randomised trial (Gartlehner et al. 2020); applying its specificity to the title-and-abstract negatives and using the same probability for the two positive groups are additional assumptions without measurements.
 
 Errors are correlated through a Gaussian copula at two pre-specified levels, and both were run:
 
-| Level | Human screener and Jev | Human screener and human screener |
+| Level | Human reviewer and Jev | Human reviewer and human reviewer |
 |---|---:|---:|
 | Independent errors | 0 | 0 |
 | Correlated errors | 0.5 | 0.25 |
 
-One pair of human screener decisions was generated per review and shared by strategy 1 and dual independent screening (paired comparison).
+One pair of human reviewer decisions was generated per review and shared by strategy 1 and dual independent screening (paired comparison).
 
 ## The four strategies
 
-- **Strategy 1, one human + Jev:** one human screener decides on all records. Records sent on by the human screener or LLM-positive (Jev) go to full-text review. No statistical stopping rule.
+- **Strategy 1, one human + Jev:** one human reviewer decides on all records. Records sent on by the human reviewer or LLM-positive (Jev) go to full-text review. No statistical stopping rule.
 - **Strategy 2a, hybrid:** humans check all Jev positives, then a random sample of 100 of the remaining records. If 19 or more title-and-abstract positives have been found by then, humans continue down the ranking and stop by the stopping test below. If fewer than 19 have been found, screening stops without a test when the sample held no positive, and otherwise the stopping test is applied to the remaining records. The cut-off of 19 is the point below which the stopping test requires checking about 95% of the remaining records.
 - **Strategy 2b, adaptive with a safety stratum:** prevalence is estimated by a stratified audit and assigned to low, middle or high categories (boundaries 0.5% and 5%); when the interval spans categories, the safer procedure is used. Low: humans check all Jev positives, then the stopping test is applied to the LLM-negative records. Middle and high: humans check down the ranking and stop by the stopping test.
 - **Strategy 3, read to a set depth:** humans check down the ranking up to a share of records predicted from six features of the review that use no labels (number of records, shares of records in two output bands, mean of the top 1% of outputs, share of records without an abstract, and length of the criteria). Three rules, built in pre-registration exploration on three splits of the 189 development reviews (margins 0.0, 1.0 and 0.75 on the logit scale), were applied unchanged; each was judged separately. No stopping test.
