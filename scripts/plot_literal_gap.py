@@ -17,7 +17,7 @@ import argparse, csv, gzip, hashlib, json, math, statistics, subprocess
 from collections import defaultdict
 from pathlib import Path
 
-LABELS = {"external61": "61 external-validation reviews", "vembye": "10 Vembye reviews (real dual-screening votes)"}
+LABELS = {"external61": "External validation 1, 61 reviews", "vembye": "External validation 2, 10 reviews"}
 COLORS = {"external61": "#2a5d9f", "vembye": "#c8553d"}
 MARKERS = {"external61": "o", "vembye": "s"}
 INK, MUTED = "#222222", "#6b6b6b"
