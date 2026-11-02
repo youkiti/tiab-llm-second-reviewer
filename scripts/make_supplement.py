@@ -62,6 +62,7 @@ WORDING = (
     ("These denominators differ.\n|", "These denominators differ.\n\n|"),
     ("All input settings, including the error-free-human reference, are shown.\nEffort is reproduced from this input without rescaling.\n\n", ""),
     ("This sensitivity analysis used a modified assessment procedure conditional on Jev's misses.", "Abstract-undecidable inclusions were assessed among the final inclusions that Jev missed."),
+    ("There were 13 inclusions not decidable from the title and abstract across 9 reviews.", "There were 13 inclusions not decidable from the title and abstract across 9 reviews. Twelve of the 13 were secondary reports of included studies."),
     ("| T1 group |", "| Set of records |"),
     ("| T2 stratum |", "| Records that are not final inclusions |"),
     ("Noise (same criteria rerun): 7 flips of 2,629 T1 records.", "Rerunning the same criteria changed the classification of 7 of the 2,629 final inclusions."),

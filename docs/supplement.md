@@ -152,7 +152,7 @@ This comparison was added after the results were available.
 | Set-depth rule 3 | 52 | 2 | 0.884 | Did not meet the criterion |
 | LLM-only screening | 52 | 7 | 0.762 | Did not meet the criterion |
 
-There were 13 inclusions not decidable from the title and abstract across 9 reviews.
+There were 13 inclusions not decidable from the title and abstract across 9 reviews. Twelve of the 13 were secondary reports of included studies.
 These counts come from confirmed record assessments and are reported only in aggregate.
 The table excludes the affected reviews.
 Limits are one-sided 95% lower confidence limits.
