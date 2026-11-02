@@ -343,7 +343,7 @@ The One human, Second-screener strategy and One human + Qwen rows count each fin
 
 Supplementary Tables
 
-- S1 Development reviews (189)
+- S1 Results of the screening strategies in the 189 development reviews
 - S2 Human errors coinciding within studies
 - S3 Human effort of the two audit strategies by number of title-and-abstract positives and by route of strategy 2a <!-- (docs/tables/s09_effort_bands.md) -->
 - S4 Strategies 2a, 2b and 3 with the same imperfect human <!-- (s08_p1f.md) -->
