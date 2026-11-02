@@ -41,7 +41,7 @@ Status: the whole text was proofread and revised by the corresponding author in 
 
 <!-- Follows the structure of the Nature summary paragraph; 150 words. -->
 
-Systematic reviews depend on finding every eligible study, so dual independent title-and-abstract screening is expected at high human cost. Evaluations of large language models (LLMs) report high sensitivity on completed reviews, but whether one can replace a human screener in de novo reviews is unknown. Here we show that an LLM as the second screener was the only strategy that met a prespecified review-level sensitivity criterion with half the human title-and-abstract decisions, and only with independent errors. We fixed four strategies on 189 development reviews and applied them once to 61 others. It missed fewer final inclusions than dual independent screening (11 versus 51; 36 versus 83), and LLM-only screening and reading to a set depth did not meet the criterion. In real votes from 10 reviews it caught every final inclusion, with more full-text assessment. Replacing the second screener, not the human, may be the supported role for LLMs.
+Dual independent title-and-abstract screening remains the standard safeguard against missing eligible studies in systematic reviews, but it is labour-intensive. Evaluations of large language models (LLMs) report high sensitivity on completed reviews, but whether one can replace a human screener in de novo reviews is unknown. Here we show that an LLM as the second screener was the only strategy that met a prespecified review-level sensitivity criterion with half the human title-and-abstract decisions. We fixed four strategies on 189 development reviews and applied them once to 61 others. One human plus an LLM reached 0.95 sensitivity in 98% of reviews, against 90% for dual independent screening (93% against 82% with correlated errors). LLM-only screening failed the criterion. In real votes from 10 reviews it caught every final inclusion, with more full-text assessment. Replacing the second screener, not the human, may be the supported role for LLMs.
 
 ## Introduction
 
@@ -223,23 +223,23 @@ We derived random numbers from master seed 20260719 and replayed each strategy o
 
 ## Data availability
 
-Protocol, decision log, plans and aggregate results are available at https://github.com/youkiti/tiab-llm-second-screener (to be made public at preprint submission). Record-level labels of the benchmarks are withheld to avoid their use in model training; they are available to editors and reviewers on request. The screening data used in external validation 2 are available from the original authors' repository [Vembye 2025].
+Protocol, decision log, plans and aggregate results are available at https://github.com/youkiti/tiab-llm-second-screener. <!-- to be made public at preprint submission --> Record-level labels of the benchmarks are withheld to avoid their use in model training; they are available to editors and reviewers on request. The screening data used in external validation 2 are available from the original authors' repository [Vembye 2025].
 
 ## Code availability
 
-The code for the simulation, the replays and the tables and figures is available at https://github.com/youkiti/tiab-llm-second-screener under the MIT licence (to be made public at preprint submission).
+The code for the simulation, the replays and the tables and figures is available at https://github.com/youkiti/tiab-llm-second-screener under the MIT licence. <!-- to be made public at preprint submission -->
 
 ## Acknowledgements
 
-This research was supported by AMED under Grant Number JP26rea522132. [Other acknowledgements to be added.]
+This research was supported by AMED under Grant Number JP26rea522132. <!-- Other acknowledgements to be added. -->
 
 ## Author contributions
 
-[to be added, by initials]
+<!-- to be added, by initials -->
 
 ## Competing interests
 
-[to be added]
+<!-- to be added -->
 
 ## References
 
@@ -267,9 +267,9 @@ This research was supported by AMED under Grant Number JP26rea522132. [Other ack
 
 ## Figure legends
 
-**Figure 1. Sensitivity for final inclusions in each of the 61 reviews of external validation 1, by strategy and setting.** Each dot is one review. Filled dots are counted by report (primary) and open dots by study. The dashed line marks 0.95. The right-hand columns give the number of reviews below 0.95 by report (by study) and the median human effort. File: `docs/figures/external61_figure1.png`.
+**Figure 1. Sensitivity for final inclusions in each of the 61 reviews of external validation 1, by strategy and setting.** Each dot is one review. Filled dots are counted by report (primary) and open dots by study. The dashed line marks 0.95. The right-hand columns give the number of reviews below 0.95 by report (by study) and the median human effort. <!-- File: docs/figures/external61_figure1.png -->
 
-**Figure 2. Proportion of 200 replications meeting the criterion under different human error assumptions (61 reviews).** Left: the second-screener strategy (one human + Jev); right: dual independent screening. Lines show the correlation between errors; the dotted line marks the human sensitivity assumed in the main analysis. Human specificity 0.80. File: `docs/figures/posthoc_p1a.png`.
+**Figure 2. Proportion of 200 replications meeting the criterion under different human error assumptions (61 reviews).** Left: the second-screener strategy (one human + Jev); right: dual independent screening. Lines show the correlation between errors; the dotted line marks the human sensitivity assumed in the main analysis. Human specificity 0.80. <!-- File: docs/figures/posthoc_p1a.png -->
 
 ## Tables
 
@@ -331,26 +331,26 @@ The One human, One human + Jev and One human + Qwen rows count each of the two h
 
 <!-- Submitted as one merged PDF. Supplementary Methods are not permitted, so the former S2 is in the main Methods. Numbered in order of first citation in the main text (Results, Discussion, Methods). Renumbered again on 2026-10-29 after the Results were rearranged in the order of the data; the number in review copy 2 (2026-10-29) is in brackets. S19 and S20 are not cited in the main text yet. Large tables can go as Supplementary Data. -->
 
-- S1 Development reviews (189) [copy 2: S17]
-- S2 Human errors coinciding within studies [S2]
-- S3 Human effort of the two audit strategies by number of title-and-abstract positives (`docs/tables/s09_effort_bands.md`) [S5]
-- S4 Strategies 2a, 2b and 3 with the same imperfect human (`s08_p1f.md`) [S6]
-- S5 Threshold curves for LLM-only screening (figure) [S7]
-- S6 Reviews sharing included studies [S1]
-- S7 Sensitivity counted by study [S8]
-- S8 Abstract-undecidable inclusions [S9]
-- S9 Study designs of the studies still missed (`s13_design_check.md`) [S10]
-- S10 Subpopulation-type inclusions (external validation 1 and 2) [S11]
-- S11 Eligibility conditions not passed to Jev [S12]
-- S12 Jev rerun with the full eligibility criteria (`s20_full_criteria.md`) [S13]
-- S13 Human specificity of 0.98 [S4]
-- S14 Robustness of external validation 2 and the overlap of the misses (figure) [S3]
-- S15 Jev rerun with one general sentence on subpopulations (`s17_operational_sentence.md`) [S14]
-- S16 Re-reading disagreements by the same human (`s16_reread.md`) [S15]
-- S17 An open-weight judging model against Jev (`s21_open_weight.md`) [S16]
-- S18 Arithmetic for active learning (`s19_perfect_ranking.md`) [S18]
-- S19 Strata (fewer than 20 final inclusions, review type, last search date) and the routes of strategy 2a [S19] (not cited yet)
-- S20 Between-review variation in disagreement between Jev and the reference labels (figure) [S20] (not cited yet)
-- TRIPOD-LLM checklist (to be prepared)
+- S1 Development reviews (189) <!-- [copy 2: S17] -->
+- S2 Human errors coinciding within studies <!-- [S2] -->
+- S3 Human effort of the two audit strategies by number of title-and-abstract positives <!-- (docs/tables/s09_effort_bands.md) [S5] -->
+- S4 Strategies 2a, 2b and 3 with the same imperfect human <!-- (s08_p1f.md) [S6] -->
+- S5 Threshold curves for LLM-only screening (figure) <!-- [S7] -->
+- S6 Reviews sharing included studies <!-- [S1] -->
+- S7 Sensitivity counted by study <!-- [S8] -->
+- S8 Abstract-undecidable inclusions <!-- [S9] -->
+- S9 Study designs of the studies still missed <!-- (s13_design_check.md) [S10] -->
+- S10 Subpopulation-type inclusions (external validation 1 and 2) <!-- [S11] -->
+- S11 Eligibility conditions not passed to Jev <!-- [S12] -->
+- S12 Jev rerun with the full eligibility criteria <!-- (s20_full_criteria.md) [S13] -->
+- S13 Human specificity of 0.98 <!-- [S4] -->
+- S14 Robustness of external validation 2 and the overlap of the misses (figure) <!-- [S3] -->
+- S15 Jev rerun with one general sentence on subpopulations <!-- (s17_operational_sentence.md) [S14] -->
+- S16 Re-reading disagreements by the same human <!-- (s16_reread.md) [S15] -->
+- S17 An open-weight judging model against Jev <!-- (s21_open_weight.md) [S16] -->
+- S18 Arithmetic for active learning <!-- (s19_perfect_ranking.md) [S18] -->
+- S19 Strata (fewer than 20 final inclusions, review type, last search date) and the routes of strategy 2a <!-- [S19] (not cited yet) -->
+- S20 Between-review variation in disagreement between Jev and the reference labels (figure) <!-- [S20] (not cited yet) -->
+- TRIPOD-LLM checklist <!-- (to be prepared) -->
 
-Also required by the journal: the Editorial Policy Checklist (before peer review) and the Nature Portfolio Reporting Summary (with the revised manuscript after peer review).
+<!-- Also required by the journal: the Editorial Policy Checklist (before peer review) and the Nature Portfolio Reporting Summary (with the revised manuscript after peer review). -->
