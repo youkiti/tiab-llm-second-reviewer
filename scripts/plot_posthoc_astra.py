@@ -32,14 +32,14 @@ CORRELATIONS = (
     ("strong", "Strongly correlated errors (0.75)"),
 )
 PROCEDURES = (
-    ("human_llm_union", "One human + Jev"),
+    ("human_llm_union", "Second-screener strategy"),
     ("dual_human", "Two humans"),
 )
 METHODS = (
     ("jev", "Jev alone"),
     ("qwen", "Qwen alone"),
-    ("jev_or_qwen", "Jev or Qwen (strategy 4)"),
-    ("human1_jev", "One human + Jev (sensitivity 0.87, specificity 0.80)"),
+    ("jev_or_qwen", "LLM-only screening (strategy 4)"),
+    ("human1_jev", "Second-screener strategy (sensitivity 0.87, specificity 0.80)"),
 )
 COLORS = ("#2a5d9f", "#c8553d", "#28836c", "#8755a3")
 MARKERS = ("o", "s", "^", "D")
@@ -211,7 +211,7 @@ def plot_p2b(groups):
     ax.set_ylim(0, 1)
     ax.set_xticks((1, 5, 10, 20, 40, 100), labels=("1", "5", "10", "20", "40", "100"))
     ax.set_xlabel("k")
-    ax.set_ylabel("Share of 61 reviews where one human + Jev is cheaper")
+    ax.set_ylabel("Share of 61 reviews where the second-screener strategy is cheaper")
     ax.set_title("Total-cost break-even")
     style_axis(ax)
     ax.legend(loc="lower left", frameon=False, fontsize=8)

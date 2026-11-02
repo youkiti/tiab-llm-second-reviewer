@@ -35,14 +35,14 @@ N_REVIEWS = 61
 # Display order and labels. The first eight rows are the judged rows (protocol 13);
 # the last four are reference rows without a judgement.
 PROCEDURES = [
-    ("s1_union_independent", "Strategy 1: One human + Jev (independent errors)"),
-    ("s1_union_dependent", "Strategy 1: One human + Jev (correlated errors)"),
-    ("s2a_hybrid", "Strategy 2a: Hybrid"),
-    ("s2b_adaptive", "Strategy 2b: Adaptive with a safety stratum"),
-    ("s3_readdepth_round1", "Strategy 3: Reading to a set depth, rule 1"),
-    ("s3_readdepth_round2", "Strategy 3: Reading to a set depth, rule 2"),
-    ("s3_readdepth_round3", "Strategy 3: Reading to a set depth, rule 3"),
-    ("s4_either", "Strategy 4: Jev or Qwen positive"),
+    ("s1_union_independent", "Strategy 1: Second-screener strategy (independent errors)"),
+    ("s1_union_dependent", "Strategy 1: Second-screener strategy (correlated errors)"),
+    ("s2a_hybrid", "Strategy 2a: Hybrid audit"),
+    ("s2b_adaptive", "Strategy 2b: Adaptive audit"),
+    ("s3_readdepth_round1", "Strategy 3: Set-depth rule 1"),
+    ("s3_readdepth_round2", "Strategy 3: Set-depth rule 2"),
+    ("s3_readdepth_round3", "Strategy 3: Set-depth rule 3"),
+    ("s4_either", "Strategy 4: LLM-only screening"),
     ("ref_dual_independent", "Ref.: Two humans (independent errors)"),
     ("ref_dual_dependent", "Ref.: Two humans (correlated errors)"),
     ("ref_a_alone", "Ref.: Jev alone"),
@@ -135,7 +135,7 @@ def main():
     ax.set_xticklabels(["0.5", "0.6", "0.7", "0.8", "0.95", "1.0"])
     handles = [
         Line2D([], [], linestyle="none", marker="o", markersize=4, markerfacecolor=REPORT_COLOR,
-               markeredgecolor=REPORT_COLOR, alpha=0.75, label="Counted by report (primary)"),
+               markeredgecolor=REPORT_COLOR, alpha=0.75, label="Counted by report (main analysis)"),
         Line2D([], [], linestyle="none", marker="o", markersize=4, markerfacecolor="white",
                markeredgecolor=STUDY_COLOR, alpha=0.9, label="Counted by study"),
     ]
