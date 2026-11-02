@@ -1,4 +1,4 @@
-"""Make manuscript Tables 2, 3, S6, S5, S10, S15, S18 and S13.
+"""Make manuscript Tables 2, 3, S3, S4, S9, S11, S14 and S16.
 
 Select and format existing results under --root (default simulation/results);
 only the stated review counts and effort-band medians are grouped here.
@@ -42,7 +42,15 @@ HUMAN_RULES = (
     ("jev", "Jev alone", 0.0),
     ("any", "LLM-only screening", 0.0),
 )
+HYBRID_ROUTES = {
+    "hybrid_all_checked": "All records checked",
+    "hybrid_cut_test": "Stopping test along the ranking (19 or more positives)",
+    "hybrid_spot_test": "Stopping test on the remaining records (fewer than 19 positives, positive in the sample)",
+    "hybrid_spot_stop": "Stopped without a test (fewer than 19 positives, no positive in the sample)",
+}
+
 INPUTS = {
+    "hybrid_paths": "external61-20261008/analysis/hybrid_paths.csv",
     "judgement": "external61-20261008/table/judgement.csv",
     "fit": "external61-20261008/analysis/re_fit.csv",
     "descriptive": "external61-20261008/analysis/descriptive.csv",
@@ -220,7 +228,7 @@ def make_tables(root):
                 raise ValueError(f"{row['procedure']}: perfect-human effort does not double to Table 2")
             diagnostics["perfect_human_effort"][row["procedure"]] = {"s8": single, "table2": double}
         rows.append([settings[row["config"]], names[row["procedure"]], count(row["fails"]), count(row["misses"]), proportion(row["pooled_sens"]), effort(row["effort_median"])])
-    add("s08_p1f.md", "Table S6: Strategies 2 and 3 with the same imperfect human as strategy 1",
+    add("s08_p1f.md", "Table S4: Strategies 2 and 3 with the same imperfect human as strategy 1",
         [markdown(["Setting", "Strategy", "Reviews below 0.95", "Missed final inclusions", "Pooled sensitivity", "Human effort, median"], rows)],
         ["All input settings, including the error-free-human reference, are shown. Effort is reproduced from this input without rescaling.",
          "Effort here counts one decision per record checked by the single human; Table 2 counts two decisions per record checked, so the error-free-human values 0.44 and 0.47 correspond to 0.87 and 0.94 in Table 2."], ["imperfect", "judgement"])
@@ -234,9 +242,12 @@ def make_tables(root):
         for procedure, name in (("s2a_hybrid", "Hybrid audit (2a)"), ("s2b_adaptive", "Adaptive audit (2b)")):
             values = [float(efforts[(procedure, review)]["effort"]) for review in ids]
             rows.append([label, name, count(len(values)), effort(statistics.median(values))])
-    add("s09_effort_bands.md", "Table S5: Human effort of the audit strategies by number of title-and-abstract positives",
-        [markdown(["Title-and-abstract positives (r_ta)", "Strategy", "Reviews in band", "Human effort, median"], rows)],
-        ["Grouping by the total number of title-and-abstract positives in each review. Effort is relative to two humans reading every record."], ["effort", "reviews"])
+    route_rows = [[HYBRID_ROUTES[row["path"]], count(row["reviews"]), effort(float(row["effort_median"]))]
+                  for row in csv_rows("hybrid_paths", "path", "reviews", "effort_median") if int(row["reviews"]) > 0]
+    add("s09_effort_bands.md", "Table S3: Human effort of the audit strategies by number of title-and-abstract positives and by route of strategy 2a",
+        [markdown(["Title-and-abstract positives (r_ta)", "Strategy", "Reviews in band", "Human effort, median"], rows),
+         markdown(["Route of strategy 2a", "Reviews", "Human effort, median"], route_rows)],
+        ["Grouping by the total number of title-and-abstract positives in each review. Effort is relative to two humans reading every record."], ["effort", "reviews", "hybrid_paths"])
 
     readings = json_data("readings")
     design_input = json_data("design_input")
@@ -253,7 +264,7 @@ def make_tables(root):
             raise ValueError(f"{review}: unknown design verdict")
         shortened = quote if len(quote) <= 160 else quote[:159] + "…"
         rows.append([review, shortened, count(len(studies)), count(sum(row["verdict"] == "合う" for row in studies))])
-    add("s13_design_check.md", "Table S10: Study design of studies still missed (study-level count)",
+    add("s13_design_check.md", "Table S9: Study design of studies still missed (study-level count)",
         [markdown(["Review", "Required design (criterion quote)", "Studies read", "Studies whose design matches"], rows)],
         ["Study-level readings; secondary reports of included studies count as one study. Criterion quotes longer than 160 characters are truncated to 159 characters and an ellipsis."], ["readings", "design_input"])
 
@@ -274,7 +285,7 @@ def make_tables(root):
         if int(row["r_final"]) != 2 * 335:
             raise ValueError("Expected 670 = 2 × 335 final-inclusion votes in re-reading rows")
         rows.append(["Same-human re-reading", proportion(row["p_final"]), proportion(row["p_other"]), f"{float(row['expected_missed']) / 2:.1f}", proportion(row["expected_sensitivity"]), f"{float(row['expected_reviews_ge_095']):.2f}", proportion(row["selected_share"]), effort(row["effort"])])
-    add("s16_reread.md", "Table S15: Re-reading disagreements by the same human (assumed probabilities, external validation 2)",
+    add("s16_reread.md", "Table S14: Re-reading disagreements by the same human (assumed probabilities, external validation 2)",
         [markdown(["Strategy", "p_final", "p_other", "Expected missed final inclusions (of 335, per human)", "Expected sensitivity", "Expected reviews reaching 0.95 (of 10)", "Share sent to full text", "Human effort"], rows)],
         ["Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each final inclusion with probability p_final and each other record with probability p_other (assumed values). Values are averaged over the two humans.",
          "Human effort is relative to two humans reading every record; the no-re-reading reference counts one decision per record, and re-reading adds a decision for each disagreement checked again."], ["reread", "reference", "human_fit", "human_rules"])
@@ -293,7 +304,7 @@ def make_tables(root):
             value = values["median"]
             formatted = f"{value:.0e}".replace("-", "−") if 0 < value < 0.001 else proportion(value)
             probabilities.append([label, proportion(specificity), formatted, count(values["reviews_gt_0_5"])])
-    add("s19_perfect_ranking.md", "Table S18: Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)",
+    add("s19_perfect_ranking.md", "Table S16: Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)",
         [markdown(["Stopping level / band", "Reviews", "Share read, median [Q1–Q3]", "One-human effort, median", "Sample size, median"], rows),
          markdown(["Stopping level", "Specificity", "No-false-positive probability, median", "Reviews with probability > 0.5"], probabilities)],
         ["Arithmetic under a perfect ranking, reproduced from the manifest summary. The first spend test is made at level 0.025; the single test is one unspent test at level 0.05. Band rows show medians only.",
@@ -309,7 +320,7 @@ def make_tables(root):
     for row in csv_rows("strata", "group", "n", "share_a", "share_c", "diff", "diff_low", "diff_high"):
         strata_rows.append([group_names[row["group"]], count(row["n"]), proportion(row["share_a"]), proportion(row["share_c"]), interval(row, "diff", "diff_low", "diff_high")])
     flips = index(csv_rows("flips", "set", "flips", "compared"), "set")[("T1_all",)]
-    add("s20_full_criteria.md", "Table S13: Jev rerun with the full eligibility criteria",
+    add("s20_full_criteria.md", "Table S11: Jev rerun with the full eligibility criteria",
         [markdown(["T1 group", "n", "Reviews", "Positive A", "Positive C", "Rescued", "Lost", "Share difference C − A [low, high]"], rows),
          markdown(["T2 stratum", "n", "Share positive A", "Share positive C", "Difference C − A [low, high]"], strata_rows)],
         [f"Noise (same criteria rerun): {count(flips['flips'])} flips of {count(flips['compared'])} T1 records.",

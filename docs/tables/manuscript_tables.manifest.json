@@ -1,7 +1,11 @@
 {
-  "commit": "9fb8e82555017c4a5494425df38b2d1489c9de75",
-  "script": "C:\\tmp\\wt-tiab-ms-adopt\\scripts\\make_manuscript_tables.py",
+  "commit": "53c7748ec4492e57a32d771539755306644bd019",
+  "script": "C:\\tmp\\wt-tiab-ms-supp\\scripts\\make_manuscript_tables.py",
   "inputs": {
+    "hybrid_paths": {
+      "path": "external61-20261008/analysis/hybrid_paths.csv",
+      "sha256": "ebb995046f55f71d9e4dc018e792c801a41f85b13d6ba4f8505d695018b496ec"
+    },
     "judgement": {
       "path": "external61-20261008/table/judgement.csv",
       "sha256": "c41819ce7395e79dc4ffe726f2141794c1cdf92706f96c85290e9ea547a58cbd"

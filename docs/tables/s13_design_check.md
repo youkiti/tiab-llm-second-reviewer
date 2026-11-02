@@ -1,4 +1,4 @@
-# Table S10: Study design of studies still missed (study-level count)
+# Table S9: Study design of studies still missed (study-level count)
 
 | Review | Required design (criterion quote) | Studies read | Studies whose design matches |
 | --- | --- | --- | --- |
