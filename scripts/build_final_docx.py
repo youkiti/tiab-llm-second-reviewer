@@ -84,10 +84,12 @@ def widen(block):
 
 
 def insert_after(body, anchor, addition):
-    if body.count(anchor) < 1:
-        raise ValueError(f"no anchor: {anchor}")
-    end = body.index("\n\n", body.index(anchor))
-    return body[:end] + "\n\n" + addition + body[end:]
+    paragraphs = body.split("\n\n")
+    matches = [i for i, paragraph in enumerate(paragraphs) if paragraph.startswith(anchor)]
+    if len(matches) != 1:
+        raise ValueError(f"expected one paragraph for anchor {anchor!r}, found {len(matches)}")
+    paragraphs.insert(matches[0] + 1, addition)
+    return "\n\n".join(paragraphs)
 
 
 def to_docx(markdown, docx, landscape, single):
@@ -169,18 +171,21 @@ def main():
     legends = between("## Figure legends", "## Tables")
     legend1 = re.search(r"\*\*Figure 1\..*", legends).group(0)
     legend2 = re.search(r"\*\*Figure 2\..*", legends).group(0)
+    legend3 = re.search(r"\*\*Figure 3\..*", legends).group(0)
     figures = ROOT / "docs" / "figures"
-    figure1 = f"![]({figures.as_posix()}/external61_figure1.png){{width=6.25in}}\n\n{legend1}"
-    figure2 = f"![]({figures.as_posix()}/posthoc_p1a.png){{width=6.25in}}\n\n{legend2}"
+    figure1 = f"![]({figures.as_posix()}/strategies_figure1.png){{width=6.25in}}\n\n{legend1}"
+    figure2 = f"![]({figures.as_posix()}/external61_figure1.png){{width=6.25in}}\n\n{legend2}"
+    figure3 = f"![]({figures.as_posix()}/posthoc_p1a.png){{width=6.25in}}\n\n{legend3}"
 
     def table(start, end):
         block = between(start, end)
         heading, rest = block.split("\n", 1)
         return f"**{heading.removeprefix('### ')}**\n\n" + widen(rest.strip())
 
-    body = insert_after(body, "Table 1 shows", table("### Table 1.", "### Table 2."))
-    body = insert_after(body, "The second-reviewer strategy was the only strategy that met the criterion with half", table("### Table 2.", "### Table 3.") + "\n\n" + figure1)
-    body = insert_after(body, "When we regenerated only the human title-and-abstract decisions", figure2)
+    body = insert_after(body, "We aimed to determine", figure1)
+    body = insert_after(body, "We used three sets of reviews", table("### Table 1.", "### Table 2."))
+    body = insert_after(body, "The second-reviewer strategy met the criterion (at least 59", table("### Table 2.", "### Table 3.") + "\n\n" + figure2)
+    body = insert_after(body, "To see how much these results depended", figure3)
     body = insert_after(body, "External validation 2 comprised 10 reviews", table("### Table 3.", "## Supplementary Information"))
 
     body, references = number_citations(body, read_references())

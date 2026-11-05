@@ -1,21 +1,23 @@
 # Table 2: The four strategies against the criterion (external validation 1, 61 reviews)
 
-| Strategy | Setting | Reviews below 0.95 (of 61) | One-sided 95% lower confidence limit | Criterion met | Human effort, median | Sensitivity, review-level median estimate [95% CI] | Missed final inclusions (reports / reviews) | Share of records that were candidates for full-text assessment, review-level median estimate [95% CI] |
+| Strategy | Setting | Reviews below 0.95 (of 61) | One-sided 95% lower confidence limit | Criterion met | Human effort, median [IQR] | Sensitivity, review-level median estimate [95% CI] | Missed final inclusions, total (reviews with a miss) | Share of records that were candidates for full-text assessment, review-level median estimate [95% CI] |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Second-reviewer strategy (independent errors) | 1 | 0.92 | Yes | 0.50 | 1.00 [0.99, 1.00] | 11 / 8 | 0.36 [0.33, 0.39] |
-| 1 | Second-reviewer strategy (correlated errors) | 4 | 0.86 | No | 0.50 | 0.99 [0.98, 0.99] | 36 / 16 | 0.33 [0.30, 0.35] |
-| 2a | Hybrid audit | 1 | 0.92 | Yes | 0.87 | pooled 1.00 | 2 / 2 | † |
-| 2b | Adaptive audit | 0 | 0.95 | Yes | 0.94 | pooled 1.00 | 5 / 3 | † |
-| 3 | Set-depth rule 1 | 6 | 0.82 | No | 0.19 | 0.99 [0.98, 1.00] | 45 / 15 | not computed |
-| 3 | Set-depth rule 2 | 6 | 0.82 | No | 0.29 | 1.00 [0.99, 1.00] | 16 / 9 | not computed |
-| 3 | Set-depth rule 3 | 4 | 0.86 | No | 0.39 | 1.00 [0.99, 1.00]‡ | 14 / 6 | not computed |
-| 4 | LLM-only screening | 8 | 0.78 | No | 0.00 | 0.99 [0.98, 1.00] | 55 / 18 | 0.19 [0.15, 0.23] |
-| Ref. | Two humans (independent errors) | 6 | 0.82 | not applicable | 1.00 | pooled 0.98 | 51 / 23 | 0.38 [0.37, 0.38] |
-| Ref. | Two humans (correlated errors) | 11 | 0.72 | not applicable | 1.00 | pooled 0.97 | 83 / 32 | 0.36 [0.35, 0.36] |
-| Ref. | Jev alone | 11 | 0.72 | not applicable | 0.00 | 0.98 [0.97, 0.99] | 79 / 22 | 0.16 [0.13, 0.20] |
-| Ref. | Qwen alone | 11 | 0.72 | not applicable | 0.00 | 0.98 [0.97, 0.99] | 92 / 21 | 0.13 [0.11, 0.17] |
+| 1 | Second-reviewer strategy (independent errors) | 1 | 0.92 | Yes | 0.50 [0.50, 0.50] | 1.00 [0.99, 1.00] | 11 (8) | 0.36 [0.33, 0.39] |
+| 1 | Second-reviewer strategy (correlated errors) | 4 | 0.86 | No | 0.50 [0.50, 0.50] | 0.99 [0.98, 0.99] | 36 (16) | 0.33 [0.30, 0.35] |
+| 2a | Hybrid audit | 1 | 0.92 | Yes | 0.87 [0.69, 0.97] | pooled 1.00 | 2 (2) | † |
+| 2b | Adaptive audit | 0 | 0.95 | Yes | 0.94 [0.83, 1.00] | pooled 1.00 | 5 (3) | † |
+| 3 | Set-depth rule 1 | 6 | 0.82 | No | 0.19 [0.14, 0.40] | 0.99 [0.98, 1.00] | 45 (15) | not computed |
+| 3 | Set-depth rule 2 | 6 | 0.82 | No | 0.29 [0.17, 0.69] | 1.00 [0.99, 1.00] | 16 (9) | not computed |
+| 3 | Set-depth rule 3 | 4 | 0.86 | No | 0.39 [0.27, 0.60] | 1.00 [0.99, 1.00]‡ | 14 (6) | not computed |
+| 4 | LLM-only screening | 8 | 0.78 | No | 0.00 [0.00, 0.00] | 0.99 [0.98, 1.00] | 55 (18) | 0.19 [0.15, 0.23] |
+| Ref. | Two humans (independent errors) | 6 | 0.82 | not applicable | 1.00 [1.00, 1.00] | pooled 0.98 | 51 (23) | 0.38 [0.37, 0.38] |
+| Ref. | Two humans (correlated errors) | 11 | 0.72 | not applicable | 1.00 [1.00, 1.00] | pooled 0.97 | 83 (32) | 0.36 [0.35, 0.36] |
+| Ref. | Jev alone | 11 | 0.72 | not applicable | 0.00 [0.00, 0.00] | 0.98 [0.97, 0.99] | 79 (22) | 0.16 [0.13, 0.20] |
+| Ref. | Qwen alone | 11 | 0.72 | not applicable | 0.00 [0.00, 0.00] | 0.98 [0.97, 0.99] | 92 (21) | 0.13 [0.11, 0.17] |
 
 The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record. Final inclusions were counted by report.
+
+Missed final inclusions are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.
 
 Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.
 

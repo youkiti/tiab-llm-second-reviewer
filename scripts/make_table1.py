@@ -210,6 +210,14 @@ def main():
     types = load_types(paths["types"], external)
     development_facts = load_review_facts(paths["development_types"], development, {"review", "type"})
     humanvotes_facts = load_review_facts(paths["humanvotes_facts"], vembye, {"review", "type", "last_database_search", "final_inclusions"})
+    sources = {"campbell_": 0, "niph_": 0}
+    for review in humanvotes_facts:
+        prefix = next((prefix for prefix in sources if review.startswith(prefix)), None)
+        if prefix is None:
+            raise ValueError(f"{paths['humanvotes_facts']}: unknown source prefix for {review}")
+        sources[prefix] += 1
+    if sum(sources.values()) != 10:
+        raise ValueError("Expected ten source reviews in external validation 2")
     months = []
     for review, row in humanvotes_facts.items():
         month = row["last_database_search"]
@@ -243,10 +251,18 @@ def main():
         "Final inclusions per record (%)",
         "Reviews with fewer than 20 final inclusions",
         "Reviews with 18 or fewer title-and-abstract positives",
-        "Review type: intervention / diagnostic accuracy / qualitative",
-        "Last search date, range",
     )
-    table = [(label, *(column[i] for column in columns)) for i, label in enumerate(labels)]
+    groups = [counts[name] for name in ("development", "external", "vembye")]
+    table = [("Reviews", *(column[0] for column in columns))]
+    table.append(("Source of reviews", "Cochrane Database of Systematic Reviews",
+                  "Cochrane Database of Systematic Reviews",
+                  f"Campbell Collaboration {sources['campbell_']}, Norwegian Institute of Public Health for WHO {sources['niph_']}"))
+    for name, label in zip(TYPE_NAMES, ("Intervention reviews", "Diagnostic test accuracy reviews", "Qualitative evidence syntheses")):
+        table.append((label, *(count_percent(group["review_types"][name], group["reviews"]) for group in groups)))
+    table.append(("Last search date, range", *(column[-1] for column in columns)))
+    table.append(("Last search on or after 1 January 2023",
+                  *(count_percent(group["search_dates_ge2023"], group["reviews"]) for group in groups)))
+    table.extend((label, *(column[i] for column in columns)) for i, label in enumerate(labels) if i > 0)
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent,
         capture_output=True, text=True, check=True
@@ -259,6 +275,7 @@ def main():
     markdown = ["| " + " | ".join(HEADERS) + " |", "| " + " | ".join(["---"] * 4) + " |"]
     markdown.extend("| " + " | ".join(row) + " |" for row in table)
     markdown.extend(["", "For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 517 final inclusions, 335 had two votes and were used in the analyses. Review type in the development reviews and external validation 1 followed the eligibility sections of each Cochrane review: index tests for diagnostic accuracy, phenomena of interest for qualitative, otherwise intervention. For external validation 2, we read review type and the month of the last search from the published reviews."])
+    markdown[-1] += " Review characteristics are listed first, and the counts describe the data, not the results of any strategy."
     (args.out / "table1.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
     manifest = dict(commit=commit, post_hoc=True, quartile_method="statistics.quantiles exclusive",
                     inputs={name: dict(path=str(path.resolve()), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
