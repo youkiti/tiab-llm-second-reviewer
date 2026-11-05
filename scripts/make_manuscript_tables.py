@@ -154,7 +154,7 @@ def make_tables(root):
     def add(filename, title, blocks, notes, sources):
         tables[filename] = (title, blocks, notes, sources)
 
-    judgements = index([row for row in csv_rows("judgement", "stratum", "procedure", "failures", "lower95", "pass", "effort_median", "fn_final", "reviews_with_fn") if row["stratum"] == "all"], "procedure")
+    judgements = index([row for row in csv_rows("judgement", "stratum", "procedure", "failures", "lower95", "pass", "effort_median", "effort_q1", "effort_q3", "fn_final", "reviews_with_fn") if row["stratum"] == "all"], "procedure")
     fits = index(csv_rows("fit", "procedure", "measure", "re", "re_lo", "re_hi", "pooled", "tau_zero", "boundary_mass", "unstable", "sparse", "fitted"), "procedure", "measure")
     descriptive = index(csv_rows("descriptive", "procedure", "measure", "events", "total", "fn_final", "reviews_with_fn"), "procedure", "measure")
     rows = []
@@ -194,13 +194,17 @@ def make_tables(root):
             audit_shares.add(full_cell)
             full_cell = "†"
         criterion = "not applicable" if procedure.startswith("ref_") else ("Yes" if truth(row["pass"]) else "No")
-        rows.append([strategy_labels[procedure], label, count(row["failures"]), limit(row["lower95"]), criterion, effort(row["effort_median"]), sensitivity_cell, f"{count(row['fn_final'])} / {count(row['reviews_with_fn'])}", full_cell])
+        if not float(row["effort_q1"]) <= float(row["effort_median"]) <= float(row["effort_q3"]):
+            raise ValueError(f"{procedure}: effort quartiles do not contain the median")
+        effort_cell = interval(row, "effort_median", "effort_q1", "effort_q3", effort)
+        rows.append([strategy_labels[procedure], label, count(row["failures"]), limit(row["lower95"]), criterion, effort_cell, sensitivity_cell, f"{count(row['fn_final'])} ({count(row['reviews_with_fn'])})", full_cell])
     if len(audit_shares) != 1:
         raise ValueError("strategies 2a and 2b differ in the share found by human checking")
     audit_share = audit_shares.pop()
     add("table2.md", "Table 2: The four strategies against the criterion (external validation 1, 61 reviews)",
-        [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower confidence limit", "Criterion met", "Human effort, median", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions (reports / reviews)", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]"], rows)],
+        [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower confidence limit", "Criterion met", "Human effort, median [IQR]", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions, total (reviews with a miss)", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]"], rows)],
         ["The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record. Final inclusions were counted by report.",
+         "Missed final inclusions are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.",
          "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
          "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",

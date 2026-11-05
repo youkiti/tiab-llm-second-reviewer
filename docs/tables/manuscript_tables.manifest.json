@@ -1,6 +1,6 @@
 {
-  "commit": "b0005dbc2bdaba0742c0c2380de350ec80fbe84d",
-  "script": "C:\\tmp\\wt-tiab-round2\\scripts\\make_manuscript_tables.py",
+  "commit": "fb7bce5124c6dd355eb968cdc78d0691af60a2c8",
+  "script": "C:\\tmp\\wt-tiab-comments\\scripts\\make_manuscript_tables.py",
   "inputs": {
     "hybrid_paths": {
       "path": "external61-20261008/analysis/hybrid_paths.csv",
