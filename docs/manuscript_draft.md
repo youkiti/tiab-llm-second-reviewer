@@ -131,7 +131,7 @@ The eight patterns of misses by human A, human B and Jev were close to those exp
 
 <!-- outline 4.5 -->
 
-The second-reviewer strategy made 0.18 of records candidates, against 0.08 for dual independent screening, about 2.3 times as high (Table 3).
+With the real votes, the second-reviewer strategy made a review-level median of 0.18 of records candidates, against 0.08 for dual independent screening, about 2.3 times as high with the second-reviewer strategy (Table 3).
 
 ## Discussion
 
