@@ -59,7 +59,7 @@ We aimed to determine which role for the human would let an LLM fixed in advance
 
 ### Characteristics of the reviews
 
-We used three sets of reviews (Table 1). The 189 development reviews and the 61 reviews of external validation 1 were Cochrane reviews from one benchmark. Reviews that appeared in an earlier public screening dataset were used to develop the strategies, and the others were held out and used only once, to test the fixed strategies. External validation 2 comprised 10 reviews, mostly in social science and education, with real dual-screening votes from published data. The reviews of external validation 1 had a median of 3,015 records and 20 final inclusions per review, and 30 (49.2%) had fewer than 20 final inclusions, in which a single miss takes sensitivity below 0.95.
+We used three sets of reviews (Table 1). The 189 development reviews and the 61 reviews of external validation 1 were Cochrane reviews from one benchmark. Reviews that appeared in an earlier public screening dataset [Chan 2025] were used to develop the strategies, and the others were held out and used only once, to test the fixed strategies. External validation 2 comprised 10 reviews, mostly in social science and education, with real dual-screening votes from published data. The reviews of external validation 1 had a median of 3,015 records and 20 final inclusions per review, and 30 (49.2%) had fewer than 20 final inclusions, in which a single miss takes sensitivity below 0.95.
 
 <!-- 2026-10-29: Results rearranged in the order of the data (development, external validation 1, external validation 2), with the questions as subheadings (outline section 4, "並べ方（2026-10-29）"). -->
 
@@ -257,6 +257,7 @@ R.S. reports grants from the Osake-no-Kagaku Foundation and speaker's honoraria 
 
 <!-- Placeholders, to be numbered in order of appearance in Nature style (up to 60, not strictly enforced). -->
 
+- Chan 2025, Res Synth Methods 16(2):308-322, doi:10.1017/rsm.2025.1
 - Clark 2025, Res Synth Methods 16(4):601-619, doi:10.1017/rsm.2025.16
 - Fagerberg 2026, medRxiv, doi:10.64898/2026.06.02.26354724
 - Flemyng 2025, position statement on AI use in evidence synthesis, Environ Evid 14:20, doi:10.1186/s13750-025-00374-5
