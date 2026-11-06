@@ -20,6 +20,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch  # noqa: E
 HUMAN = "#c6deed"
 LLM = "#f6dfac"
 INK = "#222222"
+STRATEGY4_READERS = ("LLM (Jev)", "LLM (Qwen)")
 OUT = Path(__file__).resolve().parents[1] / "docs" / "figures" / "strategies_figure1"
 
 
@@ -62,8 +63,8 @@ def build_figure():
         if i in (0, 1, 4):
             readers = {
                 0: [("Human A: reads every record", HUMAN), ("Human B: reads every record", HUMAN)],
-                1: [("One human: reads every record", HUMAN), ("Jev: judges every record", LLM)],
-                4: [("Jev: judges every record", LLM), ("Qwen: judges every record", LLM)],
+                1: [("One human: reads every record", HUMAN), ("LLM: judges every record", LLM)],
+                4: [(f"{name}: judges every record", LLM) for name in STRATEGY4_READERS],
             }[i]
             for offset, (text, color) in zip((0.15, -0.15), readers):
                 box(ax, 1.04, y + offset, 2.65, 0.24, text, color)
@@ -72,10 +73,10 @@ def build_figure():
             selected = "Flagged by\neither" if i == 4 else "Selected by\neither"
             ax.text(4.35, y + 0.12, selected, ha="center", va="bottom", fontsize=7)
         else:
-            box(ax, 0.91, y, 0.82, 0.46, "Jev ranks\nall records", LLM)
+            box(ax, 0.91, y, 0.82, 0.46, "LLM ranks\nall records", LLM)
             arrow(ax, (0.70, y), (0.89, y))
             if i == 2:
-                text = ("Humans check down the ranking,\nincluding records Jev rejected.\n"
+                text = ("Humans check down the ranking,\nincluding records the LLM rejected.\n"
                         "Stopping test: random sample of\nunchecked records decides when to stop.")
             else:
                 text = ("Humans read the top of the ranking.\nDepth predicted from six review features.\n"
