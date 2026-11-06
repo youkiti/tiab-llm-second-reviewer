@@ -13,6 +13,8 @@ from make_manuscript_tables import PROCEDURES, count, effort, limit, markdown, p
 
 NAMES = dict(PROCEDURES)
 EXTERNAL = "external61-20261008/"
+# Number of records of the 61 external-validation-1 reviews, as stated in docs/manuscript_draft.md (Results, threshold paragraph).
+EXTERNAL61_RECORDS = 383511
 POSTHOC = "posthoc-astra-20261021/"
 EXISTING = {
     3: "s09_effort_bands.md",
@@ -70,7 +72,7 @@ WORDING = (
     ("Exploration before registration.\n", ""),
     (" (2,000 resamples, master seed 20260719)", " (2,000 resamples)"),
     ("over the 16,384-token input limit. counted as sent to human checking", "over the 16,384-token input limit, counted as sent to human checking"),
-    ("Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in external validation 1.", "External validation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows."),
+    ("Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in external validation 1.", "External validation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows."),
     ("had 1 reviews below sensitivity 0.95", "had one review below 0.95 sensitivity"),
     ("The figure compares the observed real human votes with Jev outputs and summarises robustness analyses in external validation 2.", "The figure shows observed and expected counts for each combination of reviewers in external validation 2."),
 )
@@ -239,7 +241,13 @@ def build(root, tables):
     threshold_rows = [row for row in curves if float(row["threshold"]) == 0.15 and row["method"] in ("jev", "jev_or_qwen")]
     assert len(threshold_rows) == 2
     facts["threshold"] = [int(row["reviews_below_095"]) for row in threshold_rows]
-    threshold_text = "\n".join(f"At threshold 0.15, {'Jev alone' if row['method'] == 'jev' else 'LLM-only screening'} had {row['reviews_below_095']} reviews below sensitivity 0.95 and sent {proportion(row['fulltext_share_pooled'])} of records to full-text assessment (pooled across reviews)." for row in threshold_rows)
+    threshold_lines = []
+    for row in threshold_rows:
+        records_sent = float(row["fulltext_share_pooled"]) * EXTERNAL61_RECORDS
+        if abs(records_sent - round(records_sent)) > 1e-6:
+            raise ValueError(f"Full-text share for {row['method']} does not give an integer record count: {records_sent}")
+        threshold_lines.append(f"At threshold 0.15, {'Jev alone' if row['method'] == 'jev' else 'LLM-only screening'} had {row['reviews_below_095']} reviews below sensitivity 0.95 and sent {round(records_sent):,} ({100 * round(records_sent) / EXTERNAL61_RECORDS:.1f}%) of the {EXTERNAL61_RECORDS:,} records of the 61 reviews combined to full-text assessment.")
+    threshold_text = "\n".join(threshold_lines)
     figures = [("Threshold curves for LLM-only screening", "posthoc_p4d.png", "Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in external validation 1.\nLLM, large language model.\n" + threshold_text + "\nThresholds were explored after the results were available.")]
 
     patterns = defaultdict(lambda: [0, 0.0])

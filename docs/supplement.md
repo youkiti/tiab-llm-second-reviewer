@@ -474,10 +474,10 @@ Limits that would round to 0.90 are shown to three decimals, because two decimal
 
 ![](docs/figures/posthoc_p4d.png)
 
-External validation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows.
+External validation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows.
 LLM, large language model.
-At threshold 0.15, Jev alone had one review below 0.95 sensitivity and sent 0.37 of records to full-text assessment (pooled across reviews).
-At threshold 0.15, LLM-only screening had one review below 0.95 sensitivity and sent 0.38 of records to full-text assessment (pooled across reviews).
+At threshold 0.15, Jev alone had one review below 0.95 sensitivity and sent 142,775 (37.2%) of the 383,511 records of the 61 reviews combined to full-text assessment.
+At threshold 0.15, LLM-only screening had one review below 0.95 sensitivity and sent 144,151 (37.6%) of the 383,511 records of the 61 reviews combined to full-text assessment.
 Thresholds were explored after the results were available.
 
 ## Supplementary Figure S2. Robustness of external validation 2 and the overlap of the misses
