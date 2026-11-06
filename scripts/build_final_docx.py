@@ -184,7 +184,7 @@ def main():
 
     body = insert_after(body, "We aimed to determine", figure1)
     body = insert_after(body, "We used three sets of reviews", table("### Table 1.", "### Table 2."))
-    body = insert_after(body, "The second-reviewer strategy met the criterion (at least 59", table("### Table 2.", "### Table 3.") + "\n\n" + figure2)
+    body = insert_after(body, "The second-reviewer strategy met the criterion (no more than two", table("### Table 2.", "### Table 3.") + "\n\n" + figure2)
     body = insert_after(body, "To see how much these results depended", figure3)
     body = insert_after(body, "External validation 2 comprised 10 reviews", table("### Table 3.", "## Supplementary Information"))
 
