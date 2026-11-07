@@ -1,6 +1,6 @@
 """Make descriptive manuscript Table 1 (post hoc).
 
-This table was added after the external-validation results were seen and is
+This table was added after the evaluation results were seen and is
 post hoc. Inputs under --root: external61-20261008/datasets/external61/reviews.jsonl,
 external61-20261008/review_types.csv,
 searchbench-20261001/datasets/searchbench-191-v2/reviews.jsonl,
@@ -23,7 +23,7 @@ import subprocess
 from datetime import date
 from pathlib import Path
 
-HEADERS = ("Characteristic", "Development (189 reviews)", "External validation 1 (61 reviews)", "External validation 2 (10 reviews)")
+HEADERS = ("Characteristic", "Development (189 reviews)", "Test (61 reviews)", "Real decisions (10 reviews)")
 TYPE_NAMES = ("intervention", "diagnostic", "qualitative")
 
 
@@ -217,7 +217,7 @@ def main():
             raise ValueError(f"{paths['humanvotes_facts']}: unknown source prefix for {review}")
         sources[prefix] += 1
     if sum(sources.values()) != 10:
-        raise ValueError("Expected ten source reviews in external validation 2")
+        raise ValueError("Expected ten source reviews in evaluation 2")
     months = []
     for review, row in humanvotes_facts.items():
         month = row["last_database_search"]
@@ -228,7 +228,7 @@ def main():
             raise ValueError(f"{paths['humanvotes_facts']}: invalid final inclusions for {review}")
         vembye[review]["r_final"] = final
     if sum(row["r_final"] for row in vembye.values()) != 517:
-        raise ValueError("Expected 517 final inclusions in external validation 2")
+        raise ValueError("Expected 517 final inclusions in evaluation 2")
     columns = []
     counts = {}
     for name, reviews, dated, missing, type_counts in (
@@ -257,6 +257,10 @@ def main():
     table.append(("Source of reviews", "Cochrane Database of Systematic Reviews",
                   "Cochrane Database of Systematic Reviews",
                   f"Campbell Collaboration {sources['campbell_']}, Norwegian Institute of Public Health for WHO {sources['niph_']}"))
+    table.append(("Human title-and-abstract decisions available", "Review team's consensus only",
+                  "Review team's consensus only", "Recorded decisions of two reviewers"))
+    table.append(("Human decisions used in the strategies", "Simulated (sensitivity 0.87, specificity 0.80)",
+                  "Simulated (sensitivity 0.87, specificity 0.80)", "Real, as recorded"))
     for name, label in zip(TYPE_NAMES, ("Intervention reviews", "Diagnostic test accuracy reviews", "Qualitative evidence syntheses")):
         table.append((label, *(count_percent(group["review_types"][name], group["reviews"]) for group in groups)))
     table.append(("Last search date, range", *(column[-1] for column in columns)))
@@ -274,7 +278,7 @@ def main():
         writer.writerows(table)
     markdown = ["| " + " | ".join(HEADERS) + " |", "| " + " | ".join(["---"] * 4) + " |"]
     markdown.extend("| " + " | ".join(row) + " |" for row in table)
-    markdown.extend(["", "For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). External validation 2: 10 reviews with real dual-screening votes from published data. Of its 517 final inclusions, 335 had two votes and were used in the analyses. Review type in the development reviews and external validation 1 followed the eligibility sections of each Cochrane review: index tests for diagnostic accuracy, phenomena of interest for qualitative, otherwise intervention. For external validation 2, we read review type and the month of the last search from the published reviews."])
+    markdown.extend(["", "For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). Evaluation 2: 10 reviews with real dual-screening decisions from published data. Of its 517 final inclusions, 335 had two decisions and were used in the analyses. In the Cochrane reviews, the review team's consensus defines the title-and-abstract labels and the final inclusions, so the simulated decisions apply to the second-reviewer strategy and to dual independent screening. Strategies 2 and 3 assume error-free human checking, which reveals the review team's title-and-abstract label. Review type in the development and test reviews followed the eligibility sections of each Cochrane review: index tests for diagnostic accuracy, phenomena of interest for qualitative, otherwise intervention. For evaluation 2, we read review type and the month of the last search from the published reviews."])
     markdown[-1] += " Review characteristics are listed first, and the counts describe the data, not the results of any strategy."
     (args.out / "table1.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
     manifest = dict(commit=commit, post_hoc=True, quartile_method="statistics.quantiles exclusive",

@@ -1,4 +1,4 @@
-"""Figure 1 of the manuscript: four screening strategies and the reference.
+"""Figure 1 of the manuscript: what was observed or simulated, and the four screening strategies.
 
 Boxes and arrows show who reads the records, when human checking stops,
 and which records proceed to full-text assessment. No results data are used.
@@ -24,11 +24,11 @@ STRATEGY4_READERS = ("LLM (Jev)", "LLM (Qwen)")
 OUT = Path(__file__).resolve().parents[1] / "docs" / "figures" / "strategies_figure1"
 
 
-def box(ax, x, y, width, height, text, color="#f5f5f5"):
+def box(ax, x, y, width, height, text, color="#f5f5f5", linestyle="solid"):
     patch = FancyBboxPatch(
         (x, y - height / 2), width, height,
         boxstyle="round,pad=0.015,rounding_size=0.035",
-        facecolor=color, edgecolor=INK, linewidth=0.7,
+        facecolor=color, edgecolor=INK, linewidth=0.7, linestyle=linestyle,
     )
     ax.add_patch(patch)
     ax.text(x + width / 2, y, text, ha="center", va="center",
@@ -42,11 +42,38 @@ def arrow(ax, start, end):
 
 def build_figure():
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 7})
-    fig, ax = plt.subplots(figsize=(6.25, 5))
+    fig, ax = plt.subplots(figsize=(6.25, 6.3))
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     ax.set_xlim(0, 6.25)
-    ax.set_ylim(0, 5)
+    ax.set_ylim(0, 6.3)
     ax.axis("off")
+    ax.text(0.10, 6.24, "a  What was observed and what was simulated",
+            fontsize=8, fontweight="bold", va="top", color=INK)
+    box(ax, 0.10, 5.67, 0.55, 0.42, "All\nrecords")
+    box(ax, 0.73, 5.67, 1.42, 0.48, "LLM outputs\n(one stored run per record)", LLM)
+    box(ax, 2.33, 5.91, 1.99, 0.37,
+        "Human decisions, simulated:\n189 development and 61 test reviews\n(sensitivity 0.87, specificity 0.80)",
+        HUMAN, linestyle=(0, (3, 2)))
+    box(ax, 2.33, 5.43, 1.99, 0.37,
+        "Human decisions, recorded:\n10 reviews of evaluation 2\n(two reviewers, as recorded)", HUMAN)
+    box(ax, 4.40, 5.67, 0.64, 0.42, "Strategies\n(panel b)")
+    box(ax, 5.12, 5.67, 1.02, 0.52, "Final inclusions\n(reference standard,\nobserved)")
+    arrow(ax, (0.67, 5.67), (0.71, 5.67))
+    ax.plot([0.37, 0.37, 2.24, 2.24], [5.90, 6.10, 6.10, 5.91], color=INK, linewidth=0.8)
+    arrow(ax, (2.24, 5.91), (2.31, 5.91))
+    ax.plot([0.37, 0.37, 2.24, 2.24], [5.44, 5.25, 5.25, 5.43], color=INK, linewidth=0.8)
+    arrow(ax, (2.24, 5.43), (2.31, 5.43))
+    arrow(ax, (2.17, 5.67), (4.38, 5.67))
+    arrow(ax, (4.34, 5.91), (4.40, 5.77))
+    arrow(ax, (4.34, 5.43), (4.40, 5.57))
+    arrow(ax, (5.06, 5.67), (5.10, 5.67))
+    ax.text(5.08, 5.98, "scored against", ha="center", va="bottom", fontsize=6.5, color=INK)
+    ax.text(0.10, 5.22,
+            "Observed: records, LLM outputs, title-and-abstract labels and final inclusions.\n"
+            "Simulated: one imperfect human reviewer. No record was re-screened by a human for this study.",
+            fontsize=6.5, va="top", color=INK)
+    ax.text(0.10, 4.95, "b  The four strategies and dual independent screening",
+            fontsize=8, fontweight="bold", va="top", color=INK)
     titles = [
         "Dual independent screening (reference)",
         "Strategy 1: second-reviewer strategy",
@@ -55,7 +82,7 @@ def build_figure():
         "Strategy 4: LLM-only screening",
     ]
     for i, title in enumerate(titles):
-        top = 4.86 - i * 0.92
+        top = 4.77 - i * 0.92
         y = top - 0.44
         ax.text(0.10, top, title, fontsize=8, fontweight="bold", va="top", color=INK)
         box(ax, 0.10, y, 0.58, 0.42, "All\nrecords")
@@ -90,8 +117,9 @@ def build_figure():
         if i < 4:
             ax.plot([0.10, 6.14], [top - 0.87, top - 0.87], color="#cccccc", linewidth=0.5)
     ax.legend(handles=[Patch(facecolor=HUMAN, edgecolor=INK, label="Human"),
-                       Patch(facecolor=LLM, edgecolor=INK, label="LLM")],
-              loc="lower right", bbox_to_anchor=(0.99, 0.006), ncol=2,
+                       Patch(facecolor=LLM, edgecolor=INK, label="LLM"),
+                       Patch(facecolor="white", edgecolor=INK, linestyle=(0, (3, 2)), label="Simulated")],
+              loc="lower right", bbox_to_anchor=(0.99, 0.006), ncol=3,
               frameon=False, fontsize=7, borderaxespad=0)
     return fig
 

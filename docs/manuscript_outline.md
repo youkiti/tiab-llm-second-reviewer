@@ -81,6 +81,32 @@
 
 連動して直したもの：Abstract と考察第1段落の全文確認の一文を、条件つき（実票と高い特異度で増える。主の特異度0.80では0.36対0.38で逆向き）にした。方法は、開発と固定の節を「Outcomes and criterion」の後ろへ移し（開発の数字は結果へ）、外部検証2の解析の節を足し、事後に足した解析の列挙を外部検証1→外部検証2の順にした（列挙に無かった「研究内でそろう誤り」と「陽性数の帯ごとの労力」を足した）。能動学習の文は、算術が外部検証の後（2026-10-22）に計算したものだと読めるように直した（以前の「set aside on development arithmetic」は事前に棄却したと読める）。補足は新しい初出順に振り直した（旧番号は原稿の補足の一覧の括弧）。見出しは「pre-specified」を強調しない決定（10節、2026-10-29）にそろえ、codex の案の「Prespecified performance of the strategy variants」は採らず「Strategy variants」のままにした。
 
+並べ方（2026-11-08 に改めた。共著者 Hamaya 先生の口頭のフィードバックと Zoom の要約による。案は Claude Doc https://claude.ai/artifact/TRNzhH8VMnGERo2BBXC98r 、判断は研究責任者がカードで選択）：指摘は6点。Cochrane のデータで感度が 1.00 になる理由が分からない、ヒトが読み直したのではないことが伝わらない、どこからがシミュレーションかの流れが伝わらない、external validation と呼ばないほうがよい、AI 単独が駄目な理由を目視の結果も含めて増やす、全体の話が分かりにくい。データ順と二層の見出し（2026-10-29）は保ち、次を変えた。
+
+- **呼び方：** 「external validation 1 / 2」を「evaluation 1 / 2」に改めた。61レビューは「the 61 test reviews」（189 の development reviews と対）、10レビューは「the 10 reviews with real reviewer decisions」。見出しは「Evaluation 1: 61 test reviews with simulated reviewer decisions」「Evaluation 2: 10 reviews with real reviewer decisions」。表1の列は「Development (189 reviews)」「Test (61 reviews)」「Real decisions (10 reviews)」。held-out は使わない（研究責任者）。プロトコル（D-35）と計画書の「外部検証」は変えない。Abstract の "validated them on 61 other reviews" は "evaluated" にした（要旨は共著者の承認済みの文なので、Google ドキュメントに反映するときに研究責任者が確認する）。
+- **実測と模擬の境目（4か所すべて）：** 表1の節の末尾に1段落。レコード・最終組み入れ・LLM の出力は実測。Cochrane では人の判定はチームの合議しか無く、合議が最終組み入れを定めるので感度は定義上 1.0。だから戦略1と2人独立では人1人（感度 0.87・特異度 0.80）を模擬し、戦略2・3は合議の抄録段階のラベルを誤りの無い人手確認として使う。10レビューは記録された2人の判定をそのまま使う。"No record was re-screened by a human for this study."。表1に「Human title-and-abstract decisions available」「Human decisions used in the strategies」の2行（`scripts/make_table1.py`）。図1に、実測の層と模擬の層を描くパネル a を足し、戦略の模式図をパネル b にした（`scripts/plot_strategies_figure1.py`。模擬の箱は破線）。評価1と評価2の節の最初の文でも言う。
+- **話の筋：** 評価1の「仮定への依存」の節は「人の判定が模擬なので、61レビュー自身は人と Jev の誤りが独立かを決められない」で始め、「実際の人の誤りが独立かは評価2で調べた」で終える。評価2の節は「評価1が残した問いを、記録された判定で確かめる」で始める。評価2の終わりに、AI 単独も 335 件を全部拾ったが、10件では基準を検定できず（10/10 でも下限 0.74）、医学でなく社会科学・教育のレビューなので、AI 単独を基準に照らして検定することはできなかった、と添える。
+- **AI 単独が届かない理由：** 小見出し「Why strategies with less human screening fell short」に、Jev 単独と LLM-only の未達、しきい値 0.15 なら届くが全文確認 37%、見落としの中身（抄録だけでは決められない 13 件のうち二次報告 12、部分集団型 29/66、研究単位で残った 31 研究はすべてデザイン適合で対象か論点のずれ）、渡していない基準の節、監査型の労力の由来、同じ不完全な人を置いた比較を集めた。新しい解析は足していない。RCT の二次解析と対象者の定義の解釈は、考察で段落を1つにまとめる（Zoom の次のステップ 3。未着手）。
+- **表2：** 「Final inclusions caught, n/N」の列を、感度のレビュー中央値の推定値の前に足した（`scripts/make_manuscript_tables.py`。戦略1 相関なし 2,618/2,629、2人独立 2,578/2,629）。本文で、1.00 がレビュー中央値の推定値で、ほとんどのレビューに見落としが無いために丸まることを断る。
+- **docx の目印：** `scripts/build_final_docx.py` が表2・図3・表3を差し込む段落の書き出しを、新しい本文に合わせて替えた（"The second-reviewer strategy was the only strategy that met the criterion"、"Because the human decisions were simulated"、"Evaluation 1 left open whether"）。Results の段落の書き出しを変えるときは、この3つも直す。
+
+原稿の見出し（2026-11-08）：
+
+| 原稿の見出し | 中身（この骨組みの節） |
+|---|---|
+| Characteristics of the reviews, and what was observed and what was simulated | 表1、実測と模擬の段落 |
+| Development in the 189 reviews | 4.6 を1段落 |
+| Evaluation 1: 61 test reviews with simulated reviewer decisions | 以下の5小見出し |
+| └ The four strategies against the criterion | 4.1 の8行の合否と見落とし、n/N。表2、図2 |
+| └ How much the verdict depends on the assumed human errors | 4.2 の仮定の格子。図3。末尾で評価2へつなぐ |
+| └ Why strategies with less human screening fell short | 4.3 と、4.4 の見落としの中身・渡していない基準 |
+| └ Robustness: review overlap and the unit of counting | 4.1 の重複の点検、4.4 の研究単位 |
+| └ Candidates for full-text assessment | 4.5 の特異度 0.80 と 0.98 |
+| Evaluation 2: 10 reviews with real reviewer decisions | 以下の3小見出し |
+| └ Final inclusions caught | 表3。冒頭で評価1の残した問いを受ける |
+| └ Overlap of the misses and the independence of errors | 4.2 の8通り（P3b）、4.4 の部分集団型（69/335）、AI 単独の扱い |
+| └ Candidates for full-text assessment | 4.5 の 0.18 対 0.08（約2.3倍） |
+
 | 節 | 問い | 立てた時点 | 結果 |
 |---|---|---|---|
 | 4.1 | 固定した8行は、それぞれ基準を満たしたか | 事前に固定（v2.0、外部61） | 戦略1（相関なし）・2a・2b が合格。半減で合格したのは戦略1（相関なし）だけ |

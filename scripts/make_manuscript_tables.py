@@ -197,14 +197,15 @@ def make_tables(root):
         if not float(row["effort_q1"]) <= float(row["effort_median"]) <= float(row["effort_q3"]):
             raise ValueError(f"{procedure}: effort quartiles do not contain the median")
         effort_cell = interval(row, "effort_median", "effort_q1", "effort_q3", effort)
-        rows.append([strategy_labels[procedure], label, count(row["failures"]), limit(row["lower95"]), criterion, effort_cell, sensitivity_cell, f"{count(row['fn_final'])} ({count(row['reviews_with_fn'])})", full_cell])
+        rows.append([strategy_labels[procedure], label, count(row["failures"]), limit(row["lower95"]), criterion, effort_cell, f"{count(desc['events'])}/{count(desc['total'])}", sensitivity_cell, f"{count(row['fn_final'])} ({count(row['reviews_with_fn'])})", full_cell])
     if len(audit_shares) != 1:
         raise ValueError("strategies 2a and 2b differ in the share found by human checking")
     audit_share = audit_shares.pop()
-    add("table2.md", "Table 2: The four strategies against the criterion (external validation 1, 61 reviews)",
-        [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower confidence limit", "Criterion met", "Human effort, median [IQR]", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions, total (reviews with a miss)", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]"], rows)],
-        ["The strategies and their settings were fixed before external validation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record. Final inclusions were counted by report.",
+    add("table2.md", "Table 2: The four strategies against the criterion (evaluation 1, 61 test reviews)",
+        [markdown(["Strategy", "Setting", "Reviews below 0.95 (of 61)", "One-sided 95% lower confidence limit", "Criterion met", "Human effort, median [IQR]", "Final inclusions caught, n/N", "Sensitivity, review-level median estimate [95% CI]", "Missed final inclusions, total (reviews with a miss)", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]"], rows)],
+        ["The strategies and their settings were fixed before evaluation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record. Final inclusions were counted by report.",
          "Missed final inclusions are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.",
+         "Final inclusions caught, n/N, is the pooled count over all 61 reviews. The review-level median estimate in the next column rounds to 1.00 for most strategies because most reviews had no miss.",
          "Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
          "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.",
          "‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.",
@@ -223,7 +224,7 @@ def make_tables(root):
         if len(selected) != 10:
             raise ValueError(f"{rule}: expected ten review rows")
         rows.append([HUMAN_STRATEGY.get(rule, "Ref."), label, f"{count(sens['events'])}/{count(sens['total'])} ({proportion(sens['pooled'])})", count(misses), interval(human[(rule, "selected")]), effort(human_effort)])
-    add("table3.md", "Table 3: External validation 2 (10 reviews with real dual-screening votes)",
+    add("table3.md", "Table 3: Evaluation 2 (10 reviews with real dual-screening decisions)",
         [markdown(["Strategy", "Setting", "Final inclusions caught (events/total and proportion)", "Reviews with a missed final inclusion", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]", "Human effort"], rows)],
         ["Uses reviews_set=all and set=two_votes; sensitivity uses measure=sens_final and full-text share uses measure=selected.",
          "The One human, Second-reviewer strategy and One human + Qwen rows count each final inclusion once for each of the two humans (335 final inclusions and 2 humans give 670 inclusion-human combinations), so their intervals are too narrow. Reviews with a missed final inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
@@ -297,7 +298,7 @@ def make_tables(root):
         if int(row["r_final"]) != 2 * 335:
             raise ValueError("Expected 670 = 2 × 335 final-inclusion votes in re-reading rows")
         rows.append(["Same-human re-reading", proportion(row["p_final"]), proportion(row["p_other"]), f"{float(row['expected_missed']) / 2:.1f}", proportion(row["expected_sensitivity"]), f"{float(row['expected_reviews_ge_095']):.2f}", proportion(row["selected_share"]), effort(row["effort"])])
-    add("s16_reread.md", "Table S14: Re-reading disagreements by the same human (assumed probabilities, external validation 2)",
+    add("s16_reread.md", "Table S14: Re-reading disagreements by the same human (assumed probabilities, evaluation 2)",
         [markdown(["Strategy", "p_final", "p_other", "Expected missed final inclusions (of 335, per human)", "Expected sensitivity", "Expected reviews reaching 0.95 (of 10)", "Share sent to full text", "Human effort"], rows)],
         ["Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each final inclusion with probability p_final and each other record with probability p_other (assumed values). Values are averaged over the two humans.",
          "Human effort is relative to two humans reading every record; the no-re-reading reference counts one decision per record, and re-reading adds a decision for each disagreement checked again."], ["reread", "reference", "human_fit", "human_rules"])

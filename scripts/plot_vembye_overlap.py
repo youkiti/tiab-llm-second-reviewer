@@ -3,7 +3,7 @@
 Input under --root: posthoc-astra-20261021/p3/p3b_patterns.csv.
 This descriptive figure was added after the external-validation results were
 seen and is post hoc. Writes vembye_overlap.png, .pdf, .csv and manifest.json
-under --out; --docs-copy optionally receives the PNG. Votes of 1 mean caught.
+under --out; --docs-copy optionally receives the PNG. Decisions of 1 mean caught.
 """
 
 import argparse
@@ -103,7 +103,7 @@ def plot_overlap(totals, reviews):
     total = sum(values[0] for values in totals.values())
     fig.suptitle(
         "Final inclusions missed by each combination of reviewers\n"
-        f"(external validation 2, {reviews} reviews, {total:,} final inclusions with two human decisions);\n"
+        f"(evaluation 2, {reviews} reviews, {total:,} final inclusions with two human decisions);\n"
         "expected counts assume independent errors", fontsize=12
     )
     caught, expected_caught = totals[(1, 1, 1)]
