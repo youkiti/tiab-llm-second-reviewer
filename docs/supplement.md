@@ -159,19 +159,19 @@ The table excludes the affected reviews.
 Limits are one-sided 95% lower confidence limits.
 Abstract-undecidable inclusions were assessed among the final inclusions that Jev missed.
 
-## Supplementary Table S8. Subpopulation-type inclusions (external validation 1 and 2)
+## Supplementary Table S8. Subpopulation-type inclusions (evaluations 1 and 2)
 
 | Dataset | Subpopulation-type final inclusions | Reviews |
 | --- | --- | --- |
-| External validation 1 | 29 | 8 |
-| External validation 2 | 69 | 9 |
+| Evaluation 1 | 29 | 8 |
+| Evaluation 2 | 69 | 9 |
 
 The counts use the confirmed broad definition.
-External validation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.
-External validation 2 examined all 335 final inclusions.
+Evaluation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.
+Evaluation 2 examined all 335 final inclusions.
 These denominators differ.
 
-| Strategy in external validation 2 | Missed subpopulation-type final inclusions | Counting denominator |
+| Strategy in evaluation 2 | Missed subpopulation-type final inclusions | Counting denominator |
 | --- | --- | --- |
 | Dual independent screening | 7 | 69 |
 | Jev alone | 1 | 69 |
@@ -204,7 +204,7 @@ Criterion quotes longer than 160 characters are truncated to 159 characters and 
 
 Each review is counted once per type.
 Types can overlap.
-Counts use the confirmed assessments of the 61 external-validation reviews.
+Counts use the confirmed assessments of the 61 test reviews.
 
 ## Supplementary Table S11. Jev rerun with the full eligibility criteria
 
@@ -263,9 +263,9 @@ Changing human specificity leaves reviews below 0.95 and missed final inclusions
 | B | 6 |
 
 Paired A and B: 3 rescued (A negative, B positive), 0 lost.
-Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interval +0.02, +0.27]. Noise: rerunning the same criteria moved 7 of 66 records in this set and 1 of 335 in external validation 2 across 0.3, all from negative to positive.
+Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interval +0.02, +0.27]. Noise: rerunning the same criteria moved 7 of 66 records in this set and 1 of 335 in evaluation 2 across 0.3, all from negative to positive.
 
-**External validation 2, final inclusions (335 records)**
+**Evaluation 2, final inclusions (335 records)**
 
 | Set | n | A positive | B positive | Lost under B |
 |---|---:|---:|---:|---:|
@@ -274,7 +274,7 @@ Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interva
 | Other final inclusions | 266 | 265 | 262 | 3 |
 | All | 335 | 334 | 327 | 7 |
 
-**Records that are not final inclusions (external validation 2, 1,000 records, 500 per stratum)**
+**Records that are not final inclusions (evaluation 2, 1,000 records, 500 per stratum)**
 
 | Title-and-abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
 |---|---:|---:|---:|---|
@@ -288,7 +288,7 @@ B = the same criteria with one sentence added: studies whose participants all be
 Jev (jev-1.13.0), threshold 0.3. 1,401 records × 2 conditions, all outputs valid.
 Plan fixed before any request.
 
-## Supplementary Table S14. Re-reading disagreements by the same human (assumed probabilities, external validation 2)
+## Supplementary Table S14. Re-reading disagreements by the same human (assumed probabilities, evaluation 2)
 
 | Strategy | Probability of retaining a final inclusion | Probability of retaining another record | Expected missed final inclusions (of 335, per human) | Expected sensitivity | Expected reviews reaching 0.95 (of 10) | Share sent to full text | Human effort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -342,7 +342,7 @@ Seven of the 30 fixed development reviews, chosen before any request by a seeded
 Long criteria, prompt v1.13, threshold 0.3, one run per record.
 Lux 9B (served by inference.sh): 37,212 valid outputs, 3 without output (over the 16,384-token input limit, counted as sent to human checking), 0 failures.
 Jev, Qwen3.8 27B and DeepSeek V4.1 Flash use their stored outputs from the development experiment, restricted to the same seven reviews.
-This comparison is not part of the external validation and does not change the four strategies.
+This comparison is not part of either evaluation and does not change the four strategies.
 
 ## Supplementary Table S16. Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)
 
@@ -474,17 +474,17 @@ Limits that would round to 0.90 are shown to three decimals, because two decimal
 
 ![](docs/figures/posthoc_p4d.png)
 
-External validation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows.
+Evaluation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows.
 LLM, large language model.
 At threshold 0.15, Jev alone had one review below 0.95 sensitivity and sent 142,775 (37.2%) of the 383,511 records of the 61 reviews combined to full-text assessment.
 At threshold 0.15, LLM-only screening had one review below 0.95 sensitivity and sent 144,151 (37.6%) of the 383,511 records of the 61 reviews combined to full-text assessment.
 Thresholds were explored after the results were available.
 
-## Supplementary Figure S2. Robustness of external validation 2 and the overlap of the misses
+## Supplementary Figure S2. Robustness of evaluation 2 and the overlap of the misses
 
 ![](docs/figures/vembye_overlap.png)
 
-The figure shows observed and expected counts for each combination of reviewers in external validation 2.
+The figure shows observed and expected counts for each combination of reviewers in evaluation 2.
 The eight patterns below are summed across reviews among final inclusions.
 Expected counts assume independent decisions within each review and are then summed.
 Both humans missed 21 final inclusions caught by Jev, compared with 19.1 expected under independence.
@@ -525,12 +525,12 @@ Disagreement includes Jev's own errors and cannot separate model error from diff
 
 | Dataset | Definition | Reviews | Proportion, median | Proportion, range | Denominator per review, median | Denominator per review, range |
 | --- | --- | --- | --- | --- | --- | --- |
-| External validation 1 | Final inclusions called negative (threshold 0.3) | 61 | 0.00 | 0.00–0.50 | 20 | 2–296 |
-| External validation 1 | Title-and-abstract exclusions among positives (threshold 0.3) | 61 | 0.86 | 0.39–0.99 | 403 | 15–3,810 |
-| External validation 1 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 59 | 0.25 | 0.00–1.00 | 16 | 1–164 |
-| External validation 2 | Final inclusions called negative (threshold 0.3) | 10 | 0.00 | 0.00–0.17 | 39.5 | 6–148 |
-| External validation 2 | Title-and-abstract exclusions among positives (threshold 0.3) | 10 | 0.74 | 0.53–0.94 | 1174.5 | 312–3,130 |
-| External validation 2 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 9 | 0.00 | 0.00–0.75 | 3 | 1–34 |
+| Evaluation 1 | Final inclusions called negative (threshold 0.3) | 61 | 0.00 | 0.00–0.50 | 20 | 2–296 |
+| Evaluation 1 | Title-and-abstract exclusions among positives (threshold 0.3) | 61 | 0.86 | 0.39–0.99 | 403 | 15–3,810 |
+| Evaluation 1 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 59 | 0.25 | 0.00–1.00 | 16 | 1–164 |
+| Evaluation 2 | Final inclusions called negative (threshold 0.3) | 10 | 0.00 | 0.00–0.17 | 39.5 | 6–148 |
+| Evaluation 2 | Title-and-abstract exclusions among positives (threshold 0.3) | 10 | 0.74 | 0.53–0.94 | 1174.5 | 312–3,130 |
+| Evaluation 2 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 9 | 0.00 | 0.00–0.75 | 3 | 1–34 |
 
 Denominators are summarised across reviews with an estimate.
 The initial and revised definitions are both shown without review identifiers.

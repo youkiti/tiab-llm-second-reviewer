@@ -1,4 +1,4 @@
-# Table 3: External validation 2 (10 reviews with real dual-screening votes)
+# Table 3: Evaluation 2 (10 reviews with real dual-screening decisions)
 
 | Strategy | Setting | Final inclusions caught (events/total and proportion) | Reviews with a missed final inclusion | Share of records that were candidates for full-text assessment, review-level median estimate [95% CI] | Human effort |
 | --- | --- | --- | --- | --- | --- |
