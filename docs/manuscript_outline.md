@@ -89,6 +89,7 @@
 - **AI 単独が届かない理由：** 小見出し「Why strategies with less human screening fell short」に、Jev 単独と LLM-only の未達、しきい値 0.15 なら届くが全文確認 37%、見落としの中身（抄録だけでは決められない 13 件のうち二次報告 12、部分集団型 29/66、研究単位で残った 31 研究はすべてデザイン適合で対象か論点のずれ）、渡していない基準の節、監査型の労力の由来、同じ不完全な人を置いた比較を集めた。新しい解析は足していない。RCT の二次解析と対象者の定義の解釈は、考察で段落を1つにまとめる（Zoom の次のステップ 3。未着手）。
 - **表2：** 「Final inclusions caught, n/N」の列を、感度のレビュー中央値の推定値の前に足した（`scripts/make_manuscript_tables.py`。戦略1 相関なし 2,618/2,629、2人独立 2,578/2,629）。本文で、1.00 がレビュー中央値の推定値で、ほとんどのレビューに見落としが無いために丸まることを断る。
 - **docx の目印：** `scripts/build_final_docx.py` が表2・図3・表3を差し込む段落の書き出しを、新しい本文に合わせて替えた（"The second-reviewer strategy was the only strategy that met the criterion"、"Because the human decisions were simulated"、"Evaluation 1 left open whether"）。Results の段落の書き出しを変えるときは、この3つも直す。
+- **筋の読みやすさの点検（同日の後半）：** 組み替えた原稿の全文を Gemini 4 Argon に 1 回で読ませ、初めて読む読者として筋を追えるかだけを見させた（指摘 8 件と Claude の追加 1 件。各件の元の文と案 A・B は Claude Doc https://claude.ai/artifact/S4rLRLSXGruaa4Lbp9ZNsJ 、判断は研究責任者がカードで選択）。要旨は 11/6 に共著者の確認を経た文面なので直さない。ほかの 8 件を直した：序論の戦略 (1) に和集合ルールを明記、序論で Qwen を紹介、Results 冒頭で LLM 出力の閾値 0.3・評価 2 では個人の判定が観察されていること・2 種類のラベル（抄録段階のラベルは人のチェックで分かり、感度は最終組み入れで採点）・基準の定義（61 中 2 件以下）を初出で言う、評価 1 の重複した基準の文を削る、仮定への依存の節で「基準の合否」と「人 2 人より見落としが少ないか」が別の問いだと言う、見逃しの性質の段落を 2 つに分けて by study を初出で説明し適格基準の節に主題文を置く、考察 1 段落目の error overlap を the independence of human and LLM errors に（定義は 2 段落目が初出）、Errors in the reference standard を Results と同じ The study design of the missed studies に替えた。段落の並びは変えていない。
 
 原稿の見出し（2026-11-08）：
 
