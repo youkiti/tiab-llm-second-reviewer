@@ -69,7 +69,6 @@ WORDING = (
     ("| T2 stratum |", "| Records that are not final inclusions |"),
     ("Noise (same criteria rerun): 7 flips of 2,629 T1 records.", "Rerunning the same criteria changed the classification of 7 of the 2,629 final inclusions."),
     ("keeps each final inclusion with probability Probability of retaining a final inclusion and each other record with probability Probability of retaining another record (assumed values)", "keeps each final inclusion and each other record with the probabilities in the table, which are assumed values"),
-    ("Exploration before registration.\n", ""),
     (" (2,000 resamples, master seed 20260719)", " (2,000 resamples)"),
     ("over the 16,384-token input limit. counted as sent to human checking", "over the 16,384-token input limit, counted as sent to human checking"),
     ("Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in evaluation 1.", "Evaluation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows."),
@@ -150,18 +149,23 @@ def build(root, tables):
         assert len(rows) == 189
         assert len({row["scenario_id"] for row in rows}) == 189
         evaluable = [row for row in rows if int(row["r_final"]) > 0]
+        assert len(evaluable) == 186
         failures = sum(float(row["sensitivity_final"]) < 0.95 for row in evaluable)
-        median = statistics.median(float(row["workload_fraction"]) for row in rows)
+        median = statistics.median(float(row["workload_fraction"]) for row in evaluable)
         development.append([name, len(evaluable), failures, effort(median)])
     depth = [row for row in read_csv(root, "readdepth-20261006/a/reviews.csv") if row["window"] == "0"]
     assert len(depth) == 189
     assert len({row["review"] for row in depth}) == 189
-    development.append(["Set-depth rule (cross-validated)", sum(int(row["r_final"]) > 0 for row in depth), sum(positive(row["fail"]) for row in depth), effort(statistics.median(float(row["workload"]) for row in depth))])
+    depth = [row for row in depth if int(row["r_final"]) > 0]
+    assert len(depth) == 186
+    development.append(["Set-depth rule (cross-validated)", len(depth), sum(positive(row["fail"]) for row in depth), effort(statistics.median(float(row["workload"]) for row in depth))])
     union = [row for row in read_csv(root, "union3-20261008/reviews.csv") if row["set"] == "dev189" and row["procedure"] == "ai_either" and row["mode"] == "independent"]
     assert len(union) == 189
-    development.append(["LLM-only screening", sum(int(row["r_final"]) > 0 for row in union), sum(positive(row["fail"]) for row in union if int(row["r_final"]) > 0), effort(statistics.median(float(row["effort"]) for row in union))])
+    union = [row for row in union if int(row["r_final"]) > 0]
+    assert len(union) == 186
+    development.append(["LLM-only screening", len(union), sum(positive(row["fail"]) for row in union), effort(statistics.median(float(row["effort"]) for row in union))])
     facts["development"] = development
-    add(1, "Results of the screening strategies in the 189 development reviews", ["Strategy", "Reviews evaluable for sensitivity", "Reviews below 0.95", "Human effort, median"], development, "LLM, large language model.\nSensitivity counts final inclusions by report.\nReviews without final inclusions are excluded from the sensitivity denominator.\nHuman effort is relative to two humans reading every record and is summarised over all 189 reviews.\nThe set-depth result combines the three held-out folds, with a rule fitted outside each fold.\nThese data were used for development.")
+    add(1, "Results of the screening strategies in the 186 development reviews", ["Strategy", "Reviews evaluable for sensitivity", "Reviews below 0.95", "Human effort, median"], development, "LLM, large language model.\nSensitivity counts final inclusions by report.\nThe three development reviews without final inclusions are excluded.\nHuman effort is relative to two humans reading every record.\nThe set-depth result combines the three held-out folds, with a rule fitted outside each fold.\nThese data were used for development.")
 
     rows = []
     for row in read_csv(root, POSTHOC + "p1c/p1c_summary.csv"):

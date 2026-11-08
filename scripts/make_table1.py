@@ -9,6 +9,7 @@ humanvotes-ai-20261008/datasets/humanvotes-vembye10/reviews.jsonl.
 Additional inputs relative to the repository root: docs/review_types_development.csv
 (review, type) and docs/humanvotes_review_facts.csv (review, type,
 last_database_search, final_inclusions). Ignores criteria.
+The development column excludes the three development reviews without final inclusions, as in all analyses.
 Writes table1.csv, table1.md and manifest.json under --out;
 --docs-copy optionally receives table1.md. Quartiles use the exclusive method.
 """
@@ -23,8 +24,9 @@ import subprocess
 from datetime import date
 from pathlib import Path
 
-HEADERS = ("Characteristic", "Development (189 reviews)", "Test (61 reviews)", "Real decisions (10 reviews)")
+HEADERS = ("Characteristic", "Development (186 reviews)", "Test (61 reviews)", "Real decisions (10 reviews)")
 TYPE_NAMES = ("intervention", "diagnostic", "qualitative")
+EXCLUDED_DEVELOPMENT = {"CD009593", "CD009820", "CD014841"}
 
 
 def read_csv(path, required=None):
@@ -80,6 +82,12 @@ def load_development(path, list_path):
     selected = {review: reviews[review] for review in ids}
     if len(selected) != 189:
         raise ValueError(f"{list_path}: expected 189 selected reviews from {path}, found {len(selected)}")
+    excluded = {review for review, row in selected.items() if row["r_final"] == 0}
+    if len(excluded) != 3 or excluded != EXCLUDED_DEVELOPMENT:
+        raise ValueError(f"{path}: unexpected development reviews without final inclusions: {sorted(excluded)}")
+    selected = {review: row for review, row in selected.items() if row["r_final"] > 0}
+    if len(selected) != 186:
+        raise ValueError(f"{path}: expected 186 development reviews with final inclusions, found {len(selected)}")
     return selected
 
 
@@ -109,10 +117,12 @@ def load_types(path, reviews):
     return [sum(row["type"] == name for row in types.values()) for name in TYPE_NAMES]
 
 
-def load_review_facts(path, reviews, required):
+def load_review_facts(path, reviews, required, excluded=()):
     facts = {}
     for number, row in enumerate(read_csv(path, required), 2):
         review = row["review"]
+        if review in excluded:
+            continue
         if review not in reviews or review in facts or row["type"] not in TYPE_NAMES:
             raise ValueError(f"{path}: row {number}: unknown/duplicate review or invalid type")
         facts[review] = row
@@ -208,7 +218,7 @@ def main():
         if len(reviews) != expected:
             raise ValueError(f"{paths[name]}: expected {expected} reviews, found {len(reviews)}")
     types = load_types(paths["types"], external)
-    development_facts = load_review_facts(paths["development_types"], development, {"review", "type"})
+    development_facts = load_review_facts(paths["development_types"], development, {"review", "type"}, excluded=EXCLUDED_DEVELOPMENT)
     humanvotes_facts = load_review_facts(paths["humanvotes_facts"], vembye, {"review", "type", "last_database_search", "final_inclusions"})
     sources = {"campbell_": 0, "niph_": 0}
     for review in humanvotes_facts:
