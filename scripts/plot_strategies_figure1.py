@@ -42,22 +42,22 @@ def arrow(ax, start, end):
 
 def build_figure():
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 7})
-    fig, ax = plt.subplots(figsize=(6.25, 6.9))
+    fig, ax = plt.subplots(figsize=(6.25, 7.05))
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     ax.set_xlim(0, 6.25)
-    ax.set_ylim(0, 6.9)
+    ax.set_ylim(0, 7.05)
     ax.axis("off")
-    ax.text(0.10, 6.84, "a  What was observed and what was simulated",
+    ax.text(0.10, 6.99, "a  What was observed and what was simulated",
             fontsize=8, fontweight="bold", va="top", color=INK)
-    yc = 6.10
-    upper, lower = yc + 0.36, yc - 0.36
+    yc = 6.14
+    upper, lower = yc + 0.42, yc - 0.38
     box(ax, 0.10, yc, 0.55, 0.46, "All\nrecords")
     box(ax, 0.73, yc, 1.42, 0.52, "LLM outputs\n(one stored run per record)", LLM)
-    box(ax, 2.33, upper, 1.99, 0.44,
-        "Human decisions, simulated:\n186 development and 61 test reviews\n(sensitivity 0.87, specificity 0.80)",
+    box(ax, 2.33, upper, 1.99, 0.58,
+        "Human decisions, simulated\nDevelopment: 186 reviews\nEvaluation 1: 61 test reviews\n(sensitivity 0.87, specificity 0.80)",
         HUMAN, linestyle=(0, (3, 2)))
-    box(ax, 2.33, lower, 1.99, 0.44,
-        "Human decisions, recorded:\n10 real-decision test reviews\n(two reviewers, as recorded)", HUMAN)
+    box(ax, 2.33, lower, 1.99, 0.46,
+        "Human decisions, recorded\nEvaluation 2: 10 real-decision\ntest reviews (two reviewers)", HUMAN)
     box(ax, 4.40, yc, 0.64, 0.44, "Strategies\n(panel b)")
     box(ax, 5.12, yc, 1.02, 0.56, "Final inclusions\n(reference standard,\nobserved)")
     arrow(ax, (0.67, yc), (0.71, yc))
