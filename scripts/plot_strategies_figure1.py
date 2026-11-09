@@ -42,36 +42,38 @@ def arrow(ax, start, end):
 
 def build_figure():
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 7})
-    fig, ax = plt.subplots(figsize=(6.25, 6.3))
+    fig, ax = plt.subplots(figsize=(6.25, 6.9))
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     ax.set_xlim(0, 6.25)
-    ax.set_ylim(0, 6.3)
+    ax.set_ylim(0, 6.9)
     ax.axis("off")
-    ax.text(0.10, 6.24, "a  What was observed and what was simulated",
+    ax.text(0.10, 6.84, "a  What was observed and what was simulated",
             fontsize=8, fontweight="bold", va="top", color=INK)
-    box(ax, 0.10, 5.67, 0.55, 0.42, "All\nrecords")
-    box(ax, 0.73, 5.67, 1.42, 0.48, "LLM outputs\n(one stored run per record)", LLM)
-    box(ax, 2.33, 5.91, 1.99, 0.37,
+    yc = 6.10
+    upper, lower = yc + 0.36, yc - 0.36
+    box(ax, 0.10, yc, 0.55, 0.46, "All\nrecords")
+    box(ax, 0.73, yc, 1.42, 0.52, "LLM outputs\n(one stored run per record)", LLM)
+    box(ax, 2.33, upper, 1.99, 0.44,
         "Human decisions, simulated:\n186 development and 61 test reviews\n(sensitivity 0.87, specificity 0.80)",
         HUMAN, linestyle=(0, (3, 2)))
-    box(ax, 2.33, 5.43, 1.99, 0.37,
+    box(ax, 2.33, lower, 1.99, 0.44,
         "Human decisions, recorded:\n10 real-decision test reviews\n(two reviewers, as recorded)", HUMAN)
-    box(ax, 4.40, 5.67, 0.64, 0.42, "Strategies\n(panel b)")
-    box(ax, 5.12, 5.67, 1.02, 0.52, "Final inclusions\n(reference standard,\nobserved)")
-    arrow(ax, (0.67, 5.67), (0.71, 5.67))
-    ax.plot([0.37, 0.37, 2.24, 2.24], [5.90, 6.10, 6.10, 5.91], color=INK, linewidth=0.8)
-    arrow(ax, (2.24, 5.91), (2.31, 5.91))
-    ax.plot([0.37, 0.37, 2.24, 2.24], [5.44, 5.25, 5.25, 5.43], color=INK, linewidth=0.8)
-    arrow(ax, (2.24, 5.43), (2.31, 5.43))
-    arrow(ax, (2.17, 5.67), (4.38, 5.67))
-    arrow(ax, (4.34, 5.91), (4.40, 5.77))
-    arrow(ax, (4.34, 5.43), (4.40, 5.57))
-    arrow(ax, (5.06, 5.67), (5.10, 5.67))
-    ax.text(5.08, 5.98, "scored against", ha="center", va="bottom", fontsize=6.5, color=INK)
-    ax.text(0.10, 5.22,
+    box(ax, 4.40, yc, 0.64, 0.44, "Strategies\n(panel b)")
+    box(ax, 5.12, yc, 1.02, 0.56, "Final inclusions\n(reference standard,\nobserved)")
+    arrow(ax, (0.67, yc), (0.71, yc))
+    ax.plot([0.37, 0.37, 2.24], [yc + 0.25, upper, upper], color=INK, linewidth=0.8)
+    arrow(ax, (2.24, upper), (2.31, upper))
+    ax.plot([0.37, 0.37, 2.24], [yc - 0.25, lower, lower], color=INK, linewidth=0.8)
+    arrow(ax, (2.24, lower), (2.31, lower))
+    arrow(ax, (2.17, yc), (4.38, yc))
+    arrow(ax, (4.34, upper), (4.42, yc + 0.12))
+    arrow(ax, (4.34, lower), (4.42, yc - 0.12))
+    arrow(ax, (5.06, yc), (5.10, yc))
+    ax.text(5.63, yc + 0.34, "scored against", ha="center", va="bottom", fontsize=6.5, color=INK)
+    ax.text(0.10, 5.40,
             "Observed: records, LLM outputs, title-and-abstract labels and final inclusions.\n"
             "Simulated: one imperfect human reviewer. No record was re-screened by a human for this study.",
-            fontsize=6.5, va="top", color=INK)
+            fontsize=6.5, va="top", linespacing=1.4, color=INK)
     ax.text(0.10, 4.95, "b  The four strategies and dual independent screening",
             fontsize=8, fontweight="bold", va="top", color=INK)
     titles = [
