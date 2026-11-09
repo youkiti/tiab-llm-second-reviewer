@@ -2,7 +2,7 @@
 
 *Large language models as the second reviewer in de novo systematic reviews*
 
-## Supplementary Table S1. Results of the screening strategies in the 189 development reviews
+## Supplementary Table S1. Results of the screening strategies in the 186 development reviews
 
 | Strategy | Reviews evaluable for sensitivity | Reviews below 0.95 | Human effort, median |
 | --- | --- | --- | --- |
@@ -15,8 +15,8 @@
 
 LLM, large language model.
 Sensitivity counts final inclusions by report.
-Reviews without final inclusions are excluded from the sensitivity denominator.
-Human effort is relative to two humans reading every record and is summarised over all 189 reviews.
+The three development reviews without final inclusions are excluded.
+Human effort is relative to two humans reading every record.
 The set-depth result combines the three held-out folds, with a rule fitted outside each fold.
 These data were used for development.
 
@@ -338,6 +338,7 @@ With seven reviews they are unstable. Read the counts first.
 An interval that crosses 0 does not show equivalence or non-inferiority.
 Jev's 10 missed final inclusions all fall in two reviews. In the full 30 reviews Jev's pooled sensitivity was 0.98, so these seven reviews are not representative of the 30.
 
+Planned on 8 October 2026, after the protocol was fixed.
 Seven of the 30 fixed development reviews, chosen before any request by a seeded shuffle and a cap of 38,000 records: 37,215 records, 209 final inclusions, 412 title-and-abstract positives.
 Long criteria, prompt v1.13, threshold 0.3, one run per record.
 Lux 9B (served by inference.sh): 37,212 valid outputs, 3 without output (over the 16,384-token input limit, counted as sent to human checking), 0 failures.
