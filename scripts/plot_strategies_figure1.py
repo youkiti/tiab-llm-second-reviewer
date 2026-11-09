@@ -52,10 +52,10 @@ def build_figure():
     box(ax, 0.10, 5.67, 0.55, 0.42, "All\nrecords")
     box(ax, 0.73, 5.67, 1.42, 0.48, "LLM outputs\n(one stored run per record)", LLM)
     box(ax, 2.33, 5.91, 1.99, 0.37,
-        "Human decisions, simulated:\n189 development and 61 test reviews\n(sensitivity 0.87, specificity 0.80)",
+        "Human decisions, simulated:\n186 development and 61 test reviews\n(sensitivity 0.87, specificity 0.80)",
         HUMAN, linestyle=(0, (3, 2)))
     box(ax, 2.33, 5.43, 1.99, 0.37,
-        "Human decisions, recorded:\n10 reviews of evaluation 2\n(two reviewers, as recorded)", HUMAN)
+        "Human decisions, recorded:\n10 real-decision test reviews\n(two reviewers, as recorded)", HUMAN)
     box(ax, 4.40, 5.67, 0.64, 0.42, "Strategies\n(panel b)")
     box(ax, 5.12, 5.67, 1.02, 0.52, "Final inclusions\n(reference standard,\nobserved)")
     arrow(ax, (0.67, 5.67), (0.71, 5.67))
