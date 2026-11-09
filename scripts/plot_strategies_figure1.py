@@ -20,6 +20,9 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch  # noqa: E
 HUMAN = "#c6deed"
 LLM = "#f6dfac"
 INK = "#222222"
+GREY = "#f5f5f5"
+MUTED = "#555555"
+DASH = (0, (3, 2))
 STRATEGY4_READERS = ("LLM (Jev)", "LLM (Qwen)")
 OUT = Path(__file__).resolve().parents[1] / "docs" / "figures" / "strategies_figure1"
 
@@ -40,39 +43,85 @@ def arrow(ax, start, end):
                                 mutation_scale=8, linewidth=0.8, color=INK))
 
 
+def _cell(ax, x, y, width, height, text, color, linestyle="solid"):
+    ax.add_patch(FancyBboxPatch(
+        (x, y - height / 2), width, height,
+        boxstyle="round,pad=0.015,rounding_size=0.035",
+        facecolor=color, edgecolor=INK, linewidth=0.7, linestyle=linestyle))
+    ax.text(x + width / 2, y, text, ha="center", va="center",
+            fontsize=6.5, linespacing=1.15, color=INK)
+
+
+def _arrow(ax, start, end):
+    ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=8,
+                                 linewidth=0.8, color=INK))
+
+
+def draw_panel_a(ax, top, left=0.10, right=6.14):
+    """Draw panel a with its top edge at `top` (inches). Returns the y of its lowest ink."""
+    ax.text(left, top, "a  What was observed and what was simulated",
+            fontsize=8, fontweight="bold", va="top", color=INK)
+
+    # Three stage columns to the right of a label column.
+    col_x0 = 1.74
+    gap = 0.08
+    col_w = (right - col_x0 - 2 * gap) / 3
+    cols = [col_x0 + i * (col_w + gap) for i in range(3)]
+    centres = [x + col_w / 2 for x in cols]
+
+    # Stage header: a timeline arrow, then the stage name and its count.
+    y_note, y_arrow, y_name = top - 0.25, top - 0.28, top - 0.34
+    ax.plot([centres[0]], [y_arrow], marker="o", markersize=2.2, color=INK)
+    _arrow(ax, (centres[0], y_arrow), (centres[1] - 0.02, y_arrow))
+    _arrow(ax, (centres[1] + 0.02, y_arrow), (centres[2] - 0.02, y_arrow))
+    ax.text((centres[0] + centres[1]) / 2, y_note, "strategies and settings fixed, applied once",
+            ha="center", va="bottom", fontsize=6.5, color=MUTED)
+    ax.text((centres[1] + centres[2]) / 2, y_note, "added later",
+            ha="center", va="bottom", fontsize=6.5, color=MUTED)
+    stages = [("Development", "186 Cochrane reviews"),
+              ("Evaluation 1", "61 test reviews"),
+              ("Evaluation 2", "10 real-decision test reviews")]
+    for cx, (name, count) in zip(centres, stages):
+        ax.text(cx, y_name, name, ha="center", va="top", fontsize=7, fontweight="bold", color=INK)
+        ax.text(cx, y_name - 0.13, count, ha="center", va="top", fontsize=6.5, color=INK)
+
+    # Rows: label, height, cells as (first column, last column, text, colour, linestyle).
+    rows = [
+        ("Records", 0.20,
+         [(0, 2, "Observed", GREY, "solid")]),
+        ("LLM outputs\n(one stored run per record)", 0.20,
+         [(0, 2, "Observed", LLM, "solid")]),
+        ("Team title-and-abstract labels\n(error-free checks, strategies 2, 3)", 0.20,
+         [(0, 2, "Observed", HUMAN, "solid")]),
+        ("Individual reviewer decisions\n(strategy 1, dual screening)", 0.29,
+         [(0, 1, "Simulated: one imperfect reviewer\n(sensitivity 0.87, specificity 0.80)", HUMAN, DASH),
+          (2, 2, "Observed, as recorded:\ntwo reviewers", HUMAN, "solid")]),
+        ("Final inclusions\n(reference standard)", 0.20,
+         [(0, 2, "Observed, every strategy (panel b) is scored against it", GREY, "solid")]),
+    ]
+    y = y_name - 0.27
+    row_gap = 0.045
+    for index, (label, height, cells) in enumerate(rows):
+        if index == len(rows) - 1:
+            y -= 0.04  # set the scoring reference slightly apart from the inputs
+        yc = y - height / 2
+        ax.text(left, yc, label, ha="left", va="center", fontsize=6.5, linespacing=1.15, color=INK)
+        for first, last, text, color, style in cells:
+            x = cols[first]
+            _cell(ax, x, yc, cols[last] + col_w - x, height, text, color, style)
+        y -= height + row_gap
+    return y + row_gap
+
+
 def build_figure():
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 7})
-    fig, ax = plt.subplots(figsize=(6.25, 6.3))
+    fig, ax = plt.subplots(figsize=(6.25, 7.05))
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     ax.set_xlim(0, 6.25)
-    ax.set_ylim(0, 6.3)
+    ax.set_ylim(0, 7.05)
     ax.axis("off")
-    ax.text(0.10, 6.24, "a  What was observed and what was simulated",
-            fontsize=8, fontweight="bold", va="top", color=INK)
-    box(ax, 0.10, 5.67, 0.55, 0.42, "All\nrecords")
-    box(ax, 0.73, 5.67, 1.42, 0.48, "LLM outputs\n(one stored run per record)", LLM)
-    box(ax, 2.33, 5.91, 1.99, 0.37,
-        "Human decisions, simulated:\n186 development and 61 test reviews\n(sensitivity 0.87, specificity 0.80)",
-        HUMAN, linestyle=(0, (3, 2)))
-    box(ax, 2.33, 5.43, 1.99, 0.37,
-        "Human decisions, recorded:\n10 real-decision test reviews\n(two reviewers, as recorded)", HUMAN)
-    box(ax, 4.40, 5.67, 0.64, 0.42, "Strategies\n(panel b)")
-    box(ax, 5.12, 5.67, 1.02, 0.52, "Final inclusions\n(reference standard,\nobserved)")
-    arrow(ax, (0.67, 5.67), (0.71, 5.67))
-    ax.plot([0.37, 0.37, 2.24, 2.24], [5.90, 6.10, 6.10, 5.91], color=INK, linewidth=0.8)
-    arrow(ax, (2.24, 5.91), (2.31, 5.91))
-    ax.plot([0.37, 0.37, 2.24, 2.24], [5.44, 5.25, 5.25, 5.43], color=INK, linewidth=0.8)
-    arrow(ax, (2.24, 5.43), (2.31, 5.43))
-    arrow(ax, (2.17, 5.67), (4.38, 5.67))
-    arrow(ax, (4.34, 5.91), (4.40, 5.77))
-    arrow(ax, (4.34, 5.43), (4.40, 5.57))
-    arrow(ax, (5.06, 5.67), (5.10, 5.67))
-    ax.text(5.08, 5.98, "scored against", ha="center", va="bottom", fontsize=6.5, color=INK)
-    ax.text(0.10, 5.22,
-            "Observed: records, LLM outputs, title-and-abstract labels and final inclusions.\n"
-            "Simulated: one imperfect human reviewer. No record was re-screened by a human for this study.",
-            fontsize=6.5, va="top", color=INK)
-    ax.text(0.10, 4.95, "b  The four strategies and dual independent screening",
+    draw_panel_a(ax, top=6.99)
+    ax.text(0.10, 4.85, "b  The four strategies and dual independent screening",
             fontsize=8, fontweight="bold", va="top", color=INK)
     titles = [
         "Dual independent screening (reference)",
@@ -82,7 +131,7 @@ def build_figure():
         "Strategy 4: LLM-only screening",
     ]
     for i, title in enumerate(titles):
-        top = 4.77 - i * 0.92
+        top = 4.67 - i * 0.92
         y = top - 0.44
         ax.text(0.10, top, title, fontsize=8, fontweight="bold", va="top", color=INK)
         box(ax, 0.10, y, 0.58, 0.42, "All\nrecords")
