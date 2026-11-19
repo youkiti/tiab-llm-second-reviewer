@@ -4,6 +4,7 @@ One row per strategy. Each review is a dot at its sensitivity for final inclusio
 Filled dots (upper half of a row) count reports, the pre-specified unit of the primary judgement.
 Open dots (lower half) count studies, a post hoc re-count (results record 7.2).
 The dashed line marks the per-review target of 0.95.
+The right-hand count column shows reviews reaching 0.95 by report and by study.
 
 Usage:
     python scripts/plot_external61_figure1.py \
@@ -43,10 +44,10 @@ PROCEDURES = [
     ("s3_readdepth_round2", "Strategy 3: Set-depth rule 2"),
     ("s3_readdepth_round3", "Strategy 3: Set-depth rule 3"),
     ("s4_either", "Strategy 4: LLM-only screening"),
-    ("ref_dual_independent", "Ref.: Two humans (independent errors)"),
-    ("ref_dual_dependent", "Ref.: Two humans (correlated errors)"),
-    ("ref_a_alone", "Ref.: Jev alone"),
-    ("ref_b_alone", "Ref.: Qwen alone"),
+    ("ref_dual_independent", "Comparator: Two humans (independent errors)"),
+    ("ref_dual_dependent", "Comparator: Two humans (correlated errors)"),
+    ("ref_a_alone", "Comparator: Jev alone"),
+    ("ref_b_alone", "Comparator: Qwen alone"),
 ]
 
 REPORT_COLOR = "#2a5d9f"
@@ -111,7 +112,9 @@ def main():
         fail_r = sum(f for _, _, f, _ in reports[proc])
         fail_s = sum(f for _, _, f, _ in studies[proc])
         effort = statistics.median(e for _, _, _, e in reports[proc])
-        ax.text(1.012, y, f"{fail_r:>2} ({fail_s})", va="center", ha="left", color=INK,
+        reaching_r = len(reports[proc]) - fail_r
+        reaching_s = len(studies[proc]) - fail_s
+        ax.text(1.012, y, f"{reaching_r:>2} ({reaching_s})", va="center", ha="left", color=INK,
                 transform=ax.get_yaxis_transform(), family="DejaVu Sans Mono")
         ax.text(1.38, y, f"{effort:.2f}", va="center", ha="left", color=INK,
                 transform=ax.get_yaxis_transform(), family="DejaVu Sans Mono")
@@ -127,7 +130,7 @@ def main():
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color("#999999")
     ax.grid(axis="x", color="#e6e6e6", linewidth=0.6, zorder=0)
-    ax.text(1.012, n - 0.35, "Reviews below 0.95\nby report (by study)", va="bottom", ha="left", color=MUTED,
+    ax.text(1.012, n - 0.35, "Reviews reaching 0.95\nof 61, by report (by study)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
     ax.text(1.38, n - 0.35, "Human effort\n(median)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
@@ -157,6 +160,8 @@ def main():
         "outputs": [str(p) for p in paths],
         "rows": {proc: {"below_target_reports": sum(g[2] for g in reports[proc]),
                         "below_target_studies": sum(g[2] for g in studies[proc]),
+                        "reaching_target_reports": len(reports[proc]) - sum(g[2] for g in reports[proc]),
+                        "reaching_target_studies": len(studies[proc]) - sum(g[2] for g in studies[proc]),
                         "effort_median": statistics.median(g[3] for g in reports[proc])}
                  for proc, _ in PROCEDURES},
     }
