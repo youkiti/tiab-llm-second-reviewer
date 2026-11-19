@@ -91,6 +91,21 @@
 - **docx の目印：** `scripts/build_final_docx.py` が表2・図3・表3を差し込む段落の書き出しを、新しい本文に合わせて替えた（"The second-reviewer strategy was the only strategy that met the criterion"、"Because the human decisions were simulated"、"Evaluation 1 left open whether"）。Results の段落の書き出しを変えるときは、この3つも直す。
 - **筋の読みやすさの点検（同日の後半）：** 組み替えた原稿の全文を Gemini 4 Argon に 1 回で読ませ、初めて読む読者として筋を追えるかだけを見させた（指摘 8 件と Claude の追加 1 件。各件の元の文と案 A・B は Claude Doc https://claude.ai/artifact/S4rLRLSXGruaa4Lbp9ZNsJ 、判断は研究責任者がカードで選択）。要旨は 11/6 に共著者の確認を経た文面なので直さない。ほかの 8 件を直した：序論の戦略 (1) に和集合ルールを明記、序論で Qwen を紹介、Results 冒頭で LLM 出力の閾値 0.3・評価 2 では個人の判定が観察されていること・2 種類のラベル（抄録段階のラベルは人のチェックで分かり、感度は最終組み入れで採点）・基準の定義（61 中 2 件以下）を初出で言う、評価 1 の重複した基準の文を削る、仮定への依存の節で「基準の合否」と「人 2 人より見落としが少ないか」が別の問いだと言う、見逃しの性質の段落を 2 つに分けて by study を初出で説明し適格基準の節に主題文を置く、考察 1 段落目の error overlap を the independence of human and LLM errors に（定義は 2 段落目が初出）、Errors in the reference standard を Results と同じ The study design of the missed studies に替えた。段落の並びは変えていない。
 
+並べ方（2026-11-20。分かりにくさの原因の分析と、共著者への2案の照会による）：共著者に「いまの順（A。人1人＋LLM の結果から）」と「観察を先に置く順（B。LLM のみの結果と見落としの中身から）」を図で示して選んでもらい、Hamaya 先生を含む多数が A を選んだ。研究責任者の判断で、A の順のまま次を変えた。分析は Claude と gpt-6.2-astra（Claude の分析を伏せて同じ材料を渡した）の仮説19件で、評価1の並べ替え（C1）以外の18件を採った。
+
+- **Google ドキュメントの変更履歴の取り込み：** Hamaya 先生の変更履歴52件（2026-11-09 の要旨、2026-11-13 の Results）を全部取り込み、空欄（the criterion of XXXXX、r=XXX）と打ち間違いを埋めた。題名は「for de novo systematic reviews」。
+- **評価1の冒頭の段落：** 人の個々の判定は観察していないこと、戦略1と人2人は感度 0.87 の人を模擬したこと（出典と、評価2の実測 0.81）、誤りの仮定は独立と相関 0.5 の2通り、LLM のみは人の判定を使わないこと、監査と決めた深さはチームのラベルを誤りのない確認として使うこと、基準（61件中59件以上が感度 0.95）、戦略1の作業量は設計上 0.50、を1段落で言う。小節では繰り返さない。
+- **基準の書き方：** 本文は「0.95 に届いたレビュー数（n/61）、基準は59件以上」の向きにそろえた。序論の目的の「in every review」をやめ、「どの戦略も全レビューでの達成は保証できないので、レビューをまたいで判定する」と基準を続けた。下側信頼限界は Methods に残す。
+- **only の文：** 「基準を満たしたのは3つ（独立の誤りを仮定した戦略1、監査2つ）。このうち作業量が半分なのは戦略1だけ。相関を仮定すると戦略1も満たさない」の順に分けた。
+- **仮定への依存の節：** 2段落にし、2段落目に「Jev 単独の見落としは 3.0%（79/2,629）、感度 0.87 の人は 13% を見落とす」を足した。人2人より見落としが少ないことの理由がこの1文で読める。
+- **旧「Why strategies with less human screening fell short」：** 「Why LLM-only screening fell short」（LLM のみの成績、見落とし79件のうち42件が抄録で決められないか基準に名前のない部分集団、当てはまらなかった説明2つ）と「Why humans could not read fewer records」（監査と決めた深さ、1段落）に分けた。主題文は肯定の文にした。31研究は79件の内訳ではないので、別の問い（デザインの誤りか）として書いた。
+- **Robustness の節：** 節をやめ、「The four strategies against the criterion」の3段落目に要点だけ残した（重なる17件を除く解析、共有研究のクラスタ、研究単位で数えると規則3も基準を満たす）。数字は補足表 S5・S6。44件の解析では 0.95 未満が1件でも下側信頼限界が 0.90 を下回る点は、これまでどおり補足表 S5 の注にだけある。
+- **評価2の冒頭の段落：** 評価1が残した問い、個人の判定が記録された10レビューを使ったこと、基準を置かなかった理由を、件数の前に言う。
+- **要旨：** Hamaya 先生の書き換えを土台に、60/61 が独立の誤りを仮定した結果であること、評価1の人の判定が模擬であること、評価2では Jev の見落としが少なく独立を確かめられなかったことを入れた（149語）。文面は研究責任者が選ぶ。
+- **表2・表3・図2・docx の目印：** 本文の向き（届いたレビュー数）と行の名前に合わせる変更は、スクリプトの変更を伴うので別のコミットで行う。
+
+原稿の見出し（2026-11-20）：評価1は「The four strategies against the criterion」「How much the verdict depends on the assumed human errors」「Why LLM-only screening fell short」「Why humans could not read fewer records」「Candidates for full-text assessment」。評価2は変えていない。下の表は 2026-11-08 の見出し。
+
 原稿の見出し（2026-11-08）：
 
 | 原稿の見出し | 中身（この骨組みの節） |
