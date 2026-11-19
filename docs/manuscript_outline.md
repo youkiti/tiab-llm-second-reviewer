@@ -98,13 +98,15 @@
 - **基準の書き方：** 本文は「0.95 に届いたレビュー数（n/61）、基準は59件以上」の向きにそろえた。序論の目的の「in every review」をやめ、「どの戦略も全レビューでの達成は保証できないので、レビューをまたいで判定する」と基準を続けた。下側信頼限界は Methods に残す。
 - **only の文：** 「基準を満たしたのは3つ（独立の誤りを仮定した戦略1、監査2つ）。このうち作業量が半分なのは戦略1だけ。相関を仮定すると戦略1も満たさない」の順に分けた。
 - **仮定への依存の節：** 2段落にし、2段落目に「Jev 単独の見落としは 3.0%（79/2,629）、感度 0.87 の人は 13% を見落とす」を足した。人2人より見落としが少ないことの理由がこの1文で読める。
-- **旧「Why strategies with less human screening fell short」：** 「Why LLM-only screening fell short」（LLM のみの成績、見落とし79件のうち42件が抄録で決められないか基準に名前のない部分集団、当てはまらなかった説明2つ）と「Why humans could not read fewer records」（監査と決めた深さ、1段落）に分けた。主題文は肯定の文にした。31研究は79件の内訳ではないので、別の問い（デザインの誤りか）として書いた。
+- **旧「Why strategies with less human screening fell short」：** 「Why LLM-only screening fell short」（LLM のみの成績、見落とし79件のうち42件が抄録で決められないか基準に名前のない部分集団、当てはまらなかった説明2つ）と「Strategies in which humans read only some records」（監査と決めた深さ、1段落）に分けた。主題文は肯定の文にした。31研究は79件の内訳ではないので、別の問い（デザインの誤りか）として書いた。
 - **Robustness の節：** 節をやめ、「The four strategies against the criterion」の3段落目に要点だけ残した（重なる17件を除く解析、共有研究のクラスタ、研究単位で数えると規則3も基準を満たす）。数字は補足表 S5・S6。44件の解析では 0.95 未満が1件でも下側信頼限界が 0.90 を下回る点は、これまでどおり補足表 S5 の注にだけある。
 - **評価2の冒頭の段落：** 評価1が残した問い、個人の判定が記録された10レビューを使ったこと、基準を置かなかった理由を、件数の前に言う。
 - **要旨：** Hamaya 先生の書き換えを土台に、60/61 が独立の誤りを仮定した結果であること、評価1の人の判定が模擬であること、評価2では Jev の見落としが少なく独立を確かめられなかったことを入れた（149語）。文面は研究責任者が選ぶ。
 - **表2・表3・図2・docx の目印：** 本文の向き（届いたレビュー数）と行の名前に合わせる変更は、スクリプトの変更を伴うので別のコミットで行う。
 
-原稿の見出し（2026-11-20）：評価1は「The four strategies against the criterion」「How much the verdict depends on the assumed human errors」「Why LLM-only screening fell short」「Why humans could not read fewer records」「Candidates for full-text assessment」。評価2は変えていない。下の表は 2026-11-08 の見出し。
+原稿の見出し（2026-11-20）：評価1は「The four strategies against the criterion」「How much the verdict depends on the assumed human errors」「Why LLM-only screening fell short」「Strategies in which humans read only some records」「Candidates for full-text assessment」。評価2は変えていない。
+
+読み手の試験（2026-11-20）：直す前（Google ドキュメントの版）と直した後の、要旨・序論の最後の段落・Results・表2と表3を、gpt-6.2-astra（high、何も知らせない）に同じ8問で読ませた。理解を問う7問は両方とも全問正答で、この読み手では理解度の差は測れなかった。読み返した箇所は、直す前の4か所（only と also の矛盾、見落としのあった8件と未達の1件の区別、31研究の remained、670/670）のうち3つが消え、remained が残り、新しい文で3か所（four と three、51 と 83 の仮定、read fewer の比較相手）が出たので、この4か所を直した。記録は Google ドライブの coding-data/tiab-screening-simulation/clarity-analysis。下の表は 2026-11-08 の見出し。
 
 原稿の見出し（2026-11-08）：
 
