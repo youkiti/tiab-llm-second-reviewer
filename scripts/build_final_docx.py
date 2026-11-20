@@ -184,9 +184,9 @@ def main():
 
     body = insert_after(body, "We aimed to determine", figure1)
     body = insert_after(body, "We used three sets of reviews", table("### Table 1.", "### Table 2."))
-    body = insert_after(body, "With independent human and LLM errors, only the second-reviewer strategy met the criterion", table("### Table 2.", "### Table 3.") + "\n\n" + figure2)
-    body = insert_after(body, "Because the human decisions were simulated", figure3)
-    body = insert_after(body, "In evaluation 2 (Methods), of 90,593 records", table("### Table 3.", "## Supplementary Information"))
+    body = insert_after(body, "The criterion was met by the second-reviewer strategy", table("### Table 2.", "### Table 3.") + "\n\n" + figure2)
+    body = insert_after(body, "Because the human decisions in evaluation 1 were simulated", figure3)
+    body = insert_after(body, "Of the 90,593 records", table("### Table 3.", "## Supplementary Information"))
 
     body, references = number_citations(body, read_references())
     # Blank lines keep the list loose: pandoc would give a tight list the table style Compact.

@@ -1,27 +1,27 @@
 # Table 2: The four strategies against the criterion (evaluation 1, 61 test reviews)
 
-| Strategy | Setting | Reviews below 0.95 (of 61) | One-sided 95% lower confidence limit | Criterion met | Human effort, median [IQR] | Final inclusions caught, n/N | Sensitivity, review-level median estimate [95% CI] | Missed final inclusions, total (reviews with a miss) | Share of records that were candidates for full-text assessment, review-level median estimate [95% CI] |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Second-reviewer strategy (independent errors) | 1 | 0.92 | Yes | 0.50 [0.50, 0.50] | 2,618/2,629 | 1.00 [0.99, 1.00] | 11 (8) | 0.36 [0.33, 0.39] |
-| 1 | Second-reviewer strategy (correlated errors) | 4 | 0.86 | No | 0.50 [0.50, 0.50] | 2,593/2,629 | 0.99 [0.98, 0.99] | 36 (16) | 0.33 [0.30, 0.35] |
-| 2a | Hybrid audit | 1 | 0.92 | Yes | 0.87 [0.69, 0.97] | 2,627/2,629 | pooled 1.00 | 2 (2) | † |
-| 2b | Adaptive audit | 0 | 0.95 | Yes | 0.94 [0.83, 1.00] | 2,624/2,629 | pooled 1.00 | 5 (3) | † |
-| 3 | Set-depth rule 1 | 6 | 0.82 | No | 0.19 [0.14, 0.40] | 2,584/2,629 | 0.99 [0.98, 1.00] | 45 (15) | not computed |
-| 3 | Set-depth rule 2 | 6 | 0.82 | No | 0.29 [0.17, 0.69] | 2,613/2,629 | 1.00 [0.99, 1.00] | 16 (9) | not computed |
-| 3 | Set-depth rule 3 | 4 | 0.86 | No | 0.39 [0.27, 0.60] | 2,615/2,629 | 1.00 [0.99, 1.00]‡ | 14 (6) | not computed |
-| 4 | LLM-only screening | 8 | 0.78 | No | 0.00 [0.00, 0.00] | 2,574/2,629 | 0.99 [0.98, 1.00] | 55 (18) | 0.19 [0.15, 0.23] |
-| Ref. | Two humans (independent errors) | 6 | 0.82 | not applicable | 1.00 [1.00, 1.00] | 2,578/2,629 | pooled 0.98 | 51 (23) | 0.38 [0.37, 0.38] |
-| Ref. | Two humans (correlated errors) | 11 | 0.72 | not applicable | 1.00 [1.00, 1.00] | 2,546/2,629 | pooled 0.97 | 83 (32) | 0.36 [0.35, 0.36] |
-| Ref. | Jev alone | 11 | 0.72 | not applicable | 0.00 [0.00, 0.00] | 2,550/2,629 | 0.98 [0.97, 0.99] | 79 (22) | 0.16 [0.13, 0.20] |
-| Ref. | Qwen alone | 11 | 0.72 | not applicable | 0.00 [0.00, 0.00] | 2,537/2,629 | 0.98 [0.97, 0.99] | 92 (21) | 0.13 [0.11, 0.17] |
+| Strategy | Human decisions | Reviews reaching 0.95 sensitivity, n of 61 | Criterion met (59 or more) | Human effort, median [IQR] | Final inclusions caught, n/N | Final inclusions missed, n (reviews with a miss) | Sensitivity, review-level median estimate [95% CI] | Share of records that were candidates for full-text assessment, review-level median estimate [95% CI] |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, independent errors | 60 | Yes | 0.50 [0.50, 0.50] | 2,618/2,629 | 11 (8) | 1.00 [0.99, 1.00] | 0.36 [0.33, 0.39] |
+| 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, correlated errors | 57 | No | 0.50 [0.50, 0.50] | 2,593/2,629 | 36 (16) | 0.99 [0.98, 0.99] | 0.33 [0.30, 0.35] |
+| 2a. Hybrid audit of LLM-negative records | Recorded labels, taken as error-free | 60 | Yes | 0.87 [0.69, 0.97] | 2,627/2,629 | 2 (2) | pooled 1.00 | † |
+| 2b. Adaptive audit of LLM-negative records | Recorded labels, taken as error-free | 61 | Yes | 0.94 [0.83, 1.00] | 2,624/2,629 | 5 (3) | pooled 1.00 | † |
+| 3. Humans read the LLM's ranking to a set depth (rule 1) | Recorded labels, taken as error-free | 55 | No | 0.19 [0.14, 0.40] | 2,584/2,629 | 45 (15) | 0.99 [0.98, 1.00] | not computed |
+| 3. Humans read the LLM's ranking to a set depth (rule 2) | Recorded labels, taken as error-free | 55 | No | 0.29 [0.17, 0.69] | 2,613/2,629 | 16 (9) | 1.00 [0.99, 1.00] | not computed |
+| 3. Humans read the LLM's ranking to a set depth (rule 3) | Recorded labels, taken as error-free | 57 | No | 0.39 [0.27, 0.60] | 2,615/2,629 | 14 (6) | 1.00 [0.99, 1.00]‡ | not computed |
+| 4. LLM-only screening (Jev or Qwen) | None | 53 | No | 0.00 [0.00, 0.00] | 2,574/2,629 | 55 (18) | 0.99 [0.98, 1.00] | 0.19 [0.15, 0.23] |
+| Comparator: two humans (dual independent screening) | Simulated, independent errors | 55 | not judged | 1.00 [1.00, 1.00] | 2,578/2,629 | 51 (23) | pooled 0.98 | 0.38 [0.37, 0.38] |
+| Comparator: two humans (dual independent screening) | Simulated, correlated errors | 50 | not judged | 1.00 [1.00, 1.00] | 2,546/2,629 | 83 (32) | pooled 0.97 | 0.36 [0.35, 0.36] |
+| Comparator: Jev alone | None | 50 | not judged | 0.00 [0.00, 0.00] | 2,550/2,629 | 79 (22) | 0.98 [0.97, 0.99] | 0.16 [0.13, 0.20] |
+| Comparator: Qwen alone | None | 50 | not judged | 0.00 [0.00, 0.00] | 2,537/2,629 | 92 (21) | 0.98 [0.97, 0.99] | 0.13 [0.11, 0.17] |
 
-The strategies and their settings were fixed before evaluation 1. The criterion was applied to the eight rows of strategies 1 to 4, not to the reference rows. Human effort is relative to two humans reading every record. Final inclusions were counted by report.
+The strategies and their settings were fixed before evaluation 1. A strategy met the criterion when at least 59 of the 61 reviews reached 0.95 sensitivity, which corresponds to a one-sided 95% lower confidence limit above 0.90 for the proportion of reviews reaching 0.95 sensitivity (limits in Supplementary Table S5). The criterion was applied to the eight rows of strategies 1 to 4, not to the comparator rows. Human effort is relative to two humans reading every record. Final inclusions were counted by report.
 
-Missed final inclusions are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.
+Final inclusions missed are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.
 
-Final inclusions caught, n/N, is the pooled count over all 61 reviews. The review-level median estimate in the next column rounds to 1.00 for most strategies because most reviews had no miss.
+Final inclusions caught, n/N, is the pooled count over all 61 reviews. The review-level median estimate of sensitivity rounds to 1.00 for most strategies because most reviews had no miss.
 
-Human title-and-abstract decisions in strategy 1 and in dual independent screening (Two humans) were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.
+Human title-and-abstract decisions in strategy 1 and in the two-human comparator were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.
 
 Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.
 

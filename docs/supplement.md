@@ -1,6 +1,6 @@
 # Supplementary Information
 
-*Large language models as the second reviewer in de novo systematic reviews*
+*Large language models as the second reviewer for de novo systematic reviews*
 
 ## Supplementary Table S1. Results of the screening strategies in the 186 development reviews
 

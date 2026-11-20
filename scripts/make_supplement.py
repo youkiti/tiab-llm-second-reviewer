@@ -296,7 +296,7 @@ def build(root, tables):
             gap_rows.append([name, definition, len(selected), proportion(statistics.median(values)), span(min(values), max(values), proportion), f"{statistics.median(denominators):g}", span(min(denominators), max(denominators))])
     title, filename, caption = figures[-1]
     figures[-1] = (title, filename, caption + "\n\n" + markdown(["Dataset", "Definition", "Reviews", "Proportion, median", "Proportion, range", "Denominator per review, median", "Denominator per review, range"], gap_rows) + "\n\nDenominators are summarised across reviews with an estimate.\nThe initial and revised definitions are both shown without review identifiers.")
-    text = "# Supplementary Information\n\n*Large language models as the second reviewer in de novo systematic reviews*\n\n"
+    text = "# Supplementary Information\n\n*Large language models as the second reviewer for de novo systematic reviews*\n\n"
     for number in range(1, 18):
         title, body = sections[number]
         text += f"## Supplementary Table S{number}. {title}\n\n{body}\n\n"
