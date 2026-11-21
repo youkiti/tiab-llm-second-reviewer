@@ -106,6 +106,8 @@
 
 原稿の見出し（2026-11-20）：評価1は「The four strategies against the criterion」「How much the verdict depends on the assumed human errors」「Why LLM-only screening fell short」「Strategies in which humans read only some records」「Candidates for full-text assessment」。評価2は変えていない。
 
+英文の校閲とつづり（2026-11-21）：Abstract から Results までを校閲し、直した文の数値と記述を gpt-6.2-astra（medium）にコードと保存済みの結果で照合させた（130項目のうち支持124、一部だけ支持6、矛盾0）。照合で見つけた3点（感度0.95で人2人の見落としが少ないのは潜在相関0.5のときだけ、10%と75%は潜在相関0.5の値、補足表S1の引用位置）を本文に反映した。研究責任者の決定：原稿のつづりは米国式にそろえる（randomized、summarized、labor、labeling、license、optimized）。見出しの Acknowledgements は投稿先の節名なのでそのままにし、文献の論文名と、適格基準の逐語の引用は原文のままにする。要旨の2文目は研究責任者が has not been fully investigated に直した。Discussion と Methods の英文の校閲はまだ行っていない。
+
 読み手の試験（2026-11-20）：直す前（Google ドキュメントの版）と直した後の、要旨・序論の最後の段落・Results・表2と表3を、gpt-6.2-astra（high、何も知らせない）に同じ8問で読ませた。理解を問う7問は両方とも全問正答で、この読み手では理解度の差は測れなかった。読み返した箇所は、直す前の4か所（only と also の矛盾、見落としのあった8件と未達の1件の区別、31研究の remained、670/670）のうち3つが消え、remained が残り、新しい文で3か所（four と three、51 と 83 の仮定、read fewer の比較相手）が出たので、この4か所を直した。記録は Google ドライブの coding-data/tiab-screening-simulation/clarity-analysis。下の表は 2026-11-08 の見出し。
 
 原稿の見出し（2026-11-08）：
