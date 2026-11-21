@@ -10,6 +10,7 @@ Usage:
 """
 import argparse
 import hashlib
+import inspect
 import json
 import re
 import struct
@@ -201,14 +202,34 @@ def manuscript_body(out):
 
 
 def page_fingerprint(out):
-    """Fingerprint the manuscript text, reference template, and figure dimensions."""
+    """Fingerprint the manuscript text, template, figure dimensions, and layout code."""
     text = manuscript_body(out).replace((ROOT / "docs" / "figures").as_posix(), "docs/figures")
     sizes = {}
     for name in FIGURE_FILES:
         with (ROOT / "docs" / "figures" / name).open("rb") as source:
             header = source.read(24)
         sizes[name] = list(struct.unpack(">II", header[16:24]))
-    return {"text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(), "reference_docx_sha256": hashlib.sha256((ROOT / "docs" / "reference.docx").read_bytes()).hexdigest(), "figure_sizes": sizes}
+    layout = inspect.getsource(to_docx).replace("\r\n", "\n")
+    return {"text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(), "reference_docx_sha256": hashlib.sha256((ROOT / "docs" / "reference.docx").read_bytes()).hexdigest(), "figure_sizes": sizes, "layout_code_sha256": hashlib.sha256(layout.encode("utf-8")).hexdigest()}
+
+
+def checklist_cells(checklist_text):
+    """Parse checklist body rows, excluding the header and separator."""
+    rows = []
+    for line in checklist_text.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if cells[0] != "Section" and not re.fullmatch(r"[-: ]+", cells[0]):
+            rows.append(cells)
+    return rows
+
+
+def spacing_fingerprint(out, checklist_text, spacing):
+    """Include only the checklist page column used for this spacing."""
+    pairs = [[cells[1], cells[4 if spacing == "1.5" else 5]] for cells in checklist_cells(checklist_text)]
+    text = json.dumps(pairs, separators=(",", ":"), ensure_ascii=False)
+    return dict(page_fingerprint(out), checklist_pages_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest())
 
 
 def page_reasons(entry, current):
@@ -224,6 +245,10 @@ def page_reasons(entry, current):
     for name, size in current["figure_sizes"].items():
         if not isinstance(sizes, dict) or sizes.get(name) != size:
             reasons.append(f"a figure changed size: {name}")
+    if entry.get("layout_code_sha256") != current["layout_code_sha256"]:
+        reasons.append("the layout code changed (to_docx in scripts/build_final_docx.py)")
+    if "checklist_pages_sha256" in current and entry.get("checklist_pages_sha256") != current["checklist_pages_sha256"]:
+        reasons.append("the page numbers of this spacing in docs/tripod_llm_checklist.md changed after they were recorded")
     return reasons
 
 
@@ -239,7 +264,8 @@ def read_page_record(record_path):
 def check_pages(out, spacing, record_path, allow_stale):
     """Stop a final build when its checklist page numbers are out of date."""
     entry = read_page_record(record_path).get(spacing)
-    reasons = page_reasons(entry, page_fingerprint(out))
+    checklist_text = (ROOT / "docs" / "tripod_llm_checklist.md").read_text(encoding="utf-8")
+    reasons = page_reasons(entry, spacing_fingerprint(out, checklist_text, spacing))
     if not reasons:
         return
     recorded = f" (recorded_on: {entry['recorded_on']})" if isinstance(entry, dict) and entry.get("recorded_on") else ""

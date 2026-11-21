@@ -11,6 +11,7 @@ from datetime import date
 import json
 from pathlib import Path
 import re
+from statistics import median
 import subprocess
 import sys
 import unicodedata
@@ -63,6 +64,7 @@ def locate_anchors(out, pages):
     position = (0, 0)
     for anchor in anchors:
         anchor["start"] = None
+        anchor["line"] = None
         target = squeeze(anchor["text"]) if anchor["kind"] == "caption" else normalize_heading(anchor["text"])
         for p in range(position[0], len(pages)):
             lines = pages[p].splitlines()
@@ -73,6 +75,7 @@ def locate_anchors(out, pages):
                     found = any(normalize_heading(" ".join(lines[line:line + n])) == target for n in (1, 2, 3))
                 if found:
                     anchor["start"] = p + 1
+                    anchor["line"] = line
                     position = (p, line + 1)
                     break
             if anchor["start"] is not None:
@@ -85,6 +88,10 @@ def locate_anchors(out, pages):
         if anchor["kind"] == "heading":
             following = [a for a in following if a["kind"] == "heading" and a["level"] <= anchor["level"]]
         anchor["end"] = following[0]["start"] if following else len(pages)
+        if following and anchor["start"] is not None and anchor["end"] is not None:
+            boundary = following[0]
+            if not any(line.strip() for line in pages[boundary["start"] - 1].splitlines()[:boundary["line"]]):
+                anchor["end"] = max(anchor["start"], anchor["end"] - 1)
     return anchors
 
 
@@ -99,6 +106,8 @@ def reported_matches(reported, anchors):
         pattern = r"^Title\b" if anchor["kind"] == "title" else r"(?<!\w)" + re.escape(name) + r"(?!\w)"
         flags = re.I if anchor["kind"] == "heading" and anchor["level"] == 2 else 0
         for match in re.finditer(pattern, reported, flags):
+            if re.search(r"not in (?:the )?$", reported[:match.start()], re.I):
+                continue
             if not any(match.start() < end and match.end() > start and name != consumed_name for start, end, consumed_name in consumed):
                 matches.append(i)
                 consumed.append((*match.span(), name))
@@ -106,20 +115,17 @@ def reported_matches(reported, anchors):
     return [anchors[i] for i in sorted(set(matches) - parents)]
 
 
-def checklist_rows(checklist_text, spacing, anchors):
+def checklist_rows(checklist_text, spacing, anchors, page_count):
     """Assess the typed page in each checklist row against matched ranges."""
     rows = []
-    for line in checklist_text.replace("\r\n", "\n").splitlines():
-        if not line.startswith("|"):
-            continue
-        cells = [c.strip() for c in line.strip("|").split("|")]
-        if cells[0] == "Section" or re.fullmatch(r"[-: ]+", cells[0]):
-            continue
+    for cells in build.checklist_cells(checklist_text):
         reported, page = cells[3], cells[4 if spacing == "1.5" else 5]
         matches = reported_matches(reported, anchors)
         number = int(page) if page.isdigit() else None
         if not page:
             verdict = "no page"
+        elif number is None or not 1 <= number <= page_count:
+            verdict = "OUTSIDE"
         elif not matches:
             verdict = "no section named"
         elif any(a["start"] is None or a["end"] is None for a in matches):
@@ -134,17 +140,58 @@ def checklist_rows(checklist_text, spacing, anchors):
     return rows
 
 
+def measure_spacing(document):
+    """Return the median body-line pitch divided by the most common font size."""
+    pages = []
+    sizes = Counter()
+    for page in document:
+        lines = [line for block in page.get_text("dict")["blocks"] for line in block.get("lines", []) if line.get("spans")]
+        pages.append(lines)
+        sizes.update(line["spans"][0]["size"] for line in lines)
+    if not sizes:
+        return None
+    body_size = sizes.most_common(1)[0][0]
+    differences = []
+    for lines in pages:
+        tops = sorted({round(line["bbox"][1], 1) for line in lines if abs(line["spans"][0]["size"] - body_size) <= 0.3})
+        differences.extend(b - a for a, b in zip(tops, tops[1:]) if b - a > body_size / 2)
+    return median(differences) / body_size if len(differences) >= 20 else None
+
+
+def measured_version(ratio):
+    """Classify a measured pitch using the Word body-spacing threshold."""
+    return None if ratio is None else "1.5" if ratio >= 1.44 else "1"
+
+
 def analyze_pdf(out, checklist_text, spacing, pdf):
     """Read a PDF and compare its text, anchors, and checklist pages."""
     import pymupdf
 
     with pymupdf.open(pdf) as document:
         pages = [page.get_text() for page in document]
+        ratio = measure_spacing(document)
     blocks = plain_blocks(out)
-    text = squeeze("".join(pages))
-    missing = [block for block in blocks if squeeze(block) not in text]
     anchors = locate_anchors(out, pages)
-    return {"blocks": len(blocks), "missing": missing, "anchors": anchors, "rows": checklist_rows(checklist_text, spacing, anchors)}
+    references = anchors[-1]
+    body = pages if references["start"] is None else pages[:references["start"] - 1] + ["\n".join(pages[references["start"] - 1].splitlines()[:references["line"]])]
+    text = squeeze("".join(body))
+    missing, extra, position = [], [], 0
+    for block in blocks:
+        target = squeeze(block)
+        start = text.find(target, position)
+        if start < 0:
+            missing.append(block)
+        else:
+            extra.append(text[position:start])
+            position = start + len(target)
+    extra.append(text[position:])
+    lines = build.manuscript_body(out).splitlines()
+    headers = sorted({squeeze(line.replace("|", " ")) for line, following in zip(lines, lines[1:]) if line.startswith("|") and re.fullmatch(r"[|\-: ]+", following)}, key=len, reverse=True)
+    for header in headers:
+        if header:
+            extra = [piece.replace(header, "") for piece in extra]
+    extra = [piece for piece in extra if piece]
+    return {"blocks": len(blocks), "missing": missing, "extra": extra, "spacing_ratio": ratio, "anchors": anchors, "rows": checklist_rows(checklist_text, spacing, anchors, len(pages))}
 
 
 def anchor_range(anchor):
@@ -157,8 +204,14 @@ def anchor_range(anchor):
 
 def markdown_report(result, spacing):
     """Render the comparison as Markdown."""
-    lines = [f"## Spacing {spacing}", "", f"PDF matches the current manuscript: {'yes' if not result['missing'] else 'no'}. Blocks: {result['blocks']}; missing: {len(result['missing'])}."]
+    lines = [f"## Spacing {spacing}", "", f"PDF matches the current manuscript: {'yes' if not result['missing'] and not result['extra'] else 'no'}. Blocks: {result['blocks']}; missing: {len(result['missing'])}; extra: {len(result['extra'])}."]
+    ratio = result["spacing_ratio"]
+    version = measured_version(ratio)
+    measured = "not measured" if ratio is None else f"{ratio:.2f}; indicates spacing {version}"
+    mismatch = f"; the PDF looks like spacing {version}, but was passed as spacing {spacing}" if version is not None and version != spacing else ""
+    lines.append(f"Measured line spacing: {measured}{mismatch}.")
     lines += ["- Missing: " + block[:80].replace("\n", " ") for block in result["missing"][:10]]
+    lines += ["- Extra: " + piece[:80] for piece in result["extra"][:10]]
     lines += ["", "| Anchor | Start page | Range |", "| --- | --- | --- |"]
     lines += [f"| {a['name']} | {a['start'] or 'not found'} | {anchor_range(a)} |" for a in result["anchors"]]
     lines += ["", "| Item | Reported | Sections found in the PDF | Page now | Verdict |", "| --- | --- | --- | --- | --- |"]
@@ -170,13 +223,13 @@ def markdown_report(result, spacing):
     return "\n".join(lines)
 
 
-def status(out, record_path):
+def status(out, record_path, checklist_text):
     """Print the currency of both spacing records."""
-    record, current = build.read_page_record(record_path), build.page_fingerprint(out)
+    record = build.read_page_record(record_path)
     stale = False
     for spacing in ("1.5", "1"):
         entry = record.get(spacing)
-        reasons = build.page_reasons(entry, current)
+        reasons = build.page_reasons(entry, build.spacing_fingerprint(out, checklist_text, spacing))
         recorded = entry.get("recorded_on", "none") if isinstance(entry, dict) else "none"
         print(f"Spacing {spacing}: recorded_on {recorded}; " + ("out of date: " + "; ".join(reasons) if reasons else "current"))
         stale = stale or bool(reasons)
@@ -189,6 +242,11 @@ def record_pages(out, checklist_text, spacing, pdf, record_path, force=False):
     failures = []
     if result["missing"]:
         failures.append(f"PDF lacks {len(result['missing'])} manuscript blocks")
+    if result["extra"]:
+        failures.append("the PDF has text that is not in the current manuscript")
+    version = measured_version(result["spacing_ratio"])
+    if version is not None and version != spacing:
+        failures.append(f"the PDF looks like spacing {version}, but --spacing is {spacing}")
     bad = [r for r in result["rows"] if r["verdict"] in ("OUTSIDE", "anchor not found")]
     if bad:
         failures.append("checklist rows: " + ", ".join(f"{r['item']} {r['verdict']}" for r in bad))
@@ -200,7 +258,7 @@ def record_pages(out, checklist_text, spacing, pdf, record_path, force=False):
     record.setdefault("note", NOTE)
     record.setdefault("1.5", None)
     record.setdefault("1", None)
-    record[spacing] = dict(build.page_fingerprint(out), recorded_on=date.today().isoformat())
+    record[spacing] = dict(build.spacing_fingerprint(out, checklist_text, spacing), recorded_on=date.today().isoformat())
     Path(record_path).write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return 0
 
@@ -224,9 +282,9 @@ def main():
         parser.error("compare requires at least one of --pdf-1.5 or --pdf-1")
     try:
         out, _ = build.manuscript_markdown()
-        if args.command == "status":
-            return status(out, args.record)
         checklist_text = (build.ROOT / "docs" / "tripod_llm_checklist.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+        if args.command == "status":
+            return status(out, args.record, checklist_text)
         if args.command == "record":
             return record_pages(out, checklist_text, args.spacing, args.pdf, args.record, args.force)
         report = "\n".join(markdown_report(analyze_pdf(out, checklist_text, spacing, pdf), spacing) for spacing, pdf in (("1.5", args.pdf15), ("1", args.pdf1)) if pdf)
