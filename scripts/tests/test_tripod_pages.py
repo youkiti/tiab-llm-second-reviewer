@@ -450,3 +450,197 @@ def test_section_boundary_first_nonempty_line(prefix, end):
     anchors = pages.locate_anchors("Title\n\n## First\n\n## Second", ["Title\nFirst\nText", prefix + "Second\nReferences"])
     assert anchors[1]["end"] == end
     assert anchors[2]["end"] >= anchors[2]["start"]
+
+
+def unexpected_call(*args, **kwargs):
+    """Fail if an external operation or manuscript read is attempted."""
+    pytest.fail("Unexpected call")
+
+
+@pytest.fixture
+def export_docx(tmp_path, monkeypatch):
+    """Prepare an export input with all external operations replaced."""
+    docx = tmp_path / "a b.docx"
+    docx.write_bytes(b"docx")
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(pages.shutil, "which", lambda name: "C:/PowerShell/pwsh.exe")
+    monkeypatch.setattr(pages, "word_running", lambda: False)
+    monkeypatch.setattr(pages, "run_word_export", unexpected_call)
+    monkeypatch.setattr(pages.subprocess, "run", unexpected_call)
+    return docx
+
+
+def test_export_pdf_not_windows(tmp_path, monkeypatch, capsys):
+    """Reject other platforms before consulting external operations."""
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(pages.shutil, "which", unexpected_call)
+    monkeypatch.setattr(pages, "word_running", unexpected_call)
+    monkeypatch.setattr(pages, "run_word_export", unexpected_call)
+    assert pages.export_pdf(tmp_path / "missing.docx") == 1
+    message = capsys.readouterr().err
+    assert "Windows" in message and "Word" in message and "by hand" in message
+    assert len(message.splitlines()) == 1
+
+
+@pytest.mark.parametrize("failure", ["docx", "suffix", "folder", "pwsh", "running"])
+def test_export_pdf_preconditions(export_docx, tmp_path, monkeypatch, capsys, failure):
+    """Reject invalid prerequisites in order without exporting."""
+    docx, pdf = export_docx, None
+    if failure == "docx":
+        docx = tmp_path / "missing.docx"
+        pdf = tmp_path / "missing" / "out.pdf"
+        monkeypatch.setattr(pages.shutil, "which", unexpected_call)
+        expected = str(docx)
+    elif failure == "suffix":
+        docx = tmp_path / "a b.pdf"
+        docx.write_bytes(b"pdf")
+        pdf = tmp_path / "missing" / "out.pdf"
+        monkeypatch.setattr(pages.shutil, "which", unexpected_call)
+        expected = str(docx.resolve())
+    elif failure == "folder":
+        pdf = tmp_path / "missing" / "out.pdf"
+        monkeypatch.setattr(pages.shutil, "which", unexpected_call)
+        expected = str(pdf.parent)
+    elif failure == "pwsh":
+        monkeypatch.setattr(pages.shutil, "which", lambda name: None)
+        expected = "PowerShell 7 (pwsh)"
+    else:
+        monkeypatch.setattr(pages, "word_running", lambda: True)
+        expected = "Word is already running"
+    if failure != "running":
+        monkeypatch.setattr(pages, "word_running", unexpected_call)
+    assert pages.export_pdf(docx, pdf) == 1
+    message = capsys.readouterr().err
+    assert expected in message and len(message.splitlines()) == 1
+    if failure == "suffix":
+        assert "export-pdf takes a .docx file" in message
+    if failure == "running":
+        assert "does not touch a running Word" in message and "Close Word" in message
+    if failure == "suffix":
+        assert docx.read_bytes() == b"pdf"
+    else:
+        assert not export_docx.with_suffix(".pdf").exists()
+
+
+@pytest.mark.parametrize("explicit,filename", [(False, "a b.docx"), (True, "a b.docx"), (False, "A.DOCX")])
+def test_export_pdf_paths(export_docx, tmp_path, monkeypatch, capsys, explicit, filename):
+    """Resolve default and explicit relative output paths before exporting."""
+    monkeypatch.chdir(tmp_path)
+    if filename != export_docx.name:
+        export_docx = tmp_path / filename
+        export_docx.write_bytes(b"docx")
+    expected = tmp_path / "out.pdf" if explicit else export_docx.with_suffix(".pdf")
+    calls = []
+
+    def export(pwsh, docx, pdf):
+        """Write a fake PDF and capture the absolute paths."""
+        calls.append((pwsh, docx, pdf))
+        assert docx.is_absolute() and pdf.is_absolute()
+        pdf.write_bytes(b"pdf")
+        return pages.subprocess.CompletedProcess([], 0, stderr=b"")
+
+    monkeypatch.setattr(pages, "run_word_export", export)
+    assert pages.export_pdf(Path(filename), Path("out.pdf") if explicit else None) == 0
+    assert calls == [("C:/PowerShell/pwsh.exe", export_docx.resolve(), expected.resolve())]
+    assert capsys.readouterr().out == f"Wrote {expected.resolve()}\n"
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_export_pdf_requires_nonempty_pdf(export_docx, monkeypatch, capsys, empty):
+    """Reject successful process exits without a nonempty PDF."""
+    def export(pwsh, docx, pdf):
+        """Optionally create an empty output."""
+        if empty:
+            pdf.write_bytes(b"")
+        return pages.subprocess.CompletedProcess([], 0, stderr=b"")
+
+    monkeypatch.setattr(pages, "run_word_export", export)
+    assert pages.export_pdf(export_docx) == 1
+    assert "PDF does not exist or is 0 bytes" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("code,message", [(3, "Word is already running"), (4, "The PDF was written but a Word process is left; check Task Manager"), (1, "Word could not export the PDF")])
+@pytest.mark.parametrize("stderr", [b"WINWORD still running: 123\xff\n", b""])
+def test_export_pdf_process_failure(export_docx, monkeypatch, capsys, code, message, stderr):
+    """Report race detection, remaining Word processes, and export errors."""
+    monkeypatch.setattr(pages, "run_word_export", lambda *args: pages.subprocess.CompletedProcess([], code, stderr=stderr))
+    assert pages.export_pdf(export_docx) == 1
+    output = capsys.readouterr().err
+    assert message in output
+    if code in (4, 1):
+        if stderr:
+            assert "WINWORD still running: 123\ufffd" in output
+        else:
+            assert output == f"{message}.\n"
+    else:
+        assert "does not touch a running Word" in output and "Close Word" in output
+
+
+def test_export_pdf_timeout(export_docx, monkeypatch, capsys):
+    """Report a timeout without trying to stop Word."""
+    def export(*args):
+        """Simulate the export exceeding its timeout."""
+        raise pages.subprocess.TimeoutExpired("pwsh", 300)
+
+    monkeypatch.setattr(pages, "run_word_export", export)
+    assert pages.export_pdf(export_docx) == 1
+    message = capsys.readouterr().err
+    assert "300 seconds" in message and "WINWORD process may be left" in message
+
+
+def test_export_pdf_cli_without_manuscript(export_docx, monkeypatch, capsys):
+    """Export through the CLI without reading manuscript or PDF dependencies."""
+    def export(pwsh, docx, pdf):
+        """Produce a fake PDF for the CLI."""
+        pdf.write_bytes(b"pdf")
+        return pages.subprocess.CompletedProcess([], 0, stderr=b"")
+
+    monkeypatch.setattr(pages, "run_word_export", export)
+    monkeypatch.setattr(build, "manuscript_markdown", unexpected_call)
+    monkeypatch.setitem(sys.modules, "pymupdf", None)
+    monkeypatch.setattr(sys, "argv", ["tripod_pages.py", "export-pdf", "--docx", str(export_docx)])
+    assert pages.main() == 0
+    assert f"Wrote {export_docx.with_suffix('.pdf').resolve()}" in capsys.readouterr().out
+
+
+def test_run_word_export_environment(tmp_path, monkeypatch):
+    """Pass paths only through environment variables with the fixed timeout."""
+    docx, pdf = tmp_path / "a b \u539f\u7a3f.docx", tmp_path / "out \u539f\u7a3f.pdf"
+    pwsh = "C:/PowerShell/pwsh.exe"
+    result = pages.subprocess.CompletedProcess([], 0, stderr=b"")
+    calls = []
+
+    def run(command, **kwargs):
+        """Capture the process invocation without starting it."""
+        calls.append((command, kwargs))
+        return result
+
+    monkeypatch.setattr(pages.subprocess, "run", run)
+    assert pages.run_word_export(pwsh, docx, pdf) is result
+    command, kwargs = calls[0]
+    assert len(calls) == 1
+    assert command == [pwsh, "-NoProfile", "-NonInteractive", "-Command", pages.WORD_EXPORT_SCRIPT]
+    assert all(str(path) not in " ".join(command) for path in (docx, pdf))
+    assert kwargs["env"]["TRIPOD_PAGES_DOCX"] == str(docx)
+    assert kwargs["env"]["TRIPOD_PAGES_PDF"] == str(pdf)
+    assert kwargs["timeout"] == 300
+    assert kwargs["stdout"] == kwargs["stderr"] == pages.subprocess.PIPE
+
+
+def test_word_export_script_guard():
+    """Keep the script quote-free and guard before creating Word."""
+    assert '"' not in pages.WORD_EXPORT_SCRIPT
+    assert pages.WORD_EXPORT_SCRIPT.index("exit 3") < pages.WORD_EXPORT_SCRIPT.index("New-Object")
+
+
+@pytest.mark.parametrize("listing,expected", [(b'"WINWORD.EXE","123"', True), (b'"winword.exe","123"', True), (b"No tasks", False)])
+def test_word_running_replaced(monkeypatch, listing, expected):
+    """Detect Word from replaced tasklist output without launching tasklist."""
+    def run(command, stdout, check):
+        """Check tasklist arguments and return fake output."""
+        assert command == ["tasklist", "/FI", "IMAGENAME eq WINWORD.EXE", "/FO", "CSV", "/NH"]
+        assert stdout == pages.subprocess.PIPE and check
+        return pages.subprocess.CompletedProcess(command, 0, stdout=listing)
+
+    monkeypatch.setattr(pages.subprocess, "run", run)
+    assert pages.word_running() is expected

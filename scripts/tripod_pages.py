@@ -4,13 +4,16 @@ Usage:
     python scripts/tripod_pages.py status
     python scripts/tripod_pages.py compare --pdf-1.5 manuscript.pdf --out pages.md
     python scripts/tripod_pages.py record --spacing 1.5 --pdf manuscript.pdf
+    python scripts/tripod_pages.py export-pdf --docx manuscript.docx [--pdf manuscript.pdf]
 """
 import argparse
 from collections import Counter
 from datetime import date
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 from statistics import median
 import subprocess
 import sys
@@ -20,6 +23,91 @@ import build_final_docx as build
 
 VERDICTS = ("no page", "no section named", "section start", "inside section", "OUTSIDE", "anchor not found")
 NOTE = "scripts/tripod_pages.py record writes this file, which describes the manuscript from which the page numbers in docs/tripod_llm_checklist.md were drawn."
+WORD_EXPORT_SCRIPT = "\n".join([
+    "$ErrorActionPreference = 'Stop'",
+    "if (Get-Process WINWORD -ErrorAction SilentlyContinue) { exit 3 }",
+    "$code = 0",
+    "$word = New-Object -ComObject Word.Application",
+    "$ids = @(Get-Process WINWORD -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })",
+    "try {",
+    "    $word.Visible = $false",
+    "    $word.DisplayAlerts = 0",
+    "    $doc = $word.Documents.Open($env:TRIPOD_PAGES_DOCX, $false, $true, $false, '', '', $false, '', '', 0, 0, $false)",
+    "    try { $doc.ExportAsFixedFormat($env:TRIPOD_PAGES_PDF, 17) } finally { $doc.Close(0); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($doc) }",
+    "} catch {",
+    "    $code = 1",
+    "    [Console]::Error.WriteLine($_.Exception.Message)",
+    "} finally {",
+    "    try { $word.Quit(0) } catch { $code = 1; [Console]::Error.WriteLine($_.Exception.Message) }",
+    "    [void][Runtime.InteropServices.Marshal]::ReleaseComObject($word)",
+    "}",
+    "[GC]::Collect()",
+    "[GC]::WaitForPendingFinalizers()",
+    "$deadline = (Get-Date).AddSeconds(60)",
+    "do {",
+    "    $left = @($ids | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })",
+    "    if ($left.Count -gt 0) { Start-Sleep -Milliseconds 500 }",
+    "} while ($left.Count -gt 0 -and (Get-Date) -lt $deadline)",
+    "if ($left.Count -gt 0) { [Console]::Error.WriteLine('WINWORD still running: ' + ($left -join ', ')); if ($code -eq 0) { $code = 4 } }",
+    "exit $code",
+])
+
+
+def word_running():
+    """Return whether a Word process exists."""
+    listing = subprocess.run(["tasklist", "/FI", "IMAGENAME eq WINWORD.EXE", "/FO", "CSV", "/NH"], stdout=subprocess.PIPE, check=True).stdout
+    return b'"WINWORD.EXE"' in listing.upper()
+
+
+def run_word_export(pwsh, docx, pdf):
+    """Export through hidden Word with paths passed in the environment."""
+    env = dict(os.environ, TRIPOD_PAGES_DOCX=str(docx), TRIPOD_PAGES_PDF=str(pdf))
+    return subprocess.run([pwsh, "-NoProfile", "-NonInteractive", "-Command", WORD_EXPORT_SCRIPT], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+
+
+def export_pdf(docx, pdf=None):
+    """Export a manuscript to PDF through an isolated hidden Word."""
+    docx = Path(docx).resolve()
+    pdf = Path(pdf if pdf is not None else docx.with_suffix(".pdf")).resolve()
+    running_message = "Word is already running; export-pdf does not touch a running Word. Close Word and run it again."
+    if sys.platform != "win32":
+        print("export-pdf needs Microsoft Word on Windows; elsewhere, export the PDF in Word by hand on a Windows PC.", file=sys.stderr)
+        return 1
+    if not docx.is_file():
+        print(f"DOCX is not an existing file: {docx}", file=sys.stderr)
+        return 1
+    if docx.suffix.lower() != ".docx":
+        print(f"export-pdf takes a .docx file: {docx}", file=sys.stderr)
+        return 1
+    if not pdf.parent.is_dir():
+        print(f"PDF output folder does not exist: {pdf.parent}", file=sys.stderr)
+        return 1
+    pwsh = shutil.which("pwsh")
+    if pwsh is None:
+        print("export-pdf needs PowerShell 7 (pwsh).", file=sys.stderr)
+        return 1
+    if word_running():
+        print(running_message, file=sys.stderr)
+        return 1
+    try:
+        result = run_word_export(pwsh, docx, pdf)
+    except subprocess.TimeoutExpired:
+        print("Word did not finish within 300 seconds; a WINWORD process may be left.", file=sys.stderr)
+        return 1
+    if result.returncode == 3:
+        print(running_message, file=sys.stderr)
+        return 1
+    if result.returncode:
+        if result.stderr:
+            print(result.stderr.decode("utf-8", "replace"), end="" if result.stderr.endswith(b"\n") else "\n", file=sys.stderr)
+        message = "The PDF was written but a Word process is left; check Task Manager." if result.returncode == 4 else "Word could not export the PDF."
+        print(message, file=sys.stderr)
+        return 1
+    if not pdf.is_file() or pdf.stat().st_size == 0:
+        print(f"PDF does not exist or is 0 bytes: {pdf}", file=sys.stderr)
+        return 1
+    print(f"Wrote {pdf}")
+    return 0
 
 
 def squeeze(text):
@@ -277,10 +365,15 @@ def main():
             command.add_argument("--spacing", choices=["1.5", "1"], required=True)
             command.add_argument("--pdf", type=Path, required=True)
             command.add_argument("--force", action="store_true")
+    command = commands.add_parser("export-pdf")
+    command.add_argument("--docx", type=Path, required=True)
+    command.add_argument("--pdf", type=Path)
     args = parser.parse_args()
     if args.command == "compare" and not (args.pdf15 or args.pdf1):
         parser.error("compare requires at least one of --pdf-1.5 or --pdf-1")
     try:
+        if args.command == "export-pdf":
+            return export_pdf(args.docx, args.pdf)
         out, _ = build.manuscript_markdown()
         checklist_text = (build.ROOT / "docs" / "tripod_llm_checklist.md").read_text(encoding="utf-8").replace("\r\n", "\n")
         if args.command == "status":
