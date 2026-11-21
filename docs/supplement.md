@@ -50,7 +50,7 @@ These data were used for development.
 | Dual independent screening | Correlated errors | Independent across reports | Study | 200 | 0.01 | 8 | 2–14 | 41.33 |
 
 Human sensitivity was 0.87 and specificity was 0.80.
-Each row summarises repeated simulations under the stated assumption about errors shared by reports of the same study.
+Each row summarizes repeated simulations under the stated assumption about errors shared by reports of the same study.
 The criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.
 
 ## Supplementary Table S3. Human effort of the audit strategies by number of title-and-abstract positives and by route of strategy 2a
@@ -533,5 +533,5 @@ Disagreement includes Jev's own errors and cannot separate model error from diff
 | Evaluation 2 | Title-and-abstract exclusions among positives (threshold 0.3) | 10 | 0.74 | 0.53–0.94 | 1174.5 | 312–3,130 |
 | Evaluation 2 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 9 | 0.00 | 0.00–0.75 | 3 | 1–34 |
 
-Denominators are summarised across reviews with an estimate.
+Denominators are summarized across reviews with an estimate.
 The initial and revised definitions are both shown without review identifiers.
