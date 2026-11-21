@@ -32,6 +32,7 @@ WORD_EXPORT_SCRIPT = "\n".join([
     "try {",
     "    $word.Visible = $false",
     "    $word.DisplayAlerts = 0",
+    "    $word.AutomationSecurity = 3",
     "    $doc = $word.Documents.Open($env:TRIPOD_PAGES_DOCX, $false, $true, $false, '', '', $false, '', '', 0, 0, $false)",
     "    try { $doc.ExportAsFixedFormat($env:TRIPOD_PAGES_PDF, 17) } finally { $doc.Close(0); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($doc) }",
     "} catch {",
@@ -89,6 +90,7 @@ def export_pdf(docx, pdf=None):
     if word_running():
         print(running_message, file=sys.stderr)
         return 1
+    previous = pdf.stat().st_mtime_ns if pdf.is_file() else None
     try:
         result = run_word_export(pwsh, docx, pdf)
     except subprocess.TimeoutExpired:
@@ -105,6 +107,9 @@ def export_pdf(docx, pdf=None):
         return 1
     if not pdf.is_file() or pdf.stat().st_size == 0:
         print(f"PDF does not exist or is 0 bytes: {pdf}", file=sys.stderr)
+        return 1
+    if previous is not None and pdf.stat().st_mtime_ns == previous:
+        print(f"Word reported success but did not rewrite the existing PDF: {pdf}", file=sys.stderr)
         return 1
     print(f"Wrote {pdf}")
     return 0

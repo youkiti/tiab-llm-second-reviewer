@@ -1,6 +1,7 @@
 """Tests for manuscript fingerprints and PDF page checks."""
 import copy
 import json
+import os
 from pathlib import Path
 import struct
 import sys
@@ -545,6 +546,37 @@ def test_export_pdf_paths(export_docx, tmp_path, monkeypatch, capsys, explicit, 
     assert capsys.readouterr().out == f"Wrote {expected.resolve()}\n"
 
 
+def test_export_pdf_rejects_unchanged_pdf(export_docx, monkeypatch, capsys):
+    """Reject an unchanged existing PDF without altering its bytes."""
+    pdf = export_docx.with_suffix(".pdf")
+    pdf.write_bytes(b"old pdf")
+    monkeypatch.setattr(pages, "run_word_export", lambda *args: pages.subprocess.CompletedProcess([], 0, stderr=b""))
+    assert pages.export_pdf(export_docx) == 1
+    output = capsys.readouterr()
+    assert "Word reported success but did not rewrite the existing PDF" in output.err
+    assert str(pdf.resolve()) in output.err and len(output.err.splitlines()) == 1
+    assert not output.out
+    assert pdf.read_bytes() == b"old pdf"
+
+
+def test_export_pdf_rewrites_existing_pdf(export_docx, monkeypatch, capsys):
+    """Accept a rewritten PDF with a deterministically changed timestamp."""
+    pdf = export_docx.with_suffix(".pdf")
+    pdf.write_bytes(b"old pdf")
+    old_ns = pdf.stat().st_mtime_ns
+
+    def export(pwsh, docx, pdf):
+        """Rewrite the output and advance its modification time explicitly."""
+        pdf.write_bytes(b"new pdf")
+        os.utime(pdf, ns=(old_ns + 1_000_000_000, old_ns + 1_000_000_000))
+        return pages.subprocess.CompletedProcess([], 0, stderr=b"")
+
+    monkeypatch.setattr(pages, "run_word_export", export)
+    assert pages.export_pdf(export_docx) == 0
+    assert capsys.readouterr().out == f"Wrote {pdf.resolve()}\n"
+    assert pdf.read_bytes() == b"new pdf"
+
+
 @pytest.mark.parametrize("empty", [False, True])
 def test_export_pdf_requires_nonempty_pdf(export_docx, monkeypatch, capsys, empty):
     """Reject successful process exits without a nonempty PDF."""
@@ -631,6 +663,8 @@ def test_word_export_script_guard():
     """Keep the script quote-free and guard before creating Word."""
     assert '"' not in pages.WORD_EXPORT_SCRIPT
     assert pages.WORD_EXPORT_SCRIPT.index("exit 3") < pages.WORD_EXPORT_SCRIPT.index("New-Object")
+    assert "$word.AutomationSecurity = 3" in pages.WORD_EXPORT_SCRIPT
+    assert pages.WORD_EXPORT_SCRIPT.index("$word.AutomationSecurity = 3") < pages.WORD_EXPORT_SCRIPT.index("Documents.Open")
 
 
 @pytest.mark.parametrize("listing,expected", [(b'"WINWORD.EXE","123"', True), (b'"winword.exe","123"', True), (b"No tasks", False)])
