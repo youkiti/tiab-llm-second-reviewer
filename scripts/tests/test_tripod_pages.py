@@ -181,9 +181,38 @@ def test_pdf_anchors_ranges_and_verdicts(small_pdf, monkeypatch):
     assert [a["end"] for a in result["anchors"][:10]] == [1, 2, 2, 4, 3, 3, 4, 4, 4, 5]
     assert [r["verdict"] for r in result["rows"]] == list(pages.VERDICTS)
     report = pages.markdown_report(result, "1.5")
+    assert "PDF matches the current manuscript: yes." in report
     assert "Data p.2-3" in report and "Summary:" in report
     only_running = pages.locate_anchors("Title\n\n## Methods\n\n### Data\n\n## References", ["Title\nMethods\nData appears in running text\nReferences"])
     assert only_running[2]["start"] is None
+
+
+def test_heading_ignores_running_text_with_punctuation():
+    anchors = pages.locate_anchors("Title\n\n## Data\n\n## References", ["Title\ndata.", "Data.", "Data\nReferences"])
+    assert anchors[1]["start"] == 3
+
+
+@pytest.mark.parametrize("kind", ["title", "heading"])
+@pytest.mark.parametrize("text,found", [("Ａ   sample\theading", True), ("A sample\nheading", True), ("a sample heading", False), ("A sample heading.", False)])
+def test_exact_anchor_normalization(kind, text, found):
+    manuscript = "A sample heading\n\n## References" if kind == "title" else "Title\n\n## A sample heading\n\n## References"
+    anchors = pages.locate_anchors(manuscript, [text if kind == "title" else "Title\n" + text])
+    assert (anchors[0 if kind == "title" else 1]["start"] == 1) == found
+
+
+def test_consecutive_same_name_anchors_use_different_lines():
+    anchors = pages.locate_anchors("Title\n\n## Same\n\n## Same\n\n## References", ["Title\nSame", "Same\nReferences"])
+    assert [a["start"] for a in anchors] == [1, 1, 2, 2]
+
+
+def test_reported_matches_all_same_name_ranges(small_pdf):
+    _, texts = small_pdf
+    anchors = pages.locate_anchors(MANUSCRIPT, texts)
+    name = "Candidates for full-text assessment"
+    matches = pages.reported_matches(name, anchors)
+    assert [(a["start"], a["end"]) for a in matches] == [(1, 2), (3, 4)]
+    rows = pages.checklist_rows(checklist_text([(name, "1"), (name, "3"), (name, "4"), (name, "5")]), "1.5", anchors)
+    assert [r["verdict"] for r in rows] == ["section start", "section start", "inside section", "OUTSIDE"]
 
 
 def test_record_keeps_other_spacing_and_note(small_pdf, fingerprint_tree, tmp_path, monkeypatch):
@@ -263,6 +292,7 @@ def test_compare_output_and_one_word_change(small_pdf, tmp_path, monkeypatch, ca
     output = capsys.readouterr().out
     assert output == report.read_text(encoding="utf-8")
     assert output.count("Blocks: 1; missing: 1") == 2
+    assert output.count("PDF matches the current manuscript: no.") == 2
     assert "Missing: First changed paragraph." in output
     assert record.read_bytes() == before_record
     assert checklist.read_bytes() == before_checklist

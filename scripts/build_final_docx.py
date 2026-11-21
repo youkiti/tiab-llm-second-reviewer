@@ -4,8 +4,9 @@ Figures and tables are placed right after the paragraph that first cites them.
 Citations [Author year] become superscript numbers in order of first citation.
 
 Usage:
-    python scripts/build_final_docx.py --out-dir final --stem "LLM second reviewer" --date 2026-11-02 --allow-stale-pages
-    python scripts/build_final_docx.py --out-dir final --date 2026-11-02 --spacing 1 --allow-stale-pages  # single-spaced draft
+    python scripts/build_final_docx.py --out-dir final --stem "LLM second reviewer" --date 2026-11-02
+    python scripts/build_final_docx.py --out-dir final --date 2026-11-02 --spacing 1  # single-spaced, for arXiv
+    python scripts/build_final_docx.py --out-dir draft --date 2026-11-02 --allow-stale-pages  # draft, TRIPOD-LLM page numbers not checked
 """
 import argparse
 import hashlib
@@ -254,8 +255,8 @@ def main():
     parser.add_argument("--stem", default="LLM second reviewer")
     parser.add_argument("--date", required=True)
     parser.add_argument("--spacing", choices=["1.5", "1"], default="1.5", help="1.5 for the coauthors, 1 for arXiv")
-    parser.add_argument("--allow-stale-pages", action="store_true")
-    parser.add_argument("--pages-record", type=Path, default=PAGES_RECORD)
+    parser.add_argument("--allow-stale-pages", action="store_true", help="build a draft although the TRIPOD-LLM page numbers are out of date")
+    parser.add_argument("--pages-record", type=Path, default=PAGES_RECORD, help="record of the manuscript the page numbers were drawn from")
     args = parser.parse_args()
     out, references = manuscript_markdown()
     check_pages(out, args.spacing, args.pages_record, args.allow_stale_pages)

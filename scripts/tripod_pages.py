@@ -26,6 +26,11 @@ def squeeze(text):
     return "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
 
 
+def normalize_heading(text):
+    """Normalize Unicode and whitespace while preserving case and punctuation."""
+    return " ".join(unicodedata.normalize("NFKC", text).split())
+
+
 def plain_blocks(out):
     """Convert the manuscript body to plain-text blocks with pandoc."""
     result = subprocess.run(["pandoc", "-f", "markdown", "-t", "plain", "--wrap=none"], input=build.manuscript_body(out).encode("utf-8"), stdout=subprocess.PIPE, check=True)
@@ -58,17 +63,17 @@ def locate_anchors(out, pages):
     position = (0, 0)
     for anchor in anchors:
         anchor["start"] = None
-        target = squeeze(anchor["text"])
+        target = squeeze(anchor["text"]) if anchor["kind"] == "caption" else normalize_heading(anchor["text"])
         for p in range(position[0], len(pages)):
             lines = pages[p].splitlines()
             for line in range(position[1] if p == position[0] else 0, len(lines)):
                 if anchor["kind"] == "caption":
                     found = squeeze(lines[line]).startswith(target)
                 else:
-                    found = any(squeeze(" ".join(lines[line:line + n])) == target for n in (1, 2, 3))
+                    found = any(normalize_heading(" ".join(lines[line:line + n])) == target for n in (1, 2, 3))
                 if found:
                     anchor["start"] = p + 1
-                    position = (p, line)
+                    position = (p, line + 1)
                     break
             if anchor["start"] is not None:
                 break
@@ -94,9 +99,9 @@ def reported_matches(reported, anchors):
         pattern = r"^Title\b" if anchor["kind"] == "title" else r"(?<!\w)" + re.escape(name) + r"(?!\w)"
         flags = re.I if anchor["kind"] == "heading" and anchor["level"] == 2 else 0
         for match in re.finditer(pattern, reported, flags):
-            if not any(match.start() < end and match.end() > start for start, end in consumed):
+            if not any(match.start() < end and match.end() > start and name != consumed_name for start, end, consumed_name in consumed):
                 matches.append(i)
-                consumed.append(match.span())
+                consumed.append((*match.span(), name))
     parents = {anchors[i]["parent"] for i in matches if anchors[i]["parent"] is not None}
     return [anchors[i] for i in sorted(set(matches) - parents)]
 
@@ -152,7 +157,7 @@ def anchor_range(anchor):
 
 def markdown_report(result, spacing):
     """Render the comparison as Markdown."""
-    lines = [f"## Spacing {spacing}", "", f"Current manuscript: {'yes' if not result['missing'] else 'no'}. Blocks: {result['blocks']}; missing: {len(result['missing'])}."]
+    lines = [f"## Spacing {spacing}", "", f"PDF matches the current manuscript: {'yes' if not result['missing'] else 'no'}. Blocks: {result['blocks']}; missing: {len(result['missing'])}."]
     lines += ["- Missing: " + block[:80].replace("\n", " ") for block in result["missing"][:10]]
     lines += ["", "| Anchor | Start page | Range |", "| --- | --- | --- |"]
     lines += [f"| {a['name']} | {a['start'] or 'not found'} | {anchor_range(a)} |" for a in result["anchors"]]
