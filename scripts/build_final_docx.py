@@ -183,7 +183,7 @@ def main():
         return f"**{heading.removeprefix('### ')}**\n\n" + widen(rest.strip())
 
     body = insert_after(body, "We aimed to determine", figure1)
-    body = insert_after(body, "We used three sets of reviews", table("### Table 1.", "### Table 2."))
+    body = insert_after(body, "We developed the four strategies in 186 Cochrane reviews", table("### Table 1.", "### Table 2."))
     body = insert_after(body, "The criterion was met by the second-reviewer strategy", table("### Table 2.", "### Table 3.") + "\n\n" + figure2)
     body = insert_after(body, "Because the human decisions in evaluation 1 were simulated", figure3)
     body = insert_after(body, "Of the 90,593 records", table("### Table 3.", "## Supplementary Information"))
