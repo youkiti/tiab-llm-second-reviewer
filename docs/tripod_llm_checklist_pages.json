@@ -1,0 +1,5 @@
+{
+  "note": "scripts/tripod_pages.py record writes this file, which describes the manuscript from which the page numbers in docs/tripod_llm_checklist.md were drawn.",
+  "1.5": null,
+  "1": null
+}

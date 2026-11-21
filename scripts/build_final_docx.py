@@ -4,16 +4,22 @@ Figures and tables are placed right after the paragraph that first cites them.
 Citations [Author year] become superscript numbers in order of first citation.
 
 Usage:
-    python scripts/build_final_docx.py --out-dir final --stem "LLM second reviewer" --date 2026-11-02
-    python scripts/build_final_docx.py --out-dir final --date 2026-11-02 --spacing 1  # single-spaced, for arXiv
+    python scripts/build_final_docx.py --out-dir final --stem "LLM second reviewer" --date 2026-11-02 --allow-stale-pages
+    python scripts/build_final_docx.py --out-dir final --date 2026-11-02 --spacing 1 --allow-stale-pages  # single-spaced draft
 """
 import argparse
+import hashlib
+import json
 import re
+import struct
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+FIGURE_FILES = ("strategies_figure1.png", "external61_figure1.png", "posthoc_p1a.png")
+PAGES_RECORD = ROOT / "docs" / "tripod_llm_checklist_pages.json"
 CITATION = re.compile(r"\s*\[((?:[A-Z][^\]\[]*?\d{4}|Cochrane Handbook)(?:; (?:[A-Z][^\]\[]*?\d{4}|[a-z][^\]\[]*?\d{4}|Cochrane Handbook))*|van de Schoot 2021)\]([.,:]?)")
 
 
@@ -142,16 +148,8 @@ def supplement_markdown(single):
     return "\n\n".join(blocks)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--stem", default="LLM second reviewer")
-    parser.add_argument("--date", required=True)
-    parser.add_argument("--spacing", choices=["1.5", "1"], default="1.5", help="1.5 for the coauthors, 1 for arXiv")
-    args = parser.parse_args()
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    single = args.spacing == "1"
-    label = " single-spaced" if single else ""
+def manuscript_markdown():
+    """Assemble the manuscript and its numbered references."""
     text = (ROOT / "docs" / "manuscript_draft.md").read_text(encoding="utf-8").replace("\r\n", "\n")
     text = re.sub(r"[ \t]*<!--.*?-->", "", text, flags=re.S)
     text = re.sub(r"[ \t]+\n", "\n", text)
@@ -173,9 +171,9 @@ def main():
     legend2 = re.search(r"\*\*Figure 2\..*", legends).group(0)
     legend3 = re.search(r"\*\*Figure 3\..*", legends).group(0)
     figures = ROOT / "docs" / "figures"
-    figure1 = f"![]({figures.as_posix()}/strategies_figure1.png){{width=6.25in}}\n\n{legend1}"
-    figure2 = f"![]({figures.as_posix()}/external61_figure1.png){{width=6.25in}}\n\n{legend2}"
-    figure3 = f"![]({figures.as_posix()}/posthoc_p1a.png){{width=6.25in}}\n\n{legend3}"
+    figure1 = f"![]({figures.as_posix()}/{FIGURE_FILES[0]}){{width=6.25in}}\n\n{legend1}"
+    figure2 = f"![]({figures.as_posix()}/{FIGURE_FILES[1]}){{width=6.25in}}\n\n{legend2}"
+    figure3 = f"![]({figures.as_posix()}/{FIGURE_FILES[2]}){{width=6.25in}}\n\n{legend3}"
 
     def table(start, end):
         block = between(start, end)
@@ -193,6 +191,77 @@ def main():
     out = f"{title}\n\n{title_page}\n\n{body}\n\n## References\n\n" + "\n\n".join(references) + "\n"
     if "—" in out:
         raise ValueError("em dash in the manuscript")
+    return out, references
+
+
+def manuscript_body(out):
+    """Return the LF-normalized text before the References heading."""
+    return re.split(r"^## References\s*$", out.replace("\r\n", "\n"), maxsplit=1, flags=re.M)[0]
+
+
+def page_fingerprint(out):
+    """Fingerprint the manuscript text, reference template, and figure dimensions."""
+    text = manuscript_body(out).replace((ROOT / "docs" / "figures").as_posix(), "docs/figures")
+    sizes = {}
+    for name in FIGURE_FILES:
+        with (ROOT / "docs" / "figures" / name).open("rb") as source:
+            header = source.read(24)
+        sizes[name] = list(struct.unpack(">II", header[16:24]))
+    return {"text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(), "reference_docx_sha256": hashlib.sha256((ROOT / "docs" / "reference.docx").read_bytes()).hexdigest(), "figure_sizes": sizes}
+
+
+def page_reasons(entry, current):
+    """Explain which parts of a page record are out of date."""
+    if not isinstance(entry, dict):
+        return ["no record for this spacing"]
+    reasons = []
+    if entry.get("text_sha256") != current["text_sha256"]:
+        reasons.append("the manuscript text changed")
+    if entry.get("reference_docx_sha256") != current["reference_docx_sha256"]:
+        reasons.append("docs/reference.docx changed")
+    sizes = entry.get("figure_sizes") or {}
+    for name, size in current["figure_sizes"].items():
+        if not isinstance(sizes, dict) or sizes.get(name) != size:
+            reasons.append(f"a figure changed size: {name}")
+    return reasons
+
+
+def read_page_record(record_path):
+    """Read page records, treating a missing or unreadable file as no record."""
+    try:
+        record = json.loads(Path(record_path).read_text(encoding="utf-8").replace("\r\n", "\n"))
+        return record if isinstance(record, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def check_pages(out, spacing, record_path, allow_stale):
+    """Stop a final build when its checklist page numbers are out of date."""
+    entry = read_page_record(record_path).get(spacing)
+    reasons = page_reasons(entry, page_fingerprint(out))
+    if not reasons:
+        return
+    recorded = f" (recorded_on: {entry['recorded_on']})" if isinstance(entry, dict) and entry.get("recorded_on") else ""
+    message = f"TRIPOD-LLM checklist page numbers are out of date for spacing {spacing}{recorded}: " + "; ".join(reasons) + ".\nExport the manuscript docx to PDF from Word, run python scripts/tripod_pages.py compare, correct docs/tripod_llm_checklist.md by hand, and run python scripts/tripod_pages.py record. Pass --allow-stale-pages to build a draft anyway."
+    print(("WARNING: " if allow_stale else "") + message, file=sys.stderr)
+    if not allow_stale:
+        raise SystemExit(1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--stem", default="LLM second reviewer")
+    parser.add_argument("--date", required=True)
+    parser.add_argument("--spacing", choices=["1.5", "1"], default="1.5", help="1.5 for the coauthors, 1 for arXiv")
+    parser.add_argument("--allow-stale-pages", action="store_true")
+    parser.add_argument("--pages-record", type=Path, default=PAGES_RECORD)
+    args = parser.parse_args()
+    out, references = manuscript_markdown()
+    check_pages(out, args.spacing, args.pages_record, args.allow_stale_pages)
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    single = args.spacing == "1"
+    label = " single-spaced" if single else ""
     manuscript = args.out_dir / "manuscript.md"
     manuscript.write_text(out, encoding="utf-8", newline="\n")
     to_docx(manuscript, args.out_dir / f"{args.stem} manuscript final {args.date}{label}.docx", False, single)
