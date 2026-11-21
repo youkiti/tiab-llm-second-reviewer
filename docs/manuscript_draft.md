@@ -79,7 +79,7 @@ The 61 test reviews hold no decision of an individual human reviewer. For the se
 
 <!-- outline 4.1 -->
 
-The criterion was met by the second-reviewer strategy when we assumed independent errors (60 of the 61 reviews reached 0.95 sensitivity) and by both audit strategies (60 and 61 reviews, Table 2, Figure 2). Of these, only the second-reviewer strategy reduced human effort to one half. The audit strategies needed human effort of 0.87 and 0.94. When we assumed correlated errors, the second-reviewer strategy no longer met the criterion (57 reviews). The three set-depth rules (55, 55 and 57 reviews) and LLM-only screening (53 reviews) did not meet it.
+The criterion was met by the second-reviewer strategy when we assumed independent errors (60 of the 61 reviews reached 0.95 sensitivity, against the 59 required) and by both audit strategies (60 and 61 reviews, Table 2, Figure 2). Of these, only the second-reviewer strategy reduced human effort to one half. The audit strategies needed human effort of 0.87 and 0.94. When we assumed correlated errors, the second-reviewer strategy no longer met the criterion (57 reviews). The three set-depth rules (55, 55 and 57 reviews) and LLM-only screening (53 reviews) did not meet it.
 
 Over all 61 reviews, the second-reviewer strategy missed 11 of the 2,629 final inclusions when errors were independent and 36 when they were correlated. Dual independent screening by two simulated humans, which misses a final inclusion only when both humans miss it, missed 51 when the two humans' errors were independent and 83 when they were correlated (Table 2).
 
