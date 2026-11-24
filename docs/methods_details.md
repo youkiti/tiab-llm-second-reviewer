@@ -18,7 +18,7 @@ In the benchmark the unit is the PMID within a review. The build fails on a dupl
 
 In external validation 2 the records and votes were used as published. Rows flagged as duplicates in the source are absent. Records with the same normalised title remain (6,720 records, 3,648 in excess, an upper bound because different papers can share a title).
 
-Titles and abstracts were sent untruncated. Records without an abstract were sent with `(no abstract)` in place of the abstract. We did not compare processing across languages or other groups.
+Titles and abstracts were sent untruncated. Records without an abstract were sent with `(no abstract)` in place of the abstract. We did not compare processing across languages or other groups. By the language field of the PubMed record, 739,646 of the 806,749 records of the 186 development reviews (91.7%) and 361,682 of the 383,511 records of the 61 test reviews (94.3%) were in English. A record counts as English when `eng` is among its language codes, and every record had a language code (`scripts/count_record_languages.py`, run on the RIS files of the benchmark at revision `abd2102`, in which the number of records of every review equals the number in the review lists).
 
 | | Development (189) | External validation 1 (61) | External validation 2 (10) |
 |---|---:|---:|---:|
