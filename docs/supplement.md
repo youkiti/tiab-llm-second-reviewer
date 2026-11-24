@@ -24,34 +24,35 @@ These data were used for development.
 
 | Strategy | Human error assumptions | Within-study errors | Counting unit | Replications | Proportion meeting the criterion | Reviews below 0.95, median | Range | Missed final inclusions, mean |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Second-reviewer strategy | Independent errors | Independent across reports | Report | 200 | 0.86 | 1 | 0–5 | 10.14 |
-| Second-reviewer strategy | Independent errors | Independent across reports | Study | 200 | 0.99 | 0 | 0–3 | 5.49 |
-| Dual independent screening | Independent errors | Independent across reports | Report | 200 | 0.03 | 6 | 0–15 | 44.33 |
-| Dual independent screening | Independent errors | Independent across reports | Study | 200 | 0.15 | 5 | 0–10 | 24.40 |
-| Second-reviewer strategy | Independent errors | Fully shared within studies | Report | 200 | 0.94 | 1 | 0–3 | 10.38 |
-| Second-reviewer strategy | Independent errors | Fully shared within studies | Study | 200 | 1.00 | 0 | 0–2 | 5.83 |
-| Dual independent screening | Independent errors | Fully shared within studies | Report | 200 | 0.07 | 5 | 1–12 | 42.34 |
-| Dual independent screening | Independent errors | Fully shared within studies | Study | 200 | 0.06 | 6 | 1–13 | 30.54 |
-| Second-reviewer strategy | Independent errors | Half shared within studies | Report | 200 | 0.92 | 1 | 0–4 | 10.24 |
-| Second-reviewer strategy | Independent errors | Half shared within studies | Study | 200 | 1.00 | 0 | 0–2 | 5.62 |
-| Dual independent screening | Independent errors | Half shared within studies | Report | 200 | 0.07 | 6 | 0–15 | 43.12 |
-| Dual independent screening | Independent errors | Half shared within studies | Study | 200 | 0.15 | 5 | 1–11 | 24.25 |
-| Second-reviewer strategy | Correlated errors | Half shared within studies | Report | 200 | 0.10 | 4 | 1–9 | 33.17 |
-| Second-reviewer strategy | Correlated errors | Half shared within studies | Study | 200 | 0.75 | 2 | 0–4 | 17.11 |
-| Dual independent screening | Correlated errors | Half shared within studies | Report | 200 | 0.00 | 12 | 4–22 | 77.97 |
-| Dual independent screening | Correlated errors | Half shared within studies | Study | 200 | 0.01 | 8 | 2–18 | 42.06 |
-| Second-reviewer strategy | Correlated errors | Fully shared within studies | Report | 200 | 0.17 | 4 | 0–10 | 32.72 |
-| Second-reviewer strategy | Correlated errors | Fully shared within studies | Study | 200 | 0.67 | 2 | 0–5 | 17.32 |
-| Dual independent screening | Correlated errors | Fully shared within studies | Report | 200 | 0.00 | 12 | 6–20 | 77.64 |
-| Dual independent screening | Correlated errors | Fully shared within studies | Study | 200 | 0.00 | 9 | 3–17 | 45.34 |
-| Second-reviewer strategy | Correlated errors | Independent across reports | Report | 200 | 0.10 | 5 | 1–9 | 33.13 |
-| Second-reviewer strategy | Correlated errors | Independent across reports | Study | 200 | 0.70 | 2 | 0–5 | 16.84 |
-| Dual independent screening | Correlated errors | Independent across reports | Report | 200 | 0.00 | 12 | 3–20 | 78.19 |
-| Dual independent screening | Correlated errors | Independent across reports | Study | 200 | 0.01 | 8 | 2–14 | 41.33 |
+| Second-reviewer strategy | Independent errors | Independent across reports | Report | 200 | 0.865 | 1 | 0–5 | 10.14 |
+| Second-reviewer strategy | Independent errors | Independent across reports | Study | 200 | 0.995 | 0 | 0–3 | 5.49 |
+| Dual independent screening | Independent errors | Independent across reports | Report | 200 | 0.025 | 6 | 0–15 | 44.33 |
+| Dual independent screening | Independent errors | Independent across reports | Study | 200 | 0.155 | 5 | 0–10 | 24.40 |
+| Second-reviewer strategy | Independent errors | Fully shared within studies | Report | 200 | 0.945 | 1 | 0–3 | 10.38 |
+| Second-reviewer strategy | Independent errors | Fully shared within studies | Study | 200 | 1.000 | 0 | 0–2 | 5.83 |
+| Dual independent screening | Independent errors | Fully shared within studies | Report | 200 | 0.065 | 5 | 1–12 | 42.34 |
+| Dual independent screening | Independent errors | Fully shared within studies | Study | 200 | 0.060 | 6 | 1–13 | 30.54 |
+| Second-reviewer strategy | Independent errors | Half shared within studies | Report | 200 | 0.920 | 1 | 0–4 | 10.24 |
+| Second-reviewer strategy | Independent errors | Half shared within studies | Study | 200 | 1.000 | 0 | 0–2 | 5.62 |
+| Dual independent screening | Independent errors | Half shared within studies | Report | 200 | 0.070 | 6 | 0–15 | 43.12 |
+| Dual independent screening | Independent errors | Half shared within studies | Study | 200 | 0.150 | 5 | 1–11 | 24.25 |
+| Second-reviewer strategy | Correlated errors | Half shared within studies | Report | 200 | 0.100 | 4 | 1–9 | 33.17 |
+| Second-reviewer strategy | Correlated errors | Half shared within studies | Study | 200 | 0.750 | 2 | 0–4 | 17.11 |
+| Dual independent screening | Correlated errors | Half shared within studies | Report | 200 | 0.000 | 12 | 4–22 | 77.97 |
+| Dual independent screening | Correlated errors | Half shared within studies | Study | 200 | 0.005 | 8 | 2–18 | 42.06 |
+| Second-reviewer strategy | Correlated errors | Fully shared within studies | Report | 200 | 0.170 | 4 | 0–10 | 32.72 |
+| Second-reviewer strategy | Correlated errors | Fully shared within studies | Study | 200 | 0.665 | 2 | 0–5 | 17.32 |
+| Dual independent screening | Correlated errors | Fully shared within studies | Report | 200 | 0.000 | 12 | 6–20 | 77.64 |
+| Dual independent screening | Correlated errors | Fully shared within studies | Study | 200 | 0.000 | 9 | 3–17 | 45.34 |
+| Second-reviewer strategy | Correlated errors | Independent across reports | Report | 200 | 0.095 | 5 | 1–9 | 33.13 |
+| Second-reviewer strategy | Correlated errors | Independent across reports | Study | 200 | 0.700 | 2 | 0–5 | 16.84 |
+| Dual independent screening | Correlated errors | Independent across reports | Report | 200 | 0.000 | 12 | 3–20 | 78.19 |
+| Dual independent screening | Correlated errors | Independent across reports | Study | 200 | 0.005 | 8 | 2–14 | 41.33 |
 
 Human sensitivity was 0.87 and specificity was 0.80.
 Each row summarizes repeated simulations under the stated assumption about errors shared by reports of the same study.
 The criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.
+Proportions meeting the criterion are shown to three decimals because, with 200 replications, each is a multiple of 0.005.
 
 ## Supplementary Table S3. Human effort of the audit strategies by number of title-and-abstract positives and by route of strategy 2a
 

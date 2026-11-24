@@ -8,7 +8,7 @@ import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from make_manuscript_tables import PROCEDURES, count, effort, limit, markdown, proportion
+from make_manuscript_tables import PROCEDURES, count, effort, limit, markdown, proportion, proportion3
 
 
 NAMES = dict(PROCEDURES)
@@ -172,8 +172,8 @@ def build(root, tables):
         name = {"human_llm_union": "Second-reviewer strategy", "dual_human": "Dual independent screening"}[row["procedure"]]
         assumption = {"none": "Independent errors", "primary": "Correlated errors"}[row["corr"]]
         sharing = {"independent": "Independent across reports", "half": "Half shared within studies", "full": "Fully shared within studies"}[row["share"]]
-        rows.append([name, assumption, sharing, row["level"].capitalize(), row["reps"], proportion(row["pass_prob"]), f"{float(row['fails_median']):g}", span(row["fails_min"], row["fails_max"]), f"{float(row['misses_mean']):.2f}"])
-    add(2, "Human errors coinciding within studies", ["Strategy", "Human error assumptions", "Within-study errors", "Counting unit", "Replications", "Proportion meeting the criterion", "Reviews below 0.95, median", "Range", "Missed final inclusions, mean"], rows, "Human sensitivity was 0.87 and specificity was 0.80.\nEach row summarizes repeated simulations under the stated assumption about errors shared by reports of the same study.\nThe criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.")
+        rows.append([name, assumption, sharing, row["level"].capitalize(), row["reps"], proportion3(row["pass_prob"]), f"{float(row['fails_median']):g}", span(row["fails_min"], row["fails_max"]), f"{float(row['misses_mean']):.2f}"])
+    add(2, "Human errors coinciding within studies", ["Strategy", "Human error assumptions", "Within-study errors", "Counting unit", "Replications", "Proportion meeting the criterion", "Reviews below 0.95, median", "Range", "Missed final inclusions, mean"], rows, "Human sensitivity was 0.87 and specificity was 0.80.\nEach row summarizes repeated simulations under the stated assumption about errors shared by reports of the same study.\nThe criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.\nProportions meeting the criterion are shown to three decimals because, with 200 replications, each is a multiple of 0.005.")
 
     overlap = read_csv(root, POSTHOC + "p4c/sensitivity.csv")
     keep = read_csv(root, EXTERNAL + "analysis/shared-studies-20261022/keep_one.csv")
