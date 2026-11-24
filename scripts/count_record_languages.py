@@ -13,7 +13,8 @@ Usage:
 
 Each review list needs the columns cochrane_id, pmcid, tier, n_records and sensitivity_evaluable. Reviews with
 sensitivity_evaluable other than 1 are left out, as in the analyses of sensitivity. The number of RIS entries
-of every review must equal n_records in the list, otherwise the script stops with exit code 1.
+of every review must equal n_records in the list, otherwise the script writes no summary file and ends with
+exit code 1. Blank language lines are ignored.
 """
 import argparse
 import csv
@@ -32,7 +33,9 @@ def read_languages(path):
             elif line.startswith("LA  - "):
                 if not records:
                     raise ValueError(f"{path}: a language line comes before the first entry")
-                records[-1].add(line[6:].strip().lower())
+                code = line[6:].strip().lower()
+                if code:
+                    records[-1].add(code)
     return records
 
 
@@ -91,12 +94,15 @@ def main(argv=None):
         print(f"{name}: {totals['reviews']} reviews, {totals['records']:,} records, English {totals['english']:,} "
               f"({100 * share:.1f}%), English only {totals['english_only']:,}, not English {totals['not_english']:,}, "
               f"no language field {totals['no_language_field']:,}. Most frequent other codes: {top}")
+    if failed:
+        print("The counts do not match the review lists: no summary file was written.", file=sys.stderr)
+        return 1
     if args.out:
         with args.out.open("w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
             writer.writeheader()
             writer.writerows(lines)
-    return 1 if failed else 0
+    return 0
 
 
 if __name__ == "__main__":
