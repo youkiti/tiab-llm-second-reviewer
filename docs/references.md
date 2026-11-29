@@ -1,6 +1,6 @@
 # References of the manuscript
 
-Each line is `key | reference`. The key is the placeholder used in docs/manuscript_draft.md. scripts/build_final_docx.py numbers the references in order of first citation. Bibliographic details were checked against Crossref on 2026-11-02. The Handbook and RAISE entries were checked against the fetched pages, because Crossref holds no record for them.
+Each line is `key | reference`. The key is the placeholder used in docs/manuscript_draft.md. scripts/build_final_docx.py numbers the references in order of first citation. Bibliographic details were checked against Crossref on 2026-11-02. The Handbook and RAISE entries were checked against the fetched pages, because Crossref holds no record for them. Louw 2026 was added and checked against Crossref on 2026-11-30.
 
 Gartlehner 2020 | Gartlehner, G. et al. Single-reviewer abstract screening missed 13 percent of relevant studies: a crowd-based, randomized controlled trial. *J. Clin. Epidemiol.* **121**, 20–28 (2020).
 Waffenschmidt 2019 | Waffenschmidt, S., Knelangen, M., Sieben, W., Bühn, S. & Pieper, D. Single screening versus conventional double screening for study selection in systematic reviews: a methodological systematic review. *BMC Med. Res. Methodol.* **19**, 132 (2019).
@@ -25,3 +25,4 @@ Flemyng 2025 | Flemyng, E. et al. Position statement on artificial intelligence 
 Howard 2020 | Howard, B. E. et al. SWIFT-Active Screener: accelerated document screening through active learning and integrated recall estimation. *Environ. Int.* **138**, 105623 (2020).
 Repke 2026 | Repke, T. et al. Don't stop me now, 'cause I'm having a good time screening: evaluation of stopping methods for safe use of priority screening in systematic reviews. *Cochrane Evid. Synth. Methods* **4**, e70068 (2026).
 van de Schoot 2021 | van de Schoot, R. et al. An open source machine learning framework for efficient and transparent systematic reviews. *Nat. Mach. Intell.* **3**, 125–133 (2021).
+Louw 2026 | Louw, J. S. et al. Outcomes reported in randomised controlled trials of pharmacological treatments for acute viral respiratory infections in hospitalised adults: a rapid scoping review. *Rev. Med. Virol.* **36**, e70223 (2026).
