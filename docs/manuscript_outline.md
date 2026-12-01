@@ -104,6 +104,46 @@
 - **要旨：** 3案（条件を入れて2文目を序論に合わせる、条件だけ入れる、Hamaya 先生の 2026-11-09 の文面のまま）を研究責任者にカードで示し、Hamaya 先生の文面のままが選ばれた（2026-11-20。打ち間違い「in review process」だけ直した。137語）。60/61 が独立の誤りを仮定した結果であることは、要旨には書かず、本文の評価1の冒頭と表2で示す。codex のレビューが挙げた「2文目が序論の Vembye 2025 の引用と合わない」は、この選択により対応しない。
 - **表2・表3・図2・docx の目印：** 本文の向き（届いたレビュー数）と行の名前に合わせる変更は、スクリプトの変更を伴うので別のコミットで行う。
 
+並べ方と用語（2026-12-01。共著者の古川先生の指摘と、先生が claude.ai に書かせた Introduction–Methods–Results の版（IMR 版）による。研究責任者がカードで決めた4点）：古川先生は「Methods を読まずに Introduction と Results を追えない」「3語ほどで複雑な作業をまとめた独自の語が多く、何なのか分からない」と指摘した。原稿のコメント9件も、ほとんどがその種の語に付いていた。
+
+- **構成：** Nature 型（Methods は後ろ）のまま。Introduction の最後に、設計の概要（観測したものと模擬したもの、2段の閾値＝レビューの中の sensitivity target と、レビューをまたぐ reliability criterion）と、用語の Box 1 を置く。IMR 版の「Overview of the design」と Box 1 を縮めて使った。
+- **Results の階層：** IMR 版の順にした。表1の節、開発、評価1の事前に決めた主解析、評価1の頑健性（結果を見た後。層別は事前）、評価1の結果の説明（結果を見た後。抄録だけでは判断できない組み入れの解析は計画どおりの副次）、評価2。各小節の頭に、事前に決めたものか結果を見て足したものかを1文で書く。割り当ては Methods の「Analyses added after the results were seen」と `docs/experiment_plan_external61.md`（4節の比較の相手、6〜8節：8行の判定、見落としの数、全文確認に進む割合、層別、D-31 の副次）で確かめた。IMR 版の割り当ては使っていない。2026-11-08 の組み替え（evaluation 1 / 2、test reviews、held-out は使わない、表2の n/N、図1のパネル a）は保った。
+- **人2人も基準を満たさない：** 主解析の段落に、比較の相手の人2人（現状の方法）は 61 件中 55 件（相関ありで 50 件）で基準に届かないことを書く（事前に決めた比較の相手の行。合否は付けない）。200回の再抽出で人2人が基準を満たしたのは 2.5%（結果を見た後）。戦略2・3に戦略1と同じ不完全な人を当てると 12〜13/61 になる分析は、頑健性の中の独立した小節にした。考察に「人の感度 0.87 では、誤りの相関をどう仮定しても、人1人＋Jev は人2人より見落としが少ない（0.98 では逆）」を足した（数は `posthoc-astra-20261021/p1/p1a_summary.csv` の misses_mean：相関 0・0.25・0.5・0.75 で 10.1 対 44.3、19.7 対 78.0、33.1 対 78.2、50.0 対 122.6）。基準（D-35、59/61、L95% > 0.90）と判定は変えない。
+- **用語（16語。本文・要旨・考察・表・図のラベル・補足・図の説明文まで同じにする）：**
+
+| 旧 | 新 |
+|---|---|
+| final inclusions | included reports |
+| title-and-abstract positives | screening-positive records |
+| candidates for full-text assessment | records sent to full-text assessment |
+| reaching 0.95 sensitivity / its target | reaching the (sensitivity) target |
+| criterion | reliability criterion |
+| hybrid audit | positives-first audit |
+| adaptive audit | prevalence-guided audit |
+| set-depth rules | preset-depth rules / preset-depth strategy |
+| real-decision test reviews | real-decision reviews |
+| abstract-undecidable inclusions | 語をやめ、「included reports that could not be judged from the title and abstract」と説明する |
+| subpopulation-type inclusions | unnamed-subpopulation reports |
+| review-level median estimate | typical-review estimate |
+| union rule | 語をやめ、「a record that either selects proceeds」と説明する |
+| replications | simulation runs |
+| replay | computed / re-running |
+| long form of the eligibility criteria | main eligibility sections |
+
+この表は、上の 2026-11-08 の「呼び方」と 10 節の用語の決定より新しい。プロトコル・計画書・決定ログの語は変えない（原稿の語だけ）。
+
+原稿の見出し（2026-12-01）：
+
+| 原稿の見出し | 事前か事後か | 中身 |
+|---|---|---|
+| Introduction の最後の2段落と Box 1 | — | 設計の概要、2段の閾値、用語 |
+| Characteristics of the reviews | — | 表1 |
+| Development in the 186 reviews | 開発（設計に使ったデータ） | 4.6 を1段落 |
+| Evaluation 1, primary analysis: which strategies met the reliability criterion | 事前 | 8行の合否、人2人と LLM 単独の比較の相手、見落とし11対51・36対83。表2、図2 |
+| Evaluation 1, robustness | 結果を見た後（層別は事前） | 仮定への依存（図3）、同じ不完全な人、開発との重なり、研究単位、層別 |
+| Evaluation 1, explaining the results | 結果を見た後（抄録で判断できない組み入れは事前の副次） | 監査の労力の由来、LLM 単独が届かない理由、全文確認に進む割合 |
+| Evaluation 2: 10 real-decision reviews | 2026-10-08 に計画（プロトコルの固定の後）。基準なし。見落としのパターン・部分集団・182件は結果を見た後 | 拾えた組み入れ（表3）、誤りの重なり、全文確認 |
+
 原稿の見出し（2026-11-20）：評価1は「The four strategies against the criterion」「How much the verdict depends on the assumed human errors」「Why LLM-only screening fell short」「Strategies in which humans read only some records」「Candidates for full-text assessment」。評価2は変えていない。
 
 英文の校閲とつづり（2026-11-21）：Abstract から Results までを校閲し、直した文の数値と記述を gpt-6.2-astra（medium）にコードと保存済みの結果で照合させた（130項目のうち支持124、一部だけ支持6、矛盾0）。照合で見つけた3点（感度0.95で人2人の見落としが少ないのは潜在相関0.5のときだけ、10%と75%は潜在相関0.5の値、補足表S1の引用位置）を本文に反映した。研究責任者の決定：原稿のつづりは米国式にそろえる（randomized、summarized、labor、labeling、license、optimized）。見出しの Acknowledgements は投稿先の節名なのでそのままにし、文献の論文名と、適格基準の逐語の引用は原文のままにする。要旨の2文目は研究責任者が has not been fully investigated に直した。Discussion と Methods の英文の校閲はまだ行っていない。

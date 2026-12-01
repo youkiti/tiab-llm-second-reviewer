@@ -94,7 +94,7 @@ def plot_overlap(totals, reviews):
     ax.set_yticks(positions, [label for _, label in PATTERNS[:7]])
     ax.invert_yaxis()
     ax.set_xlim(0, max(observed + expected + [1]) * 1.16)
-    ax.set_xlabel("Final inclusions (count)")
+    ax.set_xlabel("Included reports (count)")
     ax.xaxis.grid(True, color="#e6e6e6", linewidth=0.6)
     ax.set_axisbelow(True)
     for side in ("top", "right"):
@@ -102,8 +102,8 @@ def plot_overlap(totals, reviews):
     ax.legend(loc="lower right", frameon=False, fontsize=9)
     total = sum(values[0] for values in totals.values())
     fig.suptitle(
-        "Final inclusions missed by each combination of reviewers\n"
-        f"(evaluation 2, {reviews} reviews, {total:,} final inclusions with two human decisions);\n"
+        "Included reports missed by each combination of reviewers\n"
+        f"(evaluation 2, {reviews} reviews, {total:,} included reports with two human decisions);\n"
         "expected counts assume independent errors", fontsize=12
     )
     caught, expected_caught = totals[(1, 1, 1)]
