@@ -162,6 +162,30 @@ def markdown(headers, rows):
     return "\n".join(lines)
 
 
+def make_table3(human_fit_rows, human_rules_rows):
+    human = index([row for row in human_fit_rows if row["reviews_set"] == "all" and row["set"] == "two_votes"], "rule", "measure")
+    rules = human_rules_rows
+    rows = []
+    for rule, label, human_effort in HUMAN_RULES:
+        sens = human[(rule, "sens_final")]
+        selected = [row for row in rules if row["set"] == "two_votes" and row["rule"] == rule]
+        index(selected, "review_id")
+        misses = sum(int(row["tp_final"]) < int(row["r_final"]) for row in selected)
+        if len(selected) != 10:
+            raise ValueError(f"{rule}: expected ten review rows")
+        total = int(sens["total"])
+        if total not in (335, 670):
+            raise ValueError(f"{rule}: expected 335 or 670 final inclusions, got {total}")
+        denominator = "335 final inclusions" if total == 335 else "335 final inclusions, once for each of the 2 reviewers"
+        share = human[(rule, "selected")]
+        share_estimate = proportion(share["re"]) if total == 670 else interval(share)
+        rows.append([HUMAN_STRATEGY[rule], f"{count(sens['events'])}/{count(sens['total'])} ({proportion(sens['pooled'])})", denominator, count(misses), share_estimate, effort(human_effort)])
+    return ("Table 3: Evaluation 2 (10 real-decision test reviews)",
+        [markdown(["Strategy", "Final inclusions caught, n/N (proportion)", "What N counts", "Reviews with a missed final inclusion, n of 10", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]", "Human effort"], rows)],
+        ["Uses reviews_set=all and set=two_votes; sensitivity uses measure=sens_final and full-text share uses measure=selected.",
+         "The three rows with one human (one human, one human + Jev, one human + Qwen) count each final inclusion once for each of the two reviewers (335 final inclusions and 2 reviewers give 670). For these rows the share of records is shown as a point estimate without a confidence interval, because the same records contribute once for each reviewer. Reviews with a missed final inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
+
+
 def make_tables(root):
     tables = {}
     diagnostics = {}
@@ -237,25 +261,10 @@ def make_tables(root):
          "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.",
          "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM."], ["judgement", "fit", "descriptive"])
 
-    human = index([row for row in csv_rows("human_fit", "reviews_set", "set", "rule", "measure", "events", "total", "pooled", "re", "re_lo", "re_hi") if row["reviews_set"] == "all" and row["set"] == "two_votes"], "rule", "measure")
+    human_fit_rows = csv_rows("human_fit", "reviews_set", "set", "rule", "measure", "events", "total", "pooled", "re", "re_lo", "re_hi")
     rules = csv_rows("human_rules", "review_id", "set", "rule", "r_final", "tp_final")
-    rows = []
-    for rule, label, human_effort in HUMAN_RULES:
-        sens = human[(rule, "sens_final")]
-        selected = [row for row in rules if row["set"] == "two_votes" and row["rule"] == rule]
-        index(selected, "review_id")
-        misses = sum(int(row["tp_final"]) < int(row["r_final"]) for row in selected)
-        if len(selected) != 10:
-            raise ValueError(f"{rule}: expected ten review rows")
-        total = int(sens["total"])
-        if total not in (335, 670):
-            raise ValueError(f"{rule}: expected 335 or 670 final inclusions, got {total}")
-        denominator = "335 final inclusions" if total == 335 else "335 final inclusions, once for each of the 2 reviewers"
-        rows.append([HUMAN_STRATEGY[rule], f"{count(sens['events'])}/{count(sens['total'])} ({proportion(sens['pooled'])})", denominator, count(misses), interval(human[(rule, "selected")]), effort(human_effort)])
-    add("table3.md", "Table 3: Evaluation 2 (10 real-decision test reviews)",
-        [markdown(["Strategy", "Final inclusions caught, n/N (proportion)", "What N counts", "Reviews with a missed final inclusion, n of 10", "Share of records that were candidates for full-text assessment, review-level median estimate [95% CI]", "Human effort"], rows)],
-        ["Uses reviews_set=all and set=two_votes; sensitivity uses measure=sens_final and full-text share uses measure=selected.",
-         "The three rows with one human (one human, one human + Jev, one human + Qwen) count each final inclusion once for each of the two reviewers (335 final inclusions and 2 reviewers give 670). The intervals shown for these rows are therefore too narrow. Reviews with a missed final inclusion count review rows where tp_final < r_final."], ["human_fit", "human_rules"])
+    human = index([row for row in human_fit_rows if row["reviews_set"] == "all" and row["set"] == "two_votes"], "rule", "measure")
+    add("table3.md", *make_table3(human_fit_rows, rules))
 
     names = dict(PROCEDURES)
     settings = {"se0.87_sp0.8_corr-none": "Sensitivity 0.87, specificity 0.80, independent errors", "se0.87_sp0.8_corr-primary": "Sensitivity 0.87, specificity 0.80, correlated errors", "perfect": "Error-free human"}

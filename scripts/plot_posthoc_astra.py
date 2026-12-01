@@ -25,11 +25,12 @@ SENSITIVITIES = (0.75, 0.80, 0.87, 0.90, 0.95, 0.98)
 THRESHOLDS = tuple(i / 100 for i in range(5, 100, 5))
 CHECK_K = (5, 10, 20, 40)
 SPECIFICITIES = (0.8, 0.98)
+# Pairs from simulation/tiab_sim/posthoc_astra.py:52 (human–Jev, human–human).
 CORRELATIONS = (
-    ("none", "Independent errors (0)"),
-    ("weak", "Weakly correlated errors (0.25)"),
-    ("primary", "Correlated errors (0.5)"),
-    ("strong", "Strongly correlated errors (0.75)"),
+    ("none", "Independent errors (0 / 0)"),
+    ("weak", "Weakly correlated errors (0.25 / 0.25)"),
+    ("primary", "Correlated errors (0.5 / 0.25)"),
+    ("strong", "Strongly correlated errors (0.75 / 0.5)"),
 )
 PROCEDURES = (
     ("human_llm_union", "Second-reviewer strategy"),
@@ -156,7 +157,8 @@ def plot_p1a(cells):
         style_axis(ax)
     axes[0].set_ylabel("Proportion of 200 replications\nmeeting the criterion (≤2 reviews below 0.95)")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=2, frameon=False)
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=2, frameon=False,
+               title="Latent correlation, human–Jev / human–human")
     fig.suptitle("Human error assumptions")
     fig.text(0.5, 0.025, "200 replications per setting; human specificity 0.80; master seed 20260719.", ha="center")
     fig.subplots_adjust(left=0.085, right=0.98, top=0.87, bottom=0.30, wspace=0.15)
