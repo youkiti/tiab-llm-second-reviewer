@@ -63,7 +63,7 @@ SUBPOPULATION_HEADING = "**Unnamed-subpopulation reports in the 61 reviews (29 r
 WORDING = (
     ("These denominators differ.\n|", "These denominators differ.\n\n|"),
     ("All input settings, including the error-free-human reference, are shown.\nEffort is reproduced from this input without rescaling.\n\n", ""),
-    ("This sensitivity analysis used a modified assessment procedure conditional on Jev's misses.", "Included reports that could not be judged from the title and abstract were assessed among the included reports that Jev missed."),
+    ("This sensitivity analysis used a modified assessment procedure conditional on Jev's misses.", "Included reports that could not be judged from the title and abstract were assessed among the included reports that Jev missed.\nTwo steps departed from the written assessment procedure.\nAn LLM read each record before the first author assessed it, and two categories of the first step (not applicable and insufficient information) were merged, so the number with insufficient information cannot be shown separately."),
     ("There were 13 inclusions not decidable from the title and abstract across 9 reviews.", "There were 13 inclusions not decidable from the title and abstract across 9 reviews. Twelve of the 13 were secondary reports of included studies."),
     ("| T1 group |", "| Set of records |"),
     ("| T2 stratum |", "| Records that are not included reports |"),

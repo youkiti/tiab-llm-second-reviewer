@@ -159,6 +159,8 @@ These counts come from confirmed record assessments and are reported only in agg
 The table excludes the affected reviews.
 Limits are one-sided 95% lower confidence limits.
 Included reports that could not be judged from the title and abstract were assessed among the included reports that Jev missed.
+Two steps departed from the written assessment procedure.
+An LLM read each record before the first author assessed it, and two categories of the first step (not applicable and insufficient information) were merged, so the number with insufficient information cannot be shown separately.
 
 ## Supplementary Table S8. Unnamed-subpopulation reports (evaluations 1 and 2)
 
