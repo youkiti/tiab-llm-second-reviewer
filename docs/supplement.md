@@ -22,7 +22,7 @@ These data were used for development.
 
 ## Supplementary Table S2. Human errors coinciding within studies
 
-| Strategy | Human error assumptions | Within-study errors | Counting unit | Simulation runs | Proportion meeting the reliability criterion | Reviews below 0.95, median | Range | Missed included reports, mean |
+| Strategy | Human error assumptions | Within-study errors | Counting unit | Simulation runs | Proportion meeting the reliability criterion | Reviews below 0.95, median | Range | Missed included reports or studies, mean |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Second-reviewer strategy | Independent errors | Independent across reports | Report | 200 | 0.865 | 1 | 0–5 | 10.14 |
 | Second-reviewer strategy | Independent errors | Independent across reports | Study | 200 | 0.995 | 0 | 0–3 | 5.49 |
