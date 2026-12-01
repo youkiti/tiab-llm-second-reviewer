@@ -1,6 +1,6 @@
 # Table S14: Re-reading disagreements by the same human (assumed probabilities, evaluation 2)
 
-| Strategy | p_final | p_other | Expected missed final inclusions (of 335, per human) | Expected sensitivity | Expected reviews reaching 0.95 (of 10) | Share sent to full text | Human effort |
+| Strategy | p_final | p_other | Expected missed included reports (of 335, per human) | Expected sensitivity | Expected reviews reaching the target (of 10) | Share sent to full text | Human effort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Two humans (union) | — | — | 21 | 0.94 | 8 | 0.07 | 1.00 |
 | Second-reviewer strategy, no re-reading | — | — | 0 | 1.00 | 10 | 0.17 | 0.50 |
@@ -21,7 +21,7 @@
 | Same-human re-reading | 1.00 | 0.25 | 0.0 | 1.00 | 10.00 | 0.08 | 0.56 |
 | Same-human re-reading | 1.00 | 0.50 | 0.0 | 1.00 | 10.00 | 0.11 | 0.56 |
 
-Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each final inclusion with probability p_final and each other record with probability p_other (assumed values). Values are averaged over the two humans.
+Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each included report with probability p_final and each other record with probability p_other (assumed values). Values are averaged over the two humans.
 
 Human effort is relative to two humans reading every record; the no-re-reading reference counts one decision per record, and re-reading adds a decision for each disagreement checked again.
 

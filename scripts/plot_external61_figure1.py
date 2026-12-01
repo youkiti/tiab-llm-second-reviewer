@@ -38,11 +38,11 @@ N_REVIEWS = 61
 PROCEDURES = [
     ("s1_union_independent", "Strategy 1: Second-reviewer strategy (independent errors)"),
     ("s1_union_dependent", "Strategy 1: Second-reviewer strategy (correlated errors)"),
-    ("s2a_hybrid", "Strategy 2a: Hybrid audit"),
-    ("s2b_adaptive", "Strategy 2b: Adaptive audit"),
-    ("s3_readdepth_round1", "Strategy 3: Set-depth rule 1"),
-    ("s3_readdepth_round2", "Strategy 3: Set-depth rule 2"),
-    ("s3_readdepth_round3", "Strategy 3: Set-depth rule 3"),
+    ("s2a_hybrid", "Strategy 2a: Positives-first audit"),
+    ("s2b_adaptive", "Strategy 2b: Prevalence-guided audit"),
+    ("s3_readdepth_round1", "Strategy 3: Preset-depth rule 1"),
+    ("s3_readdepth_round2", "Strategy 3: Preset-depth rule 2"),
+    ("s3_readdepth_round3", "Strategy 3: Preset-depth rule 3"),
     ("s4_either", "Strategy 4: LLM-only screening"),
     ("ref_dual_independent", "Comparator: Two humans (independent errors)"),
     ("ref_dual_dependent", "Comparator: Two humans (correlated errors)"),
@@ -123,14 +123,14 @@ def main():
     ax.set_yticklabels([label for _, label in reversed(PROCEDURES)], color=INK)
     ax.set_ylim(-0.6, n - 0.4)
     ax.set_xlim(XMIN, 1.01)
-    ax.set_xlabel("Sensitivity for final inclusions in each review", color=INK)
+    ax.set_xlabel("Sensitivity for included reports in each review", color=INK)
     ax.tick_params(axis="y", length=0)
     ax.tick_params(axis="x", colors=MUTED)
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color("#999999")
     ax.grid(axis="x", color="#e6e6e6", linewidth=0.6, zorder=0)
-    ax.text(1.012, n - 0.35, "Reviews reaching 0.95\nof 61, by report (by study)", va="bottom", ha="left", color=MUTED,
+    ax.text(1.012, n - 0.35, "Reviews reaching the target\nof 61, by report (by study)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
     ax.text(1.38, n - 0.35, "Human effort\n(median)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)

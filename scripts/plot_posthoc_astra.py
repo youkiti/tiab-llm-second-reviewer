@@ -155,12 +155,12 @@ def plot_p1a(cells):
         ax.set_xticks(SENSITIVITIES)
         ax.set_ylim(0, 1)
         style_axis(ax)
-    axes[0].set_ylabel("Proportion of 200 replications\nmeeting the criterion (≤2 reviews below 0.95)")
+    axes[0].set_ylabel("Proportion of 200 simulation runs\nmeeting the reliability criterion (≤2 reviews below 0.95)")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=2, frameon=False,
                title="Latent correlation, human–Jev / human–human")
     fig.suptitle("Human error assumptions")
-    fig.text(0.5, 0.025, "200 replications per setting; human specificity 0.80; master seed 20260719.", ha="center")
+    fig.text(0.5, 0.025, "200 simulation runs per setting; human specificity 0.80; master seed 20260719.", ha="center")
     fig.subplots_adjust(left=0.085, right=0.98, top=0.87, bottom=0.30, wspace=0.15)
     return fig, counts
 
@@ -184,7 +184,7 @@ def plot_p4d(cells):
         ax.set_xlim(0.05, 0.95)
         ax.set_xticks((0.05, 0.15, 0.30, 0.45, 0.60, 0.75, 0.95))
         style_axis(ax)
-    axes[0].axhline(2, color="#555555", linestyle="--", label="Criterion allows 2")
+    axes[0].axhline(2, color="#555555", linestyle="--", label="Reliability criterion allows 2")
     axes[0].set_ylim(0, 61)
     axes[1].set_ylim(0, 1)
     handles, labels = axes[0].get_legend_handles_labels()

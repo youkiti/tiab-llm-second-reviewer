@@ -80,7 +80,7 @@ def draw_panel_a(ax, top, left=0.10, right=6.14):
             ha="center", va="bottom", fontsize=6.5, color=MUTED)
     stages = [("Development", "186 Cochrane reviews"),
               ("Evaluation 1", "61 test reviews"),
-              ("Evaluation 2", "10 real-decision test reviews")]
+              ("Evaluation 2", "10 real-decision reviews")]
     for cx, (name, count) in zip(centres, stages):
         ax.text(cx, y_name, name, ha="center", va="top", fontsize=7, fontweight="bold", color=INK)
         ax.text(cx, y_name - 0.13, count, ha="center", va="top", fontsize=6.5, color=INK)
@@ -96,7 +96,7 @@ def draw_panel_a(ax, top, left=0.10, right=6.14):
         ("Individual reviewer decisions\n(strategy 1, dual screening)", 0.29,
          [(0, 1, "Simulated: one imperfect reviewer\n(sensitivity 0.87, specificity 0.80)", HUMAN, DASH),
           (2, 2, "Observed, as recorded:\ntwo reviewers", HUMAN, "solid")]),
-        ("Final inclusions\n(reference standard)", 0.20,
+        ("Included reports\n(reference standard)", 0.20,
          [(0, 2, "Observed, every strategy (panel b) is scored against it", GREY, "solid")]),
     ]
     y = y_name - 0.27
@@ -127,7 +127,7 @@ def build_figure():
         "Dual independent screening (reference)",
         "Strategy 1: second-reviewer strategy",
         "Strategy 2: audit strategies (2a, 2b)",
-        "Strategy 3: set-depth rules",
+        "Strategy 3: preset-depth rules",
         "Strategy 4: LLM-only screening",
     ]
     for i, title in enumerate(titles):
