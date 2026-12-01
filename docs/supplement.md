@@ -51,7 +51,7 @@ These data were used for development.
 
 Human sensitivity was 0.87 and specificity was 0.80.
 Each row summarizes repeated simulations under the stated assumption about errors shared by reports of the same study.
-The criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.
+The reliability criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.
 Proportions meeting the reliability criterion are shown to three decimals because, with 200 simulation runs, each is a multiple of 0.005.
 
 ## Supplementary Table S3. Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a
@@ -143,7 +143,7 @@ This comparison was added after the results were available.
 
 ## Supplementary Table S7. Included reports that could not be judged from the title and abstract
 
-| Strategy after excluding affected reviews | Reviews | Reviews below 0.95 | Lower limit | Criterion |
+| Strategy after excluding affected reviews | Reviews | Reviews below 0.95 | Lower limit | Reliability criterion |
 | --- | --- | --- | --- | --- |
 | Second-reviewer strategy (independent errors) | 52 | 1 | 0.91 | Met the reliability criterion |
 | Second-reviewer strategy (correlated errors) | 52 | 4 | 0.83 | Did not meet the reliability criterion |
