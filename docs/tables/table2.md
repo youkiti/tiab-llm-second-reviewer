@@ -15,7 +15,7 @@
 | Comparator: Jev alone | None | 50 | not judged | 0.00 [0.00, 0.00] | 2,550/2,629 | 79 (22) | 0.98 [0.97, 0.99] | 0.16 [0.13, 0.20] |
 | Comparator: Qwen alone | None | 50 | not judged | 0.00 [0.00, 0.00] | 2,537/2,629 | 92 (21) | 0.98 [0.97, 0.99] | 0.13 [0.11, 0.17] |
 
-The strategies and their settings were fixed before evaluation 1. A strategy met the criterion when at least 59 of the 61 reviews reached 0.95 sensitivity, which corresponds to a one-sided 95% lower confidence limit above 0.90 for the proportion of reviews reaching the sensitivity target (limits in Supplementary Table S5). The criterion was applied to the eight rows of strategies 1 to 4, not to the comparator rows. Human effort is relative to two humans reading every record. Included reports were counted by report.
+The strategies and their settings were fixed before evaluation 1. Each of the eight rows of strategies 1 to 4 (a strategy under one setting) was judged separately. A row met the reliability criterion when at least 59 of the 61 reviews reached the sensitivity target of 0.95, which corresponds to a one-sided 95% lower confidence limit above 0.90 for the proportion of reviews reaching the target (limits in Supplementary Table S5). The comparator rows were not judged. Human effort is relative to two humans reading every record. Included reports were counted by report.
 
 Included reports missed are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.
 
@@ -25,9 +25,9 @@ Human title-and-abstract decisions in strategy 1 and in the two-human comparator
 
 Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.
 
-‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.
+‡ Footnote to the sensitivity marked ‡ (preset-depth rule 3 in this table): the model estimate lies at the boundary of the parameter space and should not be read as a summary.
 
-† For strategies 2a and 2b, human checking found screening-positive records in 0.02 [0.01, 0.03] of all records, a quantity not comparable with the other rows.
+† Footnote to the share of records sent to full-text assessment for strategies 2a and 2b: human checking found screening-positive records in 0.02 [0.01, 0.03] of all records, a quantity not comparable with the other rows.
 
 LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.
 

@@ -130,7 +130,7 @@ def main():
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color("#999999")
     ax.grid(axis="x", color="#e6e6e6", linewidth=0.6, zorder=0)
-    ax.text(1.012, n - 0.35, "Reviews reaching the target\nof 61, by report (by study)", va="bottom", ha="left", color=MUTED,
+    ax.text(1.012, n - 0.35, "Reviews reaching\nthe target, of 61,\nby report (by study)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
     ax.text(1.38, n - 0.35, "Human effort\n(median)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
