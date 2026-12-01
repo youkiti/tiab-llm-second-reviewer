@@ -164,7 +164,7 @@ def test_main_markdown(fixture, tmp_path, monkeypatch, capsys):
     out = tmp_path / "out"
     monkeypatch.setattr(sys, "argv", ["unpaired", "--bench", str(bench), "--scores", f"jev={paths[0]}",
                                     "--scores", f"qwen={paths[1]}", "--out", str(out),
-                                    "--threshold", "0.3", "--markdown"])
+                                    "--threshold", "0.3", "--markdown", "--no-expected-counts"])
     unpaired.main()
     output = capsys.readouterr().out
     assert "Post hoc" in output
@@ -172,3 +172,13 @@ def test_main_markdown(fixture, tmp_path, monkeypatch, capsys):
     assert "| jev | 1 | 2 | 1 | 1 | 0 | 1 |" in output
     assert "| any | 1 | 3 | 1 | 1 | 1 | 1 |" in output
     assert (out / "summary.json").is_file()
+
+
+def test_main_enforces_planned_counts(fixture, tmp_path, monkeypatch):
+    bench, paths = fixture
+    out = tmp_path / "out"
+    monkeypatch.setattr(sys, "argv", ["unpaired", "--bench", str(bench), "--scores", f"jev={paths[0]}",
+                                    "--scores", f"qwen={paths[1]}", "--out", str(out)])
+    with pytest.raises(SystemExit):
+        unpaired.main()
+    assert not out.exists()

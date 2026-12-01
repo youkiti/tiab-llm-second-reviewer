@@ -15,6 +15,8 @@ from . import combine
 # docs/vembye_data_audit.md section 6: different documents found on 2026-11-02.
 EXCLUDED_PAIRS = (("campbell_class_size", "13740475"), ("campbell_class_size", "13742619"))
 K_CATEGORIES = ("0", "1", "3+")
+# docs/posthoc_unpaired_finals_plan.md: stop unless the cohort is 517 final inclusions, 335 paired, 182 unpaired.
+EXPECTED_COUNTS = (517, 335, 182)
 
 
 def empty_counts():
@@ -39,7 +41,7 @@ def markdown(summary):
         print("| " + " | ".join(map(str, values)) + " |")
 
 
-def analyze(bench, scores, out, show_markdown=False, threshold=0.3, exclude=EXCLUDED_PAIRS):
+def analyze(bench, scores, out, show_markdown=False, threshold=0.3, exclude=EXCLUDED_PAIRS, expect=None):
     if type(threshold) not in (int, float) or not math.isfinite(threshold) or not 0 <= threshold <= 1:
         raise ValueError("threshold must be finite and in [0, 1]")
     benchmark, files, provenance, targets, metadata, labels, decided, scores, votes = combine.read_inputs(
@@ -78,6 +80,10 @@ def analyze(bench, scores, out, show_markdown=False, threshold=0.3, exclude=EXCL
                 row[subset + "_non_ok_only"] += non_ok_only[name]
                 if subset == "unpaired":
                     row["unpaired_by_k"][category] += selected[name]
+    if expect is not None:
+        found = (counts["final_inclusions"], counts["paired"], counts["unpaired"])
+        if found != tuple(expect):
+            raise ValueError(f"cohort counts {found} differ from the planned {tuple(expect)}")
     summary = dict(bench=str(bench), benchmark_files=benchmark["files"], verified_files=files,
                    benchmark_created=benchmark["created"], scores=provenance, threshold=threshold,
                    excluded_pairs=[list(pair) for pair in sorted(excluded)], counts=counts,
@@ -97,9 +103,12 @@ def main():
     parser.add_argument("--out", required=True)
     parser.add_argument("--threshold", type=float, default=0.3)
     parser.add_argument("--markdown", action="store_true")
+    parser.add_argument("--no-expected-counts", action="store_true",
+                        help="skip the planned 517/335/182 cohort check (for synthetic data)")
     args = parser.parse_args()
     try:
-        analyze(args.bench, args.scores, args.out, args.markdown, args.threshold)
+        analyze(args.bench, args.scores, args.out, args.markdown, args.threshold,
+                expect=None if args.no_expected_counts else EXPECTED_COUNTS)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
 

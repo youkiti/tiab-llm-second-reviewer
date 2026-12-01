@@ -261,9 +261,10 @@ def make_tables(root):
          "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.",
          "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM."], ["judgement", "fit", "descriptive"])
 
-    add("table3.md", *make_table3(
-        csv_rows("human_fit", "reviews_set", "set", "rule", "measure", "events", "total", "pooled", "re", "re_lo", "re_hi"),
-        csv_rows("human_rules", "review_id", "set", "rule", "r_final", "tp_final")))
+    human_fit_rows = csv_rows("human_fit", "reviews_set", "set", "rule", "measure", "events", "total", "pooled", "re", "re_lo", "re_hi")
+    rules = csv_rows("human_rules", "review_id", "set", "rule", "r_final", "tp_final")
+    human = index([row for row in human_fit_rows if row["reviews_set"] == "all" and row["set"] == "two_votes"], "rule", "measure")
+    add("table3.md", *make_table3(human_fit_rows, rules))
 
     names = dict(PROCEDURES)
     settings = {"se0.87_sp0.8_corr-none": "Sensitivity 0.87, specificity 0.80, independent errors", "se0.87_sp0.8_corr-primary": "Sensitivity 0.87, specificity 0.80, correlated errors", "perfect": "Error-free human"}
