@@ -1,4 +1,4 @@
-"""Figure 1 of the manuscript: review-level sensitivity by strategy (evaluation 1, 61 test reviews).
+"""Figure 1 of the manuscript: review-level sensitivity by strategy (61 test reviews).
 
 One row per strategy. Each review is a dot at its sensitivity for final inclusions.
 Filled dots (upper half of a row) count reports, the pre-specified unit of the primary judgement.

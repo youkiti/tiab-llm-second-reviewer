@@ -1,4 +1,4 @@
-# Table 2: The four strategies against the reliability criterion (evaluation 1, 61 test reviews)
+# Table 2: The four strategies against the reliability criterion (61 test reviews)
 
 | Strategy | Human decisions | Reviews reaching the sensitivity target, n of 61 | Reliability criterion met (59 or more) | Human effort, median [IQR] | Included reports caught, n/N | Included reports missed, n (reviews with a miss) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@
 | Comparator: Jev alone | None | 50 | not judged | 0.00 [0.00, 0.00] | 2,550/2,629 | 79 (22) |
 | Comparator: Qwen alone | None | 50 | not judged | 0.00 [0.00, 0.00] | 2,537/2,629 | 92 (21) |
 
-The strategies and their settings were fixed before evaluation 1. Each of the eight rows of strategies 1 to 4 (a strategy under one setting) was judged separately. A row met the reliability criterion when at least 59 of the 61 reviews reached the sensitivity target of 0.95, which corresponds to a one-sided 95% lower confidence limit above 0.90 for the proportion of reviews reaching the target (limits in Supplementary Table S5). The comparator rows were not judged. Human effort is relative to two humans reading every record. Included reports were counted by report.
+The strategies and their settings were fixed before they were applied to the test reviews. Each of the eight rows of strategies 1 to 4 (a strategy under one setting) was judged separately. A row met the reliability criterion when at least 59 of the 61 reviews reached the sensitivity target of 0.95, which corresponds to a one-sided 95% lower confidence limit above 0.90 for the proportion of reviews reaching the target (limits in Supplementary Table S5). The comparator rows were not judged. Human effort is relative to two humans reading every record. Included reports were counted by report.
 
 Included reports missed are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.
 

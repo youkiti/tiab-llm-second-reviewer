@@ -1,7 +1,7 @@
 {
   "note": "scripts/tripod_pages.py record writes this file, which describes the manuscript from which the page numbers in docs/tripod_llm_checklist.md were drawn.",
   "1.5": {
-    "text_sha256": "607ea5b9da22bfdbd31c9bf992d5c73577bdd32776f75bfaec490242b5bd71ea",
+    "text_sha256": "8552f5d6122dbb92c7913c45ae4e7cd6f1545fbb36fb8c19412b5663e1e8313b",
     "reference_docx_sha256": "814aecf7e573780815a3d15e18af756ee2e5579f2f7aca09cd6556a910bf368c",
     "figure_sizes": {
       "strategies_figure1.png": [
@@ -22,7 +22,7 @@
     "recorded_on": "2026-12-02"
   },
   "1": {
-    "text_sha256": "607ea5b9da22bfdbd31c9bf992d5c73577bdd32776f75bfaec490242b5bd71ea",
+    "text_sha256": "8552f5d6122dbb92c7913c45ae4e7cd6f1545fbb36fb8c19412b5663e1e8313b",
     "reference_docx_sha256": "814aecf7e573780815a3d15e18af756ee2e5579f2f7aca09cd6556a910bf368c",
     "figure_sizes": {
       "strategies_figure1.png": [
