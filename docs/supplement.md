@@ -20,7 +20,45 @@ Human effort is relative to two humans reading every record.
 The preset-depth result combines the three held-out folds, with a rule fitted outside each fold.
 These data were used for development.
 
-## Supplementary Table S2. Human errors coinciding within studies
+## Supplementary Table S2. Sensitivity and share of records sent to full-text assessment, typical-review estimates (evaluation 1, 61 test reviews)
+
+| Strategy | Human decisions | Sensitivity, typical-review estimate [95% CI] | Share of records sent to full-text assessment, typical-review estimate [95% CI] |
+| --- | --- | --- | --- |
+| 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, independent errors | 1.00 [0.99, 1.00] | 0.36 [0.33, 0.39] |
+| 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, correlated errors | 0.99 [0.98, 0.99] | 0.33 [0.30, 0.35] |
+| 2a. Positives-first audit of LLM-negative records | Recorded labels, taken as error-free | pooled 1.00 | † |
+| 2b. Prevalence-guided audit of LLM-negative records | Recorded labels, taken as error-free | pooled 1.00 | † |
+| 3. Humans read the LLM's ranking to a preset depth (rule 1) | Recorded labels, taken as error-free | 0.99 [0.98, 1.00] | not computed |
+| 3. Humans read the LLM's ranking to a preset depth (rule 2) | Recorded labels, taken as error-free | 1.00 [0.99, 1.00] | not computed |
+| 3. Humans read the LLM's ranking to a preset depth (rule 3) | Recorded labels, taken as error-free | 1.00 [0.99, 1.00]‡ | not computed |
+| 4. LLM-only screening (Jev or Qwen) | None | 0.99 [0.98, 1.00] | 0.19 [0.15, 0.23] |
+| Comparator: two humans (dual independent screening) | Simulated, independent errors | pooled 0.98 | 0.38 [0.37, 0.38] |
+| Comparator: two humans (dual independent screening) | Simulated, correlated errors | pooled 0.97 | 0.36 [0.35, 0.36] |
+| Comparator: Jev alone | None | 0.98 [0.97, 0.99] | 0.16 [0.13, 0.20] |
+| Comparator: Qwen alone | None | 0.98 [0.97, 0.99] | 0.13 [0.11, 0.17] |
+
+The rows are those of Table 2.
+Typical-review estimates come from random-effects models across reviews.
+
+The typical-review estimate of sensitivity rounds to 1.00 for most strategies because most reviews had no miss.
+
+Human title-and-abstract decisions in strategy 1 and in the two-human comparator were simulated with sensitivity 0.87 and specificity 0.80 for each human.
+Strategies 2a, 2b and 3 assume error-free human checking.
+
+Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero).
+Values rounded to 1.00 can still be below one.
+
+‡ Footnote to the sensitivity marked ‡ (preset-depth rule 3 in this table): the model estimate lies at the boundary of the parameter space and should not be read as a summary.
+
+† Footnote to the share of records sent to full-text assessment for strategies 2a and 2b: human checking found screening-positive records in 0.02 [0.01, 0.03] of all records, a quantity not comparable with the other rows.
+
+LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment.
+Second-reviewer strategy: one human + Jev.
+
+Jev: LLM-based judging model (jev-1.13.0).
+Qwen: Qwen3.8 27B, an open-weight LLM.
+
+## Supplementary Table S3. Human errors coinciding within studies
 
 | Strategy | Human error assumptions | Within-study errors | Counting unit | Simulation runs | Proportion meeting the reliability criterion | Reviews reaching 0.95, median | Range | Missed included reports or studies, mean |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -53,28 +91,6 @@ Human sensitivity was 0.87 and specificity was 0.80.
 Each row summarizes repeated simulations under the stated assumption about errors shared by reports of the same study.
 The reliability criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.
 Proportions meeting the reliability criterion are shown to three decimals because, with 200 simulation runs, each is a multiple of 0.005.
-
-## Supplementary Table S3. Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a
-
-| Screening-positive records | Strategy | Reviews in band | Human effort, median |
-| --- | --- | --- | --- |
-| 0–18 | Positives-first audit (2a) | 11 | 0.26 |
-| 0–18 | Prevalence-guided audit (2b) | 11 | 1.00 |
-| 19–37 | Positives-first audit (2a) | 17 | 0.93 |
-| 19–37 | Prevalence-guided audit (2b) | 17 | 0.99 |
-| 38–56 | Positives-first audit (2a) | 7 | 0.82 |
-| 38–56 | Prevalence-guided audit (2b) | 7 | 0.82 |
-| 57+ | Positives-first audit (2a) | 26 | 0.80 |
-| 57+ | Prevalence-guided audit (2b) | 26 | 0.84 |
-
-| Route of strategy 2a | Reviews | Human effort, median |
-| --- | --- | --- |
-| All records checked | 10 | 1.00 |
-| Stopping test along the ranking (19 or more positives) | 42 | 0.86 |
-| Stopped without a test (fewer than 19 positives, no positive in the sample) | 9 | 0.16 |
-
-Grouping by the total number of screening-positive records in each review.
-Effort is relative to two humans reading every record.
 
 ## Supplementary Table S4. Strategies 2 and 3 with the same imperfect human as strategy 1
 
@@ -141,245 +157,7 @@ A study is caught if at least one of its reports is caught.
 The main analysis counts reports.
 This comparison was added after the results were available.
 
-## Supplementary Table S7. Included reports that could not be judged from the title and abstract
-
-| Strategy after excluding affected reviews | Reviews | Reviews reaching 0.95 | Lower limit | Reliability criterion |
-| --- | --- | --- | --- | --- |
-| Second-reviewer strategy (independent errors) | 52 | 51 | 0.91 | Met the reliability criterion |
-| Second-reviewer strategy (correlated errors) | 52 | 48 | 0.83 | Did not meet the reliability criterion |
-| Positives-first audit | 52 | 51 | 0.91 | Met the reliability criterion |
-| Prevalence-guided audit | 52 | 52 | 0.94 | Met the reliability criterion |
-| Preset-depth rule 1 | 52 | 46 | 0.78 | Did not meet the reliability criterion |
-| Preset-depth rule 2 | 52 | 48 | 0.83 | Did not meet the reliability criterion |
-| Preset-depth rule 3 | 52 | 50 | 0.88 | Did not meet the reliability criterion |
-| LLM-only screening | 52 | 45 | 0.76 | Did not meet the reliability criterion |
-
-There were 13 inclusions not decidable from the title and abstract across 9 reviews. Twelve of the 13 were secondary reports of included studies.
-These counts come from confirmed record assessments and are reported only in aggregate.
-The table excludes the affected reviews.
-Limits are one-sided 95% lower confidence limits.
-Included reports that could not be judged from the title and abstract were assessed among the included reports that Jev missed.
-Two steps departed from the written assessment procedure.
-An LLM read each record before the first author assessed it, and two categories of the first step (not applicable and insufficient information) were merged, so the number with insufficient information cannot be shown separately.
-
-## Supplementary Table S8. Unnamed-subpopulation reports (evaluations 1 and 2)
-
-| Dataset | Unnamed-subpopulation reports | Reviews |
-| --- | --- | --- |
-| Evaluation 1 | 29 | 8 |
-| Evaluation 2 | 69 | 9 |
-
-The counts use the confirmed broad definition.
-Evaluation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.
-Evaluation 2 examined all 335 included reports.
-These denominators differ.
-
-| Strategy in evaluation 2 | Missed unnamed-subpopulation reports | Counting denominator |
-| --- | --- | --- |
-| Dual independent screening | 7 | 69 |
-| Jev alone | 1 | 69 |
-| Second-reviewer strategy | 0 | 138 |
-
-The second-reviewer strategy counts both choices of the retained human.
-Each of the 69 records contributes two combinations.
-
-## Supplementary Table S9. Study design of studies still missed (study-level count)
-
-| Required design (criterion quote) | Studies read | Studies whose design matches |
-| --- | --- | --- |
-| we included parallel‐arm individual‐ and cluster‐randomised controlled trials (RCTs) that had an active weight‐reducing intervention phase of at least 12 weeks | 4 | 4 |
-| We included RCTs. | 10 | 10 |
-| We included published and unpublished placebo‐controlled trials with random allocation to the experimental and control groups. | 1 | 1 |
-| We included retrospective and prospective cohort studies. | 6 | 6 |
-| We included retrospective and prospective cohort studies. | 10 | 10 |
-
-Study-level readings. Secondary reports of included studies count as one study.
-Criterion quotes longer than 160 characters are truncated to 159 characters and an ellipsis.
-
-## Supplementary Table S10. Eligibility conditions not passed to Jev
-
-| Type of omitted condition | Reviews |
-| --- | --- |
-| Any condition | 32 |
-| Outcome | 22 |
-| Setting | 2 |
-| Other eligibility condition | 10 |
-
-Each review is counted once per type.
-Types can overlap.
-Counts use the confirmed assessments of the 61 test reviews.
-
-## Supplementary Table S11. Jev rerun with the full eligibility criteria
-
-| Set of records | n | Reviews | Positive A | Positive C | Rescued | Lost | Share difference C − A [low, high] |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| All included reports | 2,629 | 61 | 2,549 | 2,541 | 10 | 18 | −0.003 [−0.009, 0.002] |
-| Omitted sections contain eligibility conditions | 1,647 | 32 | 1,601 | 1,591 | 6 | 16 | −0.006 [−0.016, 0.000] |
-| Omitted sections contain no eligibility conditions | 982 | 29 | 948 | 950 | 4 | 2 | 0.002 [−0.003, 0.007] |
-| Stored negatives | 79 | 22 | 3 | 11 | 9 | 1 | 0.101 [0.038, 0.179] |
-
-| Records that are not included reports | n | Share positive A | Share positive C | Difference C − A [low, high] |
-| --- | --- | --- | --- | --- |
-| Screening-positive record | 500 | 0.70 | 0.70 | 0.000 [−0.033, 0.036] |
-| Title-and-abstract negative | 500 | 0.08 | 0.09 | 0.010 [−0.002, 0.025] |
-
-Rerunning the same criteria changed the classification of 7 of the 2,629 included reports.
-
-A = criteria as originally given.
-C = full criteria.
-Rescued = A negative to C positive. Lost = A positive to C negative.
-Intervals use the existing review-level bootstrap results.
-
-Differences are shown to three decimals because they are small.
-
-## Supplementary Table S12. Human specificity of 0.98
-
-| Strategy | Specificity 0.80, estimate [95% CI] | Specificity 0.98, estimate [95% CI] |
-| --- | --- | --- |
-| Second-reviewer strategy (independent errors) | 0.36 [0.33, 0.39] | 0.19 [0.16, 0.23] |
-| Second-reviewer strategy (correlated errors) | 0.33 [0.30, 0.35] | 0.19 [0.15, 0.23] |
-| Positives-first audit | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] |
-| Prevalence-guided audit | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] |
-| Preset-depth rule 1 | Not estimated | Not estimated |
-| Preset-depth rule 2 | Not estimated | Not estimated |
-| Preset-depth rule 3 | Not estimated | Not estimated |
-| LLM-only screening | 0.19 [0.15, 0.23] | 0.19 [0.15, 0.23] |
-| Two humans (independent errors) | 0.38 [0.37, 0.38] | 0.07 [0.06, 0.08] |
-| Two humans (correlated errors) | 0.36 [0.35, 0.36] | 0.07 [0.06, 0.08] |
-| Jev alone | 0.16 [0.13, 0.20] | 0.16 [0.13, 0.20] |
-| Qwen alone | 0.13 [0.11, 0.17] | 0.13 [0.11, 0.17] |
-
-CI, confidence interval.
-Estimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.
-For the audit strategies, this proportion counts screening-positive records found during human checking and has a different definition.
-The preset-depth strategies have no full-text estimate in these analyses.
-Changing human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.
-
-## Supplementary Table S13. Jev rerun with one general sentence on subpopulations added to the criteria
-
-**Unnamed-subpopulation reports in the 61 reviews (29 records, all negative in the stored run)**
-
-| Condition | Positive (of 29) |
-|---|---:|
-| Stored output | 0 |
-| A | 3 |
-| B | 6 |
-
-Paired A and B: 3 rescued (A negative, B positive), 0 lost.
-Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interval +0.02, +0.27]. Noise: rerunning the same criteria moved 7 of 66 records in this set and 1 of 335 in evaluation 2 across 0.3, all from negative to positive.
-
-**Evaluation 2, included reports (335 records)**
-
-| Set | n | A positive | B positive | Lost under B |
-|---|---:|---:|---:|---:|
-| Subpopulation type (broad definition) | 69 | 69 | 65 | 4 |
-| Subpopulation type (narrow definition) | 17 | 17 | 17 | 0 |
-| Other included reports | 266 | 265 | 262 | 3 |
-| All | 335 | 334 | 327 | 7 |
-
-**Records that are not included reports (evaluation 2, 1,000 records, 500 per stratum)**
-
-| Title-and-abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
-|---|---:|---:|---:|---|
-| Positive | 500 | 0.72 | 0.69 | −0.026 [−0.079, +0.006] |
-| Negative | 500 | 0.13 | 0.13 | −0.002 [−0.015, +0.010] |
-
-Differences are shown to three decimals because they are small.
-
-A = the original long criteria, rerun.
-B = the same criteria with one sentence added: studies whose participants all belong to a subpopulation of the review's population are included even when the subpopulation is not named in the criteria.
-Jev (jev-1.13.0), threshold 0.3. 1,401 records × 2 conditions, all outputs valid.
-Plan fixed before any request.
-
-## Supplementary Table S14. Re-reading disagreements by the same human (assumed probabilities, evaluation 2)
-
-| Strategy | Probability of retaining an included report | Probability of retaining another record | Expected missed included reports (of 335, per human) | Expected sensitivity | Expected reviews reaching the target (of 10) | Share sent to full text | Human effort |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Two humans (union) | Not applicable | Not applicable | 21 | 0.94 | 8 | 0.07 | 1.00 |
-| Second-reviewer strategy, no re-reading | Not applicable | Not applicable | 0 | 1.00 | 10 | 0.17 | 0.50 |
-| Same-human re-reading | 0.75 | 0.05 | 15.9 | 0.95 | 7.16 | 0.05 | 0.56 |
-| Same-human re-reading | 0.75 | 0.10 | 15.9 | 0.95 | 7.16 | 0.06 | 0.56 |
-| Same-human re-reading | 0.75 | 0.25 | 15.9 | 0.95 | 7.16 | 0.08 | 0.56 |
-| Same-human re-reading | 0.75 | 0.50 | 15.9 | 0.95 | 7.16 | 0.11 | 0.56 |
-| Same-human re-reading | 0.85 | 0.05 | 9.5 | 0.97 | 8.47 | 0.06 | 0.56 |
-| Same-human re-reading | 0.85 | 0.10 | 9.5 | 0.97 | 8.47 | 0.06 | 0.56 |
-| Same-human re-reading | 0.85 | 0.25 | 9.5 | 0.97 | 8.47 | 0.08 | 0.56 |
-| Same-human re-reading | 0.85 | 0.50 | 9.5 | 0.97 | 8.47 | 0.11 | 0.56 |
-| Same-human re-reading | 0.95 | 0.05 | 3.2 | 0.99 | 9.65 | 0.06 | 0.56 |
-| Same-human re-reading | 0.95 | 0.10 | 3.2 | 0.99 | 9.65 | 0.06 | 0.56 |
-| Same-human re-reading | 0.95 | 0.25 | 3.2 | 0.99 | 9.65 | 0.08 | 0.56 |
-| Same-human re-reading | 0.95 | 0.50 | 3.2 | 0.99 | 9.65 | 0.11 | 0.56 |
-| Same-human re-reading | 1.00 | 0.05 | 0.0 | 1.00 | 10.00 | 0.06 | 0.56 |
-| Same-human re-reading | 1.00 | 0.10 | 0.0 | 1.00 | 10.00 | 0.06 | 0.56 |
-| Same-human re-reading | 1.00 | 0.25 | 0.0 | 1.00 | 10.00 | 0.08 | 0.56 |
-| Same-human re-reading | 1.00 | 0.50 | 0.0 | 1.00 | 10.00 | 0.11 | 0.56 |
-
-Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each included report and each other record with the probabilities in the table, which are assumed values.
-Values are averaged over the two humans.
-
-Human effort is relative to two humans reading every record. The no-re-reading reference counts one decision per record, and re-reading adds a decision for each disagreement checked again.
-
-## Supplementary Table S15. An open-weight judging model (Decision 2.0 Lux 9B) against Jev on seven development reviews
-
-| Measure | Jev | Lux 9B | Qwen3.8 27B | DeepSeek V4.1 Flash |
-|---|---:|---:|---:|---:|
-| Pooled sensitivity (included reports) | 0.95 | 0.98 | 0.96 | 0.94 |
-| Difference from Jev [95% interval] | ref. | +0.024 [−0.012, +0.059] | +0.010 [0.000, +0.021] | −0.014 [−0.062, +0.012] |
-| Included reports missed (of 209) | 10 | 5 | 8 | 13 |
-| Reviews with sensitivity ≥ 0.95 (of 7) | 5 | 6 | 5 | 4 |
-| Pooled recall (title-and-abstract labels) | 0.86 | 0.87 | 0.87 | 0.77 |
-| Difference from Jev [95% interval] | ref. | +0.010 [−0.003, +0.029] | +0.015 [−0.037, +0.043] | −0.085 [−0.163, −0.012] |
-| Screening-positive records missed (of 412) | 58 | 54 | 52 | 93 |
-| Records sent to human checking | 4,418 | 3,762 | 4,411 | 2,372 |
-| Ratio to Jev | ref. | 0.85 | 1.00 | 0.54 |
-| Median AUC per review | 1.00 | 0.99 | 0.98 | 0.99 |
-| Agreement with Jev (κ, all records) | ref. | 0.64 | 0.69 | 0.54 |
-
-Differences are shown to three decimals because they are small.
-Intervals are review-level bootstrap intervals (2,000 resamples).
-With seven reviews they are unstable. Read the counts first.
-An interval that crosses 0 does not show equivalence or non-inferiority.
-Jev's 10 missed included reports all fall in two reviews. In the full 30 reviews Jev's pooled sensitivity was 0.98, so these seven reviews are not representative of the 30.
-
-Planned on 8 October 2026, after the protocol was fixed.
-Seven of the 30 fixed development reviews, chosen before any request by a seeded shuffle and a cap of 38,000 records: 37,215 records, 209 included reports, 412 screening-positive records.
-Long criteria, prompt v1.13, threshold 0.3, one run per record.
-Lux 9B (served by inference.sh): 37,212 valid outputs, 3 without output (over the 16,384-token input limit, counted as sent to human checking), 0 failures.
-Jev, Qwen3.8 27B and DeepSeek V4.1 Flash use their stored outputs from the development experiment, restricted to the same seven reviews.
-This comparison is not part of either evaluation and does not change the four strategies.
-
-## Supplementary Table S16. Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)
-
-| Stopping level / band | Reviews | Share read, median [Q1–Q3] | One-human effort, median | Sample size, median |
-| --- | --- | --- | --- | --- |
-| First spend test (level 0.025) | 189 | 0.84 [0.60–0.88] | 0.42 | 1,046 |
-| First spend test (level 0.025): positives 0–18 | 44 | 0.98 | Not applicable | Not applicable |
-| First spend test (level 0.025): positives 19–37 | 51 | 0.84 | Not applicable | Not applicable |
-| First spend test (level 0.025): positives 38–56 | 27 | 0.71 | Not applicable | Not applicable |
-| First spend test (level 0.025): positives 57+ | 67 | 0.52 | Not applicable | Not applicable |
-| Single test (level 0.05) | 189 | 0.78 [0.53–0.84] | 0.39 | 932 |
-| Single test (level 0.05): positives 0–18 | 44 | 0.95 | Not applicable | Not applicable |
-| Single test (level 0.05): positives 19–37 | 51 | 0.78 | Not applicable | Not applicable |
-| Single test (level 0.05): positives 38–56 | 27 | 0.64 | Not applicable | Not applicable |
-| Single test (level 0.05): positives 57+ | 67 | 0.47 | Not applicable | Not applicable |
-
-| Stopping level | Specificity | No-false-positive probability, median | Reviews with probability > 0.5 |
-| --- | --- | --- | --- |
-| First spend test (level 0.025) | 0.800 | 4e−102 | 1 |
-| First spend test (level 0.025) | 0.980 | 7e−10 | 2 |
-| First spend test (level 0.025) | 0.995 | 0.005 | 21 |
-| Single test (level 0.05) | 0.800 | 5e−91 | 1 |
-| Single test (level 0.05) | 0.980 | 7e−09 | 2 |
-| Single test (level 0.05) | 0.995 | 0.009 | 25 |
-
-Arithmetic under a perfect ranking, reproduced from the manifest summary.
-The first spend test is made at level 0.025. The single test is one unspent test at level 0.05.
-Band rows show medians only.
-
-Human effort counts one decision per record read relative to two humans reading every record.
-Small probabilities use scientific notation with one significant digit.
-
-## Supplementary Table S17. Results by the planned strata
+## Supplementary Table S7. Results by the planned strata
 
 | Strategy | Stratum | Reviews evaluable | Reviews reaching 0.95 | Lower limit |
 | --- | --- | --- | --- | --- |
@@ -474,52 +252,274 @@ No decision about meeting the reliability criterion is made from stratified resu
 Sensitivity counts included reports by report.
 Limits that would round to 0.90 are shown to three decimals, because two decimals cannot show whether they exceed 0.90.
 
-## Supplementary Table S18. Sensitivity and share of records sent to full-text assessment, typical-review estimates (evaluation 1, 61 test reviews)
+## Supplementary Table S8. Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a
 
-| Strategy | Human decisions | Sensitivity, typical-review estimate [95% CI] | Share of records sent to full-text assessment, typical-review estimate [95% CI] |
+| Screening-positive records | Strategy | Reviews in band | Human effort, median |
 | --- | --- | --- | --- |
-| 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, independent errors | 1.00 [0.99, 1.00] | 0.36 [0.33, 0.39] |
-| 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, correlated errors | 0.99 [0.98, 0.99] | 0.33 [0.30, 0.35] |
-| 2a. Positives-first audit of LLM-negative records | Recorded labels, taken as error-free | pooled 1.00 | † |
-| 2b. Prevalence-guided audit of LLM-negative records | Recorded labels, taken as error-free | pooled 1.00 | † |
-| 3. Humans read the LLM's ranking to a preset depth (rule 1) | Recorded labels, taken as error-free | 0.99 [0.98, 1.00] | not computed |
-| 3. Humans read the LLM's ranking to a preset depth (rule 2) | Recorded labels, taken as error-free | 1.00 [0.99, 1.00] | not computed |
-| 3. Humans read the LLM's ranking to a preset depth (rule 3) | Recorded labels, taken as error-free | 1.00 [0.99, 1.00]‡ | not computed |
-| 4. LLM-only screening (Jev or Qwen) | None | 0.99 [0.98, 1.00] | 0.19 [0.15, 0.23] |
-| Comparator: two humans (dual independent screening) | Simulated, independent errors | pooled 0.98 | 0.38 [0.37, 0.38] |
-| Comparator: two humans (dual independent screening) | Simulated, correlated errors | pooled 0.97 | 0.36 [0.35, 0.36] |
-| Comparator: Jev alone | None | 0.98 [0.97, 0.99] | 0.16 [0.13, 0.20] |
-| Comparator: Qwen alone | None | 0.98 [0.97, 0.99] | 0.13 [0.11, 0.17] |
+| 0–18 | Positives-first audit (2a) | 11 | 0.26 |
+| 0–18 | Prevalence-guided audit (2b) | 11 | 1.00 |
+| 19–37 | Positives-first audit (2a) | 17 | 0.93 |
+| 19–37 | Prevalence-guided audit (2b) | 17 | 0.99 |
+| 38–56 | Positives-first audit (2a) | 7 | 0.82 |
+| 38–56 | Prevalence-guided audit (2b) | 7 | 0.82 |
+| 57+ | Positives-first audit (2a) | 26 | 0.80 |
+| 57+ | Prevalence-guided audit (2b) | 26 | 0.84 |
 
-The rows are those of Table 2.
-Typical-review estimates come from random-effects models across reviews.
+| Route of strategy 2a | Reviews | Human effort, median |
+| --- | --- | --- |
+| All records checked | 10 | 1.00 |
+| Stopping test along the ranking (19 or more positives) | 42 | 0.86 |
+| Stopped without a test (fewer than 19 positives, no positive in the sample) | 9 | 0.16 |
 
-The typical-review estimate of sensitivity rounds to 1.00 for most strategies because most reviews had no miss.
+Grouping by the total number of screening-positive records in each review.
+Effort is relative to two humans reading every record.
 
-Human title-and-abstract decisions in strategy 1 and in the two-human comparator were simulated with sensitivity 0.87 and specificity 0.80 for each human.
-Strategies 2a, 2b and 3 assume error-free human checking.
+## Supplementary Table S9. Included reports that could not be judged from the title and abstract
 
-Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero).
-Values rounded to 1.00 can still be below one.
+| Strategy after excluding affected reviews | Reviews | Reviews reaching 0.95 | Lower limit | Reliability criterion |
+| --- | --- | --- | --- | --- |
+| Second-reviewer strategy (independent errors) | 52 | 51 | 0.91 | Met the reliability criterion |
+| Second-reviewer strategy (correlated errors) | 52 | 48 | 0.83 | Did not meet the reliability criterion |
+| Positives-first audit | 52 | 51 | 0.91 | Met the reliability criterion |
+| Prevalence-guided audit | 52 | 52 | 0.94 | Met the reliability criterion |
+| Preset-depth rule 1 | 52 | 46 | 0.78 | Did not meet the reliability criterion |
+| Preset-depth rule 2 | 52 | 48 | 0.83 | Did not meet the reliability criterion |
+| Preset-depth rule 3 | 52 | 50 | 0.88 | Did not meet the reliability criterion |
+| LLM-only screening | 52 | 45 | 0.76 | Did not meet the reliability criterion |
 
-‡ Footnote to the sensitivity marked ‡ (preset-depth rule 3 in this table): the model estimate lies at the boundary of the parameter space and should not be read as a summary.
+There were 13 inclusions not decidable from the title and abstract across 9 reviews. Twelve of the 13 were secondary reports of included studies.
+These counts come from confirmed record assessments and are reported only in aggregate.
+The table excludes the affected reviews.
+Limits are one-sided 95% lower confidence limits.
+Included reports that could not be judged from the title and abstract were assessed among the included reports that Jev missed.
+Two steps departed from the written assessment procedure.
+An LLM read each record before the first author assessed it, and two categories of the first step (not applicable and insufficient information) were merged, so the number with insufficient information cannot be shown separately.
 
-† Footnote to the share of records sent to full-text assessment for strategies 2a and 2b: human checking found screening-positive records in 0.02 [0.01, 0.03] of all records, a quantity not comparable with the other rows.
+## Supplementary Table S10. Unnamed-subpopulation reports (evaluations 1 and 2)
 
-LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment.
-Second-reviewer strategy: one human + Jev.
+| Dataset | Unnamed-subpopulation reports | Reviews |
+| --- | --- | --- |
+| Evaluation 1 | 29 | 8 |
+| Evaluation 2 | 69 | 9 |
 
-Jev: LLM-based judging model (jev-1.13.0).
-Qwen: Qwen3.8 27B, an open-weight LLM.
+The counts use the confirmed broad definition.
+Evaluation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.
+Evaluation 2 examined all 335 included reports.
+These denominators differ.
+
+| Strategy in evaluation 2 | Missed unnamed-subpopulation reports | Counting denominator |
+| --- | --- | --- |
+| Dual independent screening | 7 | 69 |
+| Jev alone | 1 | 69 |
+| Second-reviewer strategy | 0 | 138 |
+
+The second-reviewer strategy counts both choices of the retained human.
+Each of the 69 records contributes two combinations.
+
+## Supplementary Table S11. Study design of studies still missed (study-level count)
+
+| Required design (criterion quote) | Studies read | Studies whose design matches |
+| --- | --- | --- |
+| we included parallel‐arm individual‐ and cluster‐randomised controlled trials (RCTs) that had an active weight‐reducing intervention phase of at least 12 weeks | 4 | 4 |
+| We included RCTs. | 10 | 10 |
+| We included published and unpublished placebo‐controlled trials with random allocation to the experimental and control groups. | 1 | 1 |
+| We included retrospective and prospective cohort studies. | 6 | 6 |
+| We included retrospective and prospective cohort studies. | 10 | 10 |
+
+Study-level readings. Secondary reports of included studies count as one study.
+Criterion quotes longer than 160 characters are truncated to 159 characters and an ellipsis.
+
+## Supplementary Table S12. Eligibility conditions not passed to Jev
+
+| Type of omitted condition | Reviews |
+| --- | --- |
+| Any condition | 32 |
+| Outcome | 22 |
+| Setting | 2 |
+| Other eligibility condition | 10 |
+
+Each review is counted once per type.
+Types can overlap.
+Counts use the confirmed assessments of the 61 test reviews.
+
+## Supplementary Table S13. Jev rerun with the full eligibility criteria
+
+| Set of records | n | Reviews | Positive A | Positive C | Rescued | Lost | Share difference C − A [low, high] |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| All included reports | 2,629 | 61 | 2,549 | 2,541 | 10 | 18 | −0.003 [−0.009, 0.002] |
+| Omitted sections contain eligibility conditions | 1,647 | 32 | 1,601 | 1,591 | 6 | 16 | −0.006 [−0.016, 0.000] |
+| Omitted sections contain no eligibility conditions | 982 | 29 | 948 | 950 | 4 | 2 | 0.002 [−0.003, 0.007] |
+| Stored negatives | 79 | 22 | 3 | 11 | 9 | 1 | 0.101 [0.038, 0.179] |
+
+| Records that are not included reports | n | Share positive A | Share positive C | Difference C − A [low, high] |
+| --- | --- | --- | --- | --- |
+| Screening-positive record | 500 | 0.70 | 0.70 | 0.000 [−0.033, 0.036] |
+| Title-and-abstract negative | 500 | 0.08 | 0.09 | 0.010 [−0.002, 0.025] |
+
+Rerunning the same criteria changed the classification of 7 of the 2,629 included reports.
+
+A = criteria as originally given.
+C = full criteria.
+Rescued = A negative to C positive. Lost = A positive to C negative.
+Intervals use the existing review-level bootstrap results.
+
+Differences are shown to three decimals because they are small.
+
+## Supplementary Table S14. Human specificity of 0.98
+
+| Strategy | Specificity 0.80, estimate [95% CI] | Specificity 0.98, estimate [95% CI] |
+| --- | --- | --- |
+| Second-reviewer strategy (independent errors) | 0.36 [0.33, 0.39] | 0.19 [0.16, 0.23] |
+| Second-reviewer strategy (correlated errors) | 0.33 [0.30, 0.35] | 0.19 [0.15, 0.23] |
+| Positives-first audit | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] |
+| Prevalence-guided audit | 0.02 [0.01, 0.03] | 0.02 [0.01, 0.03] |
+| Preset-depth rule 1 | Not estimated | Not estimated |
+| Preset-depth rule 2 | Not estimated | Not estimated |
+| Preset-depth rule 3 | Not estimated | Not estimated |
+| LLM-only screening | 0.19 [0.15, 0.23] | 0.19 [0.15, 0.23] |
+| Two humans (independent errors) | 0.38 [0.37, 0.38] | 0.07 [0.06, 0.08] |
+| Two humans (correlated errors) | 0.36 [0.35, 0.36] | 0.07 [0.06, 0.08] |
+| Jev alone | 0.16 [0.13, 0.20] | 0.16 [0.13, 0.20] |
+| Qwen alone | 0.13 [0.11, 0.17] | 0.13 [0.11, 0.17] |
+
+CI, confidence interval.
+Estimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.
+For the audit strategies, this proportion counts screening-positive records found during human checking and has a different definition.
+The preset-depth strategies have no full-text estimate in these analyses.
+Changing human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.
+
+## Supplementary Table S15. Jev rerun with one general sentence on subpopulations added to the criteria
+
+**Unnamed-subpopulation reports in the 61 reviews (29 records, all negative in the stored run)**
+
+| Condition | Positive (of 29) |
+|---|---:|
+| Stored output | 0 |
+| A | 3 |
+| B | 6 |
+
+Paired A and B: 3 rescued (A negative, B positive), 0 lost.
+Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interval +0.02, +0.27]. Noise: rerunning the same criteria moved 7 of 66 records in this set and 1 of 335 in evaluation 2 across 0.3, all from negative to positive.
+
+**Evaluation 2, included reports (335 records)**
+
+| Set | n | A positive | B positive | Lost under B |
+|---|---:|---:|---:|---:|
+| Subpopulation type (broad definition) | 69 | 69 | 65 | 4 |
+| Subpopulation type (narrow definition) | 17 | 17 | 17 | 0 |
+| Other included reports | 266 | 265 | 262 | 3 |
+| All | 335 | 334 | 327 | 7 |
+
+**Records that are not included reports (evaluation 2, 1,000 records, 500 per stratum)**
+
+| Title-and-abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
+|---|---:|---:|---:|---|
+| Positive | 500 | 0.72 | 0.69 | −0.026 [−0.079, +0.006] |
+| Negative | 500 | 0.13 | 0.13 | −0.002 [−0.015, +0.010] |
+
+Differences are shown to three decimals because they are small.
+
+A = the original long criteria, rerun.
+B = the same criteria with one sentence added: studies whose participants all belong to a subpopulation of the review's population are included even when the subpopulation is not named in the criteria.
+Jev (jev-1.13.0), threshold 0.3. 1,401 records × 2 conditions, all outputs valid.
+Plan fixed before any request.
+
+## Supplementary Table S16. Re-reading disagreements by the same human (assumed probabilities, evaluation 2)
+
+| Strategy | Probability of retaining an included report | Probability of retaining another record | Expected missed included reports (of 335, per human) | Expected sensitivity | Expected reviews reaching the target (of 10) | Share sent to full text | Human effort |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Two humans (union) | Not applicable | Not applicable | 21 | 0.94 | 8 | 0.07 | 1.00 |
+| Second-reviewer strategy, no re-reading | Not applicable | Not applicable | 0 | 1.00 | 10 | 0.17 | 0.50 |
+| Same-human re-reading | 0.75 | 0.05 | 15.9 | 0.95 | 7.16 | 0.05 | 0.56 |
+| Same-human re-reading | 0.75 | 0.10 | 15.9 | 0.95 | 7.16 | 0.06 | 0.56 |
+| Same-human re-reading | 0.75 | 0.25 | 15.9 | 0.95 | 7.16 | 0.08 | 0.56 |
+| Same-human re-reading | 0.75 | 0.50 | 15.9 | 0.95 | 7.16 | 0.11 | 0.56 |
+| Same-human re-reading | 0.85 | 0.05 | 9.5 | 0.97 | 8.47 | 0.06 | 0.56 |
+| Same-human re-reading | 0.85 | 0.10 | 9.5 | 0.97 | 8.47 | 0.06 | 0.56 |
+| Same-human re-reading | 0.85 | 0.25 | 9.5 | 0.97 | 8.47 | 0.08 | 0.56 |
+| Same-human re-reading | 0.85 | 0.50 | 9.5 | 0.97 | 8.47 | 0.11 | 0.56 |
+| Same-human re-reading | 0.95 | 0.05 | 3.2 | 0.99 | 9.65 | 0.06 | 0.56 |
+| Same-human re-reading | 0.95 | 0.10 | 3.2 | 0.99 | 9.65 | 0.06 | 0.56 |
+| Same-human re-reading | 0.95 | 0.25 | 3.2 | 0.99 | 9.65 | 0.08 | 0.56 |
+| Same-human re-reading | 0.95 | 0.50 | 3.2 | 0.99 | 9.65 | 0.11 | 0.56 |
+| Same-human re-reading | 1.00 | 0.05 | 0.0 | 1.00 | 10.00 | 0.06 | 0.56 |
+| Same-human re-reading | 1.00 | 0.10 | 0.0 | 1.00 | 10.00 | 0.06 | 0.56 |
+| Same-human re-reading | 1.00 | 0.25 | 0.0 | 1.00 | 10.00 | 0.08 | 0.56 |
+| Same-human re-reading | 1.00 | 0.50 | 0.0 | 1.00 | 10.00 | 0.11 | 0.56 |
+
+Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each included report and each other record with the probabilities in the table, which are assumed values.
+Values are averaged over the two humans.
+
+Human effort is relative to two humans reading every record. The no-re-reading reference counts one decision per record, and re-reading adds a decision for each disagreement checked again.
+
+## Supplementary Table S17. An open-weight judging model (Decision 2.0 Lux 9B) against Jev on seven development reviews
+
+| Measure | Jev | Lux 9B | Qwen3.8 27B | DeepSeek V4.1 Flash |
+|---|---:|---:|---:|---:|
+| Pooled sensitivity (included reports) | 0.95 | 0.98 | 0.96 | 0.94 |
+| Difference from Jev [95% interval] | ref. | +0.024 [−0.012, +0.059] | +0.010 [0.000, +0.021] | −0.014 [−0.062, +0.012] |
+| Included reports missed (of 209) | 10 | 5 | 8 | 13 |
+| Reviews with sensitivity ≥ 0.95 (of 7) | 5 | 6 | 5 | 4 |
+| Pooled recall (title-and-abstract labels) | 0.86 | 0.87 | 0.87 | 0.77 |
+| Difference from Jev [95% interval] | ref. | +0.010 [−0.003, +0.029] | +0.015 [−0.037, +0.043] | −0.085 [−0.163, −0.012] |
+| Screening-positive records missed (of 412) | 58 | 54 | 52 | 93 |
+| Records sent to human checking | 4,418 | 3,762 | 4,411 | 2,372 |
+| Ratio to Jev | ref. | 0.85 | 1.00 | 0.54 |
+| Median AUC per review | 1.00 | 0.99 | 0.98 | 0.99 |
+| Agreement with Jev (κ, all records) | ref. | 0.64 | 0.69 | 0.54 |
+
+Differences are shown to three decimals because they are small.
+Intervals are review-level bootstrap intervals (2,000 resamples).
+With seven reviews they are unstable. Read the counts first.
+An interval that crosses 0 does not show equivalence or non-inferiority.
+Jev's 10 missed included reports all fall in two reviews. In the full 30 reviews Jev's pooled sensitivity was 0.98, so these seven reviews are not representative of the 30.
+
+Planned on 8 October 2026, after the protocol was fixed.
+Seven of the 30 fixed development reviews, chosen before any request by a seeded shuffle and a cap of 38,000 records: 37,215 records, 209 included reports, 412 screening-positive records.
+Long criteria, prompt v1.13, threshold 0.3, one run per record.
+Lux 9B (served by inference.sh): 37,212 valid outputs, 3 without output (over the 16,384-token input limit, counted as sent to human checking), 0 failures.
+Jev, Qwen3.8 27B and DeepSeek V4.1 Flash use their stored outputs from the development experiment, restricted to the same seven reviews.
+This comparison is not part of either evaluation and does not change the four strategies.
+
+## Supplementary Table S18. Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)
+
+| Stopping level / band | Reviews | Share read, median [Q1–Q3] | One-human effort, median | Sample size, median |
+| --- | --- | --- | --- | --- |
+| First spend test (level 0.025) | 189 | 0.84 [0.60–0.88] | 0.42 | 1,046 |
+| First spend test (level 0.025): positives 0–18 | 44 | 0.98 | Not applicable | Not applicable |
+| First spend test (level 0.025): positives 19–37 | 51 | 0.84 | Not applicable | Not applicable |
+| First spend test (level 0.025): positives 38–56 | 27 | 0.71 | Not applicable | Not applicable |
+| First spend test (level 0.025): positives 57+ | 67 | 0.52 | Not applicable | Not applicable |
+| Single test (level 0.05) | 189 | 0.78 [0.53–0.84] | 0.39 | 932 |
+| Single test (level 0.05): positives 0–18 | 44 | 0.95 | Not applicable | Not applicable |
+| Single test (level 0.05): positives 19–37 | 51 | 0.78 | Not applicable | Not applicable |
+| Single test (level 0.05): positives 38–56 | 27 | 0.64 | Not applicable | Not applicable |
+| Single test (level 0.05): positives 57+ | 67 | 0.47 | Not applicable | Not applicable |
+
+| Stopping level | Specificity | No-false-positive probability, median | Reviews with probability > 0.5 |
+| --- | --- | --- | --- |
+| First spend test (level 0.025) | 0.800 | 4e−102 | 1 |
+| First spend test (level 0.025) | 0.980 | 7e−10 | 2 |
+| First spend test (level 0.025) | 0.995 | 0.005 | 21 |
+| Single test (level 0.05) | 0.800 | 5e−91 | 1 |
+| Single test (level 0.05) | 0.980 | 7e−09 | 2 |
+| Single test (level 0.05) | 0.995 | 0.009 | 25 |
+
+Arithmetic under a perfect ranking, reproduced from the manifest summary.
+The first spend test is made at level 0.025. The single test is one unspent test at level 0.05.
+Band rows show medians only.
+
+Human effort counts one decision per record read relative to two humans reading every record.
+Small probabilities use scientific notation with one significant digit.
 
 ## Supplementary Figure S1. Threshold curves for LLM-only screening
 
 ![](docs/figures/posthoc_p4d.png)
 
-Evaluation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows.
+Evaluation 1. Left: number of reviews reaching 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the 59 reviews that the reliability criterion requires.
 LLM, large language model.
-At threshold 0.15, Jev alone had one review below 0.95 sensitivity and sent 142,775 (37.2%) of the 383,511 records of the 61 reviews combined to full-text assessment.
-At threshold 0.15, LLM-only screening had one review below 0.95 sensitivity and sent 144,151 (37.6%) of the 383,511 records of the 61 reviews combined to full-text assessment.
+At threshold 0.15, 60 of the 61 reviews reached sensitivity 0.95 with Jev alone, which sent 142,775 (37.2%) of the 383,511 records of the 61 reviews combined to full-text assessment.
+At threshold 0.15, 60 of the 61 reviews reached sensitivity 0.95 with LLM-only screening, which sent 144,151 (37.6%) of the 383,511 records of the 61 reviews combined to full-text assessment.
 Thresholds were explored after the results were available.
 
 ## Supplementary Figure S2. Robustness of evaluation 2 and the overlap of the misses

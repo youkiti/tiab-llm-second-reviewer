@@ -19,15 +19,15 @@ EXTERNAL61_RECORDS = 383511
 TEST_REVIEWS = 61
 POSTHOC = "posthoc-astra-20261021/"
 EXISTING = {
-    3: "s09_effort_bands.md",
+    8: "s09_effort_bands.md",
     4: "s08_p1f.md",
-    9: "s13_design_check.md",
-    11: "s20_full_criteria.md",
-    13: "s17_operational_sentence.md",
-    14: "s16_reread.md",
-    15: "s21_open_weight.md",
-    16: "s19_perfect_ranking.md",
-    18: "s22_table2_estimates.md",
+    11: "s13_design_check.md",
+    13: "s20_full_criteria.md",
+    15: "s17_operational_sentence.md",
+    16: "s16_reread.md",
+    17: "s21_open_weight.md",
+    18: "s19_perfect_ranking.md",
+    2: "s22_table2_estimates.md",
 }
 
 
@@ -74,8 +74,7 @@ WORDING = (
     ("keeps each included report with probability Probability of retaining an included report and each other record with probability Probability of retaining another record (assumed values)", "keeps each included report and each other record with the probabilities in the table, which are assumed values"),
     (" (2,000 resamples, master seed 20260719)", " (2,000 resamples)"),
     ("over the 16,384-token input limit. counted as sent to human checking", "over the 16,384-token input limit, counted as sent to human checking"),
-    ("Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in evaluation 1.", "Evaluation 1. Left: number of reviews below 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the two reviews that the criterion allows."),
-    ("had 1 reviews below sensitivity 0.95", "had one review below 0.95 sensitivity"),
+    ("Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in evaluation 1.", "Evaluation 1. Left: number of reviews reaching 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the 59 reviews that the reliability criterion requires."),
     ("The figure compares the observed real human decisions with Jev outputs and summarizes robustness analyses in evaluation 2.", "The figure shows observed and expected counts for each combination of reviewers in evaluation 2."),
 )
 
@@ -104,7 +103,7 @@ def existing_table(path, number):
     for line in body.splitlines():
         if line.startswith("Source:"):
             continue
-        if number == 9 and line.startswith("|"):
+        if number == 11 and line.startswith("|"):
             line = "|" + "|".join(line.split("|")[2:])
         if line.startswith("Reproducibility:"):
             continue
@@ -178,7 +177,7 @@ def build(root, tables):
         fails_min, fails_median, fails_max = (float(row[field]) for field in ("fails_min", "fails_median", "fails_max"))
         assert 0 <= fails_min <= fails_median <= fails_max <= TEST_REVIEWS
         rows.append([name, assumption, sharing, row["level"].capitalize(), row["reps"], proportion3(row["pass_prob"]), f"{TEST_REVIEWS - fails_median:g}", span(TEST_REVIEWS - fails_max, TEST_REVIEWS - fails_min), f"{float(row['misses_mean']):.2f}"])
-    add(2, "Human errors coinciding within studies", ["Strategy", "Human error assumptions", "Within-study errors", "Counting unit", "Simulation runs", "Proportion meeting the reliability criterion", "Reviews reaching 0.95, median", "Range", "Missed included reports or studies, mean"], rows, "Human sensitivity was 0.87 and specificity was 0.80.\nEach row summarizes repeated simulations under the stated assumption about errors shared by reports of the same study.\nThe reliability criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.\nProportions meeting the reliability criterion are shown to three decimals because, with 200 simulation runs, each is a multiple of 0.005.")
+    add(3, "Human errors coinciding within studies", ["Strategy", "Human error assumptions", "Within-study errors", "Counting unit", "Simulation runs", "Proportion meeting the reliability criterion", "Reviews reaching 0.95, median", "Range", "Missed included reports or studies, mean"], rows, "Human sensitivity was 0.87 and specificity was 0.80.\nEach row summarizes repeated simulations under the stated assumption about errors shared by reports of the same study.\nThe reliability criterion uses the one-sided 95% lower confidence limit for the proportion of reviews reaching sensitivity 0.95.\nProportions meeting the reliability criterion are shown to three decimals because, with 200 simulation runs, each is a multiple of 0.005.")
 
     overlap = read_csv(root, POSTHOC + "p4c/sensitivity.csv")
     keep = read_csv(root, EXTERNAL + "analysis/shared-studies-20261022/keep_one.csv")
@@ -204,18 +203,18 @@ def build(root, tables):
     sensitivity = [row for row in read_csv(root, EXTERNAL + "analysis/d31/sensitivity.csv") if row["set"] == "without_d31"]
     for row in sensitivity:
         assert int(row["successes"]) == int(row["evaluable"]) - int(row["failures"])
-    add(7, "Included reports that could not be judged from the title and abstract", ["Strategy after excluding affected reviews", "Reviews", "Reviews reaching 0.95", "Lower limit", "Reliability criterion"], [[NAMES[row["procedure"]], row["evaluable"], int(row["evaluable"]) - int(row["failures"]), limit(row["lower95"]), criterion(row["lower95"])] for row in sensitivity], f"There were {len(applicable)} inclusions not decidable from the title and abstract across {facts['undecidable'][1]} reviews.\nThese counts come from confirmed record assessments and are reported only in aggregate.\nThe table excludes the affected reviews.\nLimits are one-sided 95% lower confidence limits.\nThis sensitivity analysis used a modified assessment procedure conditional on Jev's misses.")
+    add(9, "Included reports that could not be judged from the title and abstract", ["Strategy after excluding affected reviews", "Reviews", "Reviews reaching 0.95", "Lower limit", "Reliability criterion"], [[NAMES[row["procedure"]], row["evaluable"], int(row["evaluable"]) - int(row["failures"]), limit(row["lower95"]), criterion(row["lower95"])] for row in sensitivity], f"There were {len(applicable)} inclusions not decidable from the title and abstract across {facts['undecidable'][1]} reviews.\nThese counts come from confirmed record assessments and are reported only in aggregate.\nThe table excludes the affected reviews.\nLimits are one-sided 95% lower confidence limits.\nThis sensitivity analysis used a modified assessment procedure conditional on Jev's misses.")
 
     sub1 = unique([row for row in read_csv(root, POSTHOC + "p4g/p4g_61.csv") if row["definition"] == "broad_confirmed_count"])
     sub2 = unique([row for row in read_csv(root, POSTHOC + "p4g-vembye/p4g_vembye.csv") if row["definition"] == "broad_confirmed_count" and row["group"] == "subgroup"])
     misses = [int(sub2["records"]) - int(sub2["human_pair_union"]), int(sub2["records"]) - int(sub2["jev_positive"]), int(sub2["human_votes"]) - int(sub2["human_single_or_jev"])]
     facts["subpopulation"] = (int(sub1["records"]), int(sub1["reviews"]), int(sub2["records"]), int(sub2["reviews"]), *misses)
-    add(8, "Unnamed-subpopulation reports (evaluations 1 and 2)", ["Dataset", "Unnamed-subpopulation reports", "Reviews"], [["Evaluation 1", sub1["records"], sub1["reviews"]], ["Evaluation 2", sub2["records"], sub2["reviews"]]], "The counts use the confirmed broad definition.\nEvaluation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.\nEvaluation 2 examined all 335 included reports.\nThese denominators differ.\n" + markdown(["Strategy in evaluation 2", "Missed unnamed-subpopulation reports", "Counting denominator"], [["Dual independent screening", misses[0], sub2["records"]], ["Jev alone", misses[1], sub2["records"]], ["Second-reviewer strategy", misses[2], sub2["human_votes"]]]) + "\n\nThe second-reviewer strategy counts both choices of the retained human.\nEach of the 69 records contributes two combinations.")
+    add(10, "Unnamed-subpopulation reports (evaluations 1 and 2)", ["Dataset", "Unnamed-subpopulation reports", "Reviews"], [["Evaluation 1", sub1["records"], sub1["reviews"]], ["Evaluation 2", sub2["records"], sub2["reviews"]]], "The counts use the confirmed broad definition.\nEvaluation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.\nEvaluation 2 examined all 335 included reports.\nThese denominators differ.\n" + markdown(["Strategy in evaluation 2", "Missed unnamed-subpopulation reports", "Counting denominator"], [["Dual independent screening", misses[0], sub2["records"]], ["Jev alone", misses[1], sub2["records"]], ["Second-reviewer strategy", misses[2], sub2["human_votes"]]]) + "\n\nThe second-reviewer strategy counts both choices of the retained human.\nEach of the 69 records contributes two combinations.")
 
     confirmed = [json.loads(line) for line in (root / POSTHOC / "p4e/judgments_confirmed.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     kinds = Counter(kind for row in confirmed if row["applies"] for kind in set(row["kinds"]))
     facts["eligibility"] = (sum(row["applies"] for row in confirmed), kinds["outcome"])
-    add(10, "Eligibility conditions not passed to Jev", ["Type of omitted condition", "Reviews"], [["Any condition", facts["eligibility"][0]], ["Outcome", kinds["outcome"]], ["Setting", kinds["setting"]], ["Other eligibility condition", kinds["other"]]], "Each review is counted once per type.\nTypes can overlap.\nCounts use the confirmed assessments of the 61 test reviews.")
+    add(12, "Eligibility conditions not passed to Jev", ["Type of omitted condition", "Reviews"], [["Any condition", facts["eligibility"][0]], ["Outcome", kinds["outcome"]], ["Setting", kinds["setting"]], ["Other eligibility condition", kinds["other"]]], "Each review is counted once per type.\nTypes can overlap.\nCounts use the confirmed assessments of the 61 test reviews.")
 
     fits = {}
     for setting, folder in [("0.80", ""), ("0.98", "posthoc-sp98/")]:
@@ -234,7 +233,7 @@ def build(root, tables):
             else:
                 cells.append(interval(row))
         rows.append([name, *cells])
-    add(12, "Human specificity of 0.98", ["Strategy", "Specificity 0.80, estimate [95% CI]", "Specificity 0.98, estimate [95% CI]"], rows, "CI, confidence interval.\nEstimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.\nFor the audit strategies, this proportion counts screening-positive records found during human checking and has a different definition.\nThe preset-depth strategies have no full-text estimate in these analyses.\nChanging human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.")
+    add(14, "Human specificity of 0.98", ["Strategy", "Specificity 0.80, estimate [95% CI]", "Specificity 0.98, estimate [95% CI]"], rows, "CI, confidence interval.\nEstimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.\nFor the audit strategies, this proportion counts screening-positive records found during human checking and has a different definition.\nThe preset-depth strategies have no full-text estimate in these analyses.\nChanging human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.")
 
     strata = read_csv(root, EXTERNAL + "analysis/strata.csv")
     labels = {"r_final<20": "Fewer than 20 included reports", "r_final>=20": "20 or more included reports", "intervention": "Intervention review", "diagnostic": "Diagnostic review", "qualitative": "Qualitative review", "before_2023": "Last search before 2023", "2023_or_later": "Last search in 2023 or later"}
@@ -246,7 +245,7 @@ def build(root, tables):
             assert int(row["successes"]) == int(row["evaluable"]) - int(row["failures"])
             lower = "Descriptive only" if positive(row["described_only"]) else limit(row["lower95"])
             rows.append([name, labels[row["stratum"]], row["evaluable"], int(row["evaluable"]) - int(row["failures"]), lower])
-    add(17, "Results by the planned strata", ["Strategy", "Stratum", "Reviews evaluable", "Reviews reaching 0.95", "Lower limit"], rows, "Limits are one-sided 95% lower confidence limits for the proportion of reviews reaching sensitivity 0.95.\nStrata flagged for description only have no lower limit displayed.\nNo decision about meeting the reliability criterion is made from stratified results.\nSensitivity counts included reports by report.\nLimits that would round to 0.90 are shown to three decimals, because two decimals cannot show whether they exceed 0.90.")
+    add(7, "Results by the planned strata", ["Strategy", "Stratum", "Reviews evaluable", "Reviews reaching 0.95", "Lower limit"], rows, "Limits are one-sided 95% lower confidence limits for the proportion of reviews reaching sensitivity 0.95.\nStrata flagged for description only have no lower limit displayed.\nNo decision about meeting the reliability criterion is made from stratified results.\nSensitivity counts included reports by report.\nLimits that would round to 0.90 are shown to three decimals, because two decimals cannot show whether they exceed 0.90.")
 
     for number, filename in EXISTING.items():
         sections[number] = existing_table(tables / filename, number)
@@ -260,7 +259,7 @@ def build(root, tables):
         records_sent = float(row["fulltext_share_pooled"]) * EXTERNAL61_RECORDS
         if abs(records_sent - round(records_sent)) > 1e-6:
             raise ValueError(f"Full-text share for {row['method']} does not give an integer record count: {records_sent}")
-        threshold_lines.append(f"At threshold 0.15, {'Jev alone' if row['method'] == 'jev' else 'LLM-only screening'} had {row['reviews_below_095']} reviews below sensitivity 0.95 and sent {round(records_sent):,} ({100 * round(records_sent) / EXTERNAL61_RECORDS:.1f}%) of the {EXTERNAL61_RECORDS:,} records of the 61 reviews combined to full-text assessment.")
+        threshold_lines.append(f"At threshold 0.15, {TEST_REVIEWS - int(row['reviews_below_095'])} of the {TEST_REVIEWS} reviews reached sensitivity 0.95 with {'Jev alone' if row['method'] == 'jev' else 'LLM-only screening'}, which sent {round(records_sent):,} ({100 * round(records_sent) / EXTERNAL61_RECORDS:.1f}%) of the {EXTERNAL61_RECORDS:,} records of the 61 reviews combined to full-text assessment.")
     threshold_text = "\n".join(threshold_lines)
     figures = [("Threshold curves for LLM-only screening", "posthoc_p4d.png", "Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in evaluation 1.\nLLM, large language model.\n" + threshold_text + "\nThresholds were explored after the results were available.")]
 

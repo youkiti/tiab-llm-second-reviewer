@@ -1,4 +1,4 @@
-# Table S16: Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)
+# Table S18: Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)
 
 | Stopping level / band | Reviews | Share read, median [Q1–Q3] | One-human effort, median | Sample size, median |
 | --- | --- | --- | --- | --- |

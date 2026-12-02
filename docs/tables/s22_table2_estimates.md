@@ -1,4 +1,4 @@
-# Table S18: Sensitivity and share of records sent to full-text assessment, typical-review estimates (evaluation 1, 61 test reviews)
+# Table S2: Sensitivity and share of records sent to full-text assessment, typical-review estimates (evaluation 1, 61 test reviews)
 
 | Strategy | Human decisions | Sensitivity, typical-review estimate [95% CI] | Share of records sent to full-text assessment, typical-review estimate [95% CI] |
 | --- | --- | --- | --- |

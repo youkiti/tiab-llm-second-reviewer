@@ -1,4 +1,4 @@
-"""Make manuscript Tables 2, 3, S3, S4, S9, S11, S14, S16 and S18.
+"""Make manuscript Tables 2, 3, S8, S4, S11, S13, S16, S18 and S2.
 
 Select and format existing results under --root (default simulation/results);
 only the stated review counts and effort-band medians are grouped here.
@@ -259,7 +259,7 @@ def make_tables(root):
          "Human title-and-abstract decisions in strategy 1 and in the two-human comparator were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
          "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.",
          "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM."], ["judgement", "fit", "descriptive"])
-    add("s22_table2_estimates.md", "Table S18: Sensitivity and share of records sent to full-text assessment, typical-review estimates (evaluation 1, 61 test reviews)",
+    add("s22_table2_estimates.md", "Table S2: Sensitivity and share of records sent to full-text assessment, typical-review estimates (evaluation 1, 61 test reviews)",
         [markdown(["Strategy", "Human decisions", "Sensitivity, typical-review estimate [95% CI]", "Share of records sent to full-text assessment, typical-review estimate [95% CI]"], estimate_rows)],
         ["The rows are those of Table 2. Typical-review estimates come from random-effects models across reviews.",
          "The typical-review estimate of sensitivity rounds to 1.00 for most strategies because most reviews had no miss.",
@@ -303,7 +303,7 @@ def make_tables(root):
             rows.append([label, name, count(len(values)), effort(statistics.median(values))])
     route_rows = [[HYBRID_ROUTES[row["path"]], count(row["reviews"]), effort(float(row["effort_median"]))]
                   for row in csv_rows("hybrid_paths", "path", "reviews", "effort_median") if int(row["reviews"]) > 0]
-    add("s09_effort_bands.md", "Table S3: Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a",
+    add("s09_effort_bands.md", "Table S8: Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a",
         [markdown(["Screening-positive records (r_ta)", "Strategy", "Reviews in band", "Human effort, median"], rows),
          markdown(["Route of strategy 2a", "Reviews", "Human effort, median"], route_rows)],
         ["Grouping by the total number of screening-positive records in each review. Effort is relative to two humans reading every record."], ["effort", "reviews", "hybrid_paths"])
@@ -323,7 +323,7 @@ def make_tables(root):
             raise ValueError(f"{review}: unknown design verdict")
         shortened = quote if len(quote) <= 160 else quote[:159] + "…"
         rows.append([review, shortened, count(len(studies)), count(sum(row["verdict"] == "合う" for row in studies))])
-    add("s13_design_check.md", "Table S9: Study design of studies still missed (study-level count)",
+    add("s13_design_check.md", "Table S11: Study design of studies still missed (study-level count)",
         [markdown(["Review", "Required design (criterion quote)", "Studies read", "Studies whose design matches"], rows)],
         ["Study-level readings; secondary reports of included studies count as one study. Criterion quotes longer than 160 characters are truncated to 159 characters and an ellipsis."], ["readings", "design_input"])
 
@@ -344,7 +344,7 @@ def make_tables(root):
         if int(row["r_final"]) != 2 * 335:
             raise ValueError("Expected 670 = 2 × 335 final-inclusion votes in re-reading rows")
         rows.append(["Same-human re-reading", proportion(row["p_final"]), proportion(row["p_other"]), f"{float(row['expected_missed']) / 2:.1f}", proportion(row["expected_sensitivity"]), f"{float(row['expected_reviews_ge_095']):.2f}", proportion(row["selected_share"]), effort(row["effort"])])
-    add("s16_reread.md", "Table S14: Re-reading disagreements by the same human (assumed probabilities, evaluation 2)",
+    add("s16_reread.md", "Table S16: Re-reading disagreements by the same human (assumed probabilities, evaluation 2)",
         [markdown(["Strategy", "p_final", "p_other", "Expected missed included reports (of 335, per human)", "Expected sensitivity", "Expected reviews reaching the target (of 10)", "Share sent to full text", "Human effort"], rows)],
         ["Re-reading: the same human re-reads records that the human excluded and the LLM (Jev) flagged positive, and keeps each included report with probability p_final and each other record with probability p_other (assumed values). Values are averaged over the two humans.",
          "Human effort is relative to two humans reading every record; the no-re-reading reference counts one decision per record, and re-reading adds a decision for each disagreement checked again."], ["reread", "reference", "human_fit", "human_rules"])
@@ -363,7 +363,7 @@ def make_tables(root):
             value = values["median"]
             formatted = f"{value:.0e}".replace("-", "−") if 0 < value < 0.001 else (proportion3(value) if 0.001 <= value < 0.01 else proportion(value))
             probabilities.append([label, proportion3(specificity), formatted, count(values["reviews_gt_0_5"])])
-    add("s19_perfect_ranking.md", "Table S16: Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)",
+    add("s19_perfect_ranking.md", "Table S18: Arithmetic for active learning: a perfect ranking with the spend stopping test (development data, 189 reviews)",
         [markdown(["Stopping level / band", "Reviews", "Share read, median [Q1–Q3]", "One-human effort, median", "Sample size, median"], rows),
          markdown(["Stopping level", "Specificity", "No-false-positive probability, median", "Reviews with probability > 0.5"], probabilities)],
         ["Arithmetic under a perfect ranking, reproduced from the manifest summary. The first spend test is made at level 0.025; the single test is one unspent test at level 0.05. Band rows show medians only.",
@@ -379,7 +379,7 @@ def make_tables(root):
     for row in csv_rows("strata", "group", "n", "share_a", "share_c", "diff", "diff_low", "diff_high"):
         strata_rows.append([group_names[row["group"]], count(row["n"]), proportion(row["share_a"]), proportion(row["share_c"]), interval(row, "diff", "diff_low", "diff_high", proportion3)])
     flips = index(csv_rows("flips", "set", "flips", "compared"), "set")[("T1_all",)]
-    add("s20_full_criteria.md", "Table S11: Jev rerun with the full eligibility criteria",
+    add("s20_full_criteria.md", "Table S13: Jev rerun with the full eligibility criteria",
         [markdown(["T1 group", "n", "Reviews", "Positive A", "Positive C", "Rescued", "Lost", "Share difference C − A [low, high]"], rows),
          markdown(["T2 stratum", "n", "Share positive A", "Share positive C", "Difference C − A [low, high]"], strata_rows)],
         [f"Noise (same criteria rerun): {count(flips['flips'])} flips of {count(flips['compared'])} T1 records.",

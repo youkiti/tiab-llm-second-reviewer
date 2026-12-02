@@ -1,4 +1,4 @@
-# Table S3: Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a
+# Table S8: Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a
 
 | Screening-positive records (r_ta) | Strategy | Reviews in band | Human effort, median |
 | --- | --- | --- | --- |
