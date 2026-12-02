@@ -1,7 +1,7 @@
 {
   "note": "scripts/tripod_pages.py record writes this file, which describes the manuscript from which the page numbers in docs/tripod_llm_checklist.md were drawn.",
   "1.5": {
-    "text_sha256": "cbd69a4ac8496306c362c171851dfc3f545b6368493ffeb3be5fb2376333c69b",
+    "text_sha256": "75c3a54d39c32772b6b20023d1d7307547b0593deacdea237605489fcb8c4d7e",
     "reference_docx_sha256": "814aecf7e573780815a3d15e18af756ee2e5579f2f7aca09cd6556a910bf368c",
     "figure_sizes": {
       "strategies_figure1.png": [
@@ -18,11 +18,11 @@
       ]
     },
     "layout_code_sha256": "da43bb78140965e3b9123e49162465dfe488e2f696d334bbc1d1837b2cff84ba",
-    "checklist_pages_sha256": "532da8c07c66b3933efa2748bde28e7085b0cd19763fe48498b569994fe2003a",
+    "checklist_pages_sha256": "406df28cb29aa4716ce2f899e15e7f0dbb4acc96a889d8bc4f21ae7f193461c0",
     "recorded_on": "2026-12-02"
   },
   "1": {
-    "text_sha256": "cbd69a4ac8496306c362c171851dfc3f545b6368493ffeb3be5fb2376333c69b",
+    "text_sha256": "75c3a54d39c32772b6b20023d1d7307547b0593deacdea237605489fcb8c4d7e",
     "reference_docx_sha256": "814aecf7e573780815a3d15e18af756ee2e5579f2f7aca09cd6556a910bf368c",
     "figure_sizes": {
       "strategies_figure1.png": [
@@ -39,7 +39,7 @@
       ]
     },
     "layout_code_sha256": "da43bb78140965e3b9123e49162465dfe488e2f696d334bbc1d1837b2cff84ba",
-    "checklist_pages_sha256": "a57e3fb3f6efbd1dd6553881556664a2f2d03cf99c7f16b7b851f9ec699b971d",
+    "checklist_pages_sha256": "76b44c472ec6f1ff0f646ddc29aa9280f0e7ea2b59ea927884ab803fb9e63d2b",
     "recorded_on": "2026-12-02"
   }
 }

@@ -1,4 +1,4 @@
-"""Make manuscript Tables 2, 3, S3, S4, S9, S11, S14 and S16.
+"""Make manuscript Tables 2, 3, S3, S4, S9, S11, S14, S16 and S18.
 
 Select and format existing results under --root (default simulation/results);
 only the stated review counts and effort-band medians are grouped here.
@@ -203,6 +203,7 @@ def make_tables(root):
     fits = index(csv_rows("fit", "procedure", "measure", "re", "re_lo", "re_hi", "pooled", "tau_zero", "boundary_mass", "unstable", "sparse", "fitted"), "procedure", "measure")
     descriptive = index(csv_rows("descriptive", "procedure", "measure", "events", "total", "fn_final", "reviews_with_fn"), "procedure", "measure")
     rows = []
+    estimate_rows = []
     audit_shares = set()
     diagnostics["fallbacks"] = []
     diagnostics["missing_fulltext"] = []
@@ -245,15 +246,23 @@ def make_tables(root):
         if not float(row["effort_q1"]) <= float(row["effort_median"]) <= float(row["effort_q3"]):
             raise ValueError(f"{procedure}: effort quartiles do not contain the median")
         effort_cell = interval(row, "effort_median", "effort_q1", "effort_q3", effort)
-        rows.append([*TABLE2_LABELS[procedure], count(successes), criterion, effort_cell, f"{count(desc['events'])}/{count(desc['total'])}", f"{count(row['fn_final'])} ({count(row['reviews_with_fn'])})", sensitivity_cell, full_cell])
+        rows.append([*TABLE2_LABELS[procedure], count(successes), criterion, effort_cell, f"{count(desc['events'])}/{count(desc['total'])}", f"{count(row['fn_final'])} ({count(row['reviews_with_fn'])})"])
+        estimate_rows.append([*TABLE2_LABELS[procedure], sensitivity_cell, full_cell])
     if len(audit_shares) != 1:
         raise ValueError("strategies 2a and 2b differ in the share found by human checking")
     audit_share = audit_shares.pop()
     add("table2.md", "Table 2: The four strategies against the reliability criterion (evaluation 1, 61 test reviews)",
-        [markdown(["Strategy", "Human decisions", "Reviews reaching the sensitivity target, n of 61", "Reliability criterion met (59 or more)", "Human effort, median [IQR]", "Included reports caught, n/N", "Included reports missed, n (reviews with a miss)", "Sensitivity, typical-review estimate [95% CI]", "Share of records sent to full-text assessment, typical-review estimate [95% CI]"], rows)],
+        [markdown(["Strategy", "Human decisions", "Reviews reaching the sensitivity target, n of 61", "Reliability criterion met (59 or more)", "Human effort, median [IQR]", "Included reports caught, n/N", "Included reports missed, n (reviews with a miss)"], rows)],
         ["The strategies and their settings were fixed before evaluation 1. Each of the eight rows of strategies 1 to 4 (a strategy under one setting) was judged separately. A row met the reliability criterion when at least 59 of the 61 reviews reached the sensitivity target of 0.95, which corresponds to a one-sided 95% lower confidence limit above 0.90 for the proportion of reviews reaching the target (limits in Supplementary Table S5). The comparator rows were not judged. Human effort is relative to two humans reading every record. Included reports were counted by report.",
          "Included reports missed are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.",
-         "Included reports caught, n/N, is the pooled count over all 61 reviews. The typical-review estimate of sensitivity rounds to 1.00 for most strategies because most reviews had no miss.",
+         "Included reports caught, n/N, is the pooled count over all 61 reviews.",
+         "Human title-and-abstract decisions in strategy 1 and in the two-human comparator were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
+         "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.",
+         "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM."], ["judgement", "fit", "descriptive"])
+    add("s22_table2_estimates.md", "Table S18: Sensitivity and share of records sent to full-text assessment, typical-review estimates (evaluation 1, 61 test reviews)",
+        [markdown(["Strategy", "Human decisions", "Sensitivity, typical-review estimate [95% CI]", "Share of records sent to full-text assessment, typical-review estimate [95% CI]"], estimate_rows)],
+        ["The rows are those of Table 2. Typical-review estimates come from random-effects models across reviews.",
+         "The typical-review estimate of sensitivity rounds to 1.00 for most strategies because most reviews had no miss.",
          "Human title-and-abstract decisions in strategy 1 and in the two-human comparator were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
          "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.",
          "‡ Footnote to the sensitivity marked ‡ (preset-depth rule 3 in this table): the model estimate lies at the boundary of the parameter space and should not be read as a summary.",
@@ -270,16 +279,16 @@ def make_tables(root):
     settings = {"se0.87_sp0.8_corr-none": "Sensitivity 0.87, specificity 0.80, independent errors", "se0.87_sp0.8_corr-primary": "Sensitivity 0.87, specificity 0.80, correlated errors", "perfect": "Error-free human"}
     rows = []
     diagnostics["perfect_human_effort"] = {}
-    for row in csv_rows("imperfect", "config", "procedure", "fails", "misses", "pooled_sens", "effort_median"):
+    for row in csv_rows("imperfect", "config", "procedure", "reviews", "fails", "misses", "pooled_sens", "effort_median"):
         if row["config"] == "perfect" and row["procedure"] in ("s2a_hybrid", "s2b_adaptive"):
             single = float(row["effort_median"])
             double = float(judgements[(row["procedure"],)]["effort_median"])
             if not math.isclose(2 * single, double, abs_tol=1e-12):
                 raise ValueError(f"{row['procedure']}: perfect-human effort does not double to Table 2")
             diagnostics["perfect_human_effort"][row["procedure"]] = {"s8": single, "table2": double}
-        rows.append([settings[row["config"]], names[row["procedure"]], count(row["fails"]), count(row["misses"]), proportion(row["pooled_sens"]), effort(row["effort_median"])])
+        rows.append([settings[row["config"]], names[row["procedure"]], count(int(row["reviews"]) - int(row["fails"])), count(row["misses"]), proportion(row["pooled_sens"]), effort(row["effort_median"])])
     add("s08_p1f.md", "Table S4: Strategies 2 and 3 with the same imperfect human as strategy 1",
-        [markdown(["Setting", "Strategy", "Reviews below 0.95", "Missed included reports", "Pooled sensitivity", "Human effort, median"], rows)],
+        [markdown(["Setting", "Strategy", "Reviews reaching 0.95", "Missed included reports", "Pooled sensitivity", "Human effort, median"], rows)],
         ["All input settings, including the error-free-human reference, are shown. Effort is reproduced from this input without rescaling.",
          "Effort here counts one decision per record checked by the single human; Table 2 counts two decisions per record checked, so the error-free-human values 0.44 and 0.47 correspond to 0.87 and 0.94 in Table 2."], ["imperfect", "judgement"])
 

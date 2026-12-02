@@ -289,7 +289,7 @@ def main():
     markdown = ["| " + " | ".join(HEADERS) + " |", "| " + " | ".join(["---"] * 4) + " |"]
     markdown.extend("| " + " | ".join(row) + " |" for row in table)
     markdown.extend(["", "For counts, values are shown as total followed by median per review [first quartile, third quartile]. For percentages, values are median per review [first quartile, third quartile]. Review counts are shown as n (%). Evaluation 2: 10 real-decision reviews, with dual-screening decisions from published data. Of its 517 included reports, 335 had two decisions and were used in the analyses. Because the review team's consensus defines the title-and-abstract labels and the included reports in the Cochrane reviews, the simulated decisions apply to the second-reviewer strategy and to dual independent screening. Strategies 2 and 3 assume error-free human checking, which reveals the review team's title-and-abstract label. Review type in the development and test reviews followed the eligibility sections of each Cochrane review: index tests for diagnostic accuracy, phenomena of interest for qualitative, otherwise intervention. For evaluation 2, we read review type and the month of the last search from the published reviews."])
-    markdown[-1] += " Review characteristics are listed first, and the counts describe the data, not the results of any strategy."
+    markdown[-1] += " The table describes the reviews and their records, not the results of any strategy."
     (args.out / "table1.md").write_text("\n".join(markdown) + "\n", encoding="utf-8")
     manifest = dict(commit=commit, post_hoc=True, quartile_method="statistics.quantiles exclusive",
                     inputs={name: dict(path=str(path.resolve()), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
