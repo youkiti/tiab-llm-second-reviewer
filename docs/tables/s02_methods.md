@@ -11,7 +11,7 @@ All settings below were fixed in protocol v2.0 (PROTOCOL.md chapters 10, 11 and 
 
 ## Human error model (strategy 1 and dual independent screening)
 
-A human reviewer sends a record to full-text review with probability 0.87 when the record is a included report, 0.87 when it is positive only at title-and-abstract, and 0.20 when it is negative at title-and-abstract (specificity 0.80). These values come from the single-screening arm of a randomised trial (Gartlehner et al. 2020); applying its specificity to the title-and-abstract negatives and using the same probability for the two positive groups are additional assumptions without measurements.
+A human reviewer sends a record to full-text review with probability 0.87 when the record is an included report, 0.87 when it is positive only at title-and-abstract, and 0.20 when it is negative at title-and-abstract (specificity 0.80). These values come from the single-screening arm of a randomised trial (Gartlehner et al. 2020); applying its specificity to the title-and-abstract negatives and using the same probability for the two positive groups are additional assumptions without measurements.
 
 Errors are correlated through a Gaussian copula at two pre-specified levels, and both were run:
 
