@@ -85,6 +85,8 @@ def load_p4d(path):
             raise ValueError(f"{path}: expected {N_REVIEWS} reviews for {cell}")
         if not 0 <= int(row["reviews_below_095"]) <= N_REVIEWS:
             raise ValueError(f"{path}: invalid reviews_below_095 for {cell}")
+        if int(row["evaluable"]) != N_REVIEWS or int(row["reviews_ge_095"]) + int(row["reviews_below_095"]) != N_REVIEWS:
+            raise ValueError(f"{path}: expected all {N_REVIEWS} reviews evaluable for {cell}")
         if not 0 <= float(row["fulltext_share_pooled"]) <= 1:
             raise ValueError(f"{path}: invalid fulltext_share_pooled for {cell}")
     return cells
@@ -176,7 +178,7 @@ def plot_p4d(cells):
         counts[field] = {}
         for (method, label), color, marker in zip(METHODS, COLORS, MARKERS):
             if field == "reviews_reaching_095":
-                ys = [N_REVIEWS - int(cells[method, threshold]["reviews_below_095"]) for threshold in THRESHOLDS]
+                ys = [int(cells[method, threshold]["reviews_ge_095"]) for threshold in THRESHOLDS]
             else:
                 ys = [float(cells[method, threshold][field]) for threshold in THRESHOLDS]
             ax.plot(THRESHOLDS, ys, color=color, marker=marker, label=label, markersize=3)
