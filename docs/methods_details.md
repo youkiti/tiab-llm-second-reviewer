@@ -48,7 +48,7 @@ The prompt is in `experiments/tiab_exp/prompt.py` and `docs/probability_output_s
 | External validation 1 | 2026-10-08 | 2026-10-08 |
 | External validation 2 | 2026-10-08 | 2026-10-08 |
 
-The reruns in Supplementary Tables S11 and S13 ran on 2026-10-23 and 2026-10-21.
+The reruns in Supplementary Tables S13 and S15 ran on 2026-10-23 and 2026-10-21.
 
 ## Compute
 
@@ -64,7 +64,7 @@ The hours for development cover all runs on these reviews and CD014513, and for 
 
 ## Prompt
 
-The prompt comes from an earlier replication with Jev. Version 1.13 added one sentence so that a record is not excluded only because information is missing. This addition followed from systematic-review principle and not from model results. No other prompt wording was compared. The one comparison concerned the criteria text, the Selection criteria section of the abstract against the long criteria, in 30 development reviews chosen at random with Jev (158,507 records). The long criteria sent 0.77 times as many records to human checking, with pooled sensitivity for final inclusions of 0.978 against 0.971. No numerical rule was set. The prompt text was not developed on review data, and no review of the external validations was used. The sentence added in Supplementary Table S13 was written after the subpopulation-type inclusions of external validation 1 had been read.
+The prompt comes from an earlier replication with Jev. Version 1.13 added one sentence so that a record is not excluded only because information is missing. This addition followed from systematic-review principle and not from model results. No other prompt wording was compared. The one comparison concerned the criteria text, the Selection criteria section of the abstract against the long criteria, in 30 development reviews chosen at random with Jev (158,507 records). The long criteria sent 0.77 times as many records to human checking, with pooled sensitivity for final inclusions of 0.978 against 0.971. No numerical rule was set. The prompt text was not developed on review data, and no review of the external validations was used. The sentence added in Supplementary Table S15 was written after the subpopulation-type inclusions of external validation 1 had been read.
 
 ## Added labels
 

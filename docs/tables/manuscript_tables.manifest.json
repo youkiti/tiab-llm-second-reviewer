@@ -1,6 +1,6 @@
 {
-  "commit": "c53ca816ca44eb837a5c087a8700bc2bc970b9a4",
-  "script": "C:\\tmp\\wt-tiab-pr158\\scripts\\make_manuscript_tables.py",
+  "commit": "d7d205b9319f3f4e9fc3e0717f1c383f9e5ef5e5",
+  "script": "C:\\tmp\\wt-tiab-readability\\scripts\\make_manuscript_tables.py",
   "inputs": {
     "hybrid_paths": {
       "path": "external61-20261008/analysis/hybrid_paths.csv",
@@ -77,6 +77,7 @@
   },
   "outputs": [
     "table2.md",
+    "s22_table2_estimates.md",
     "table3.md",
     "s08_p1f.md",
     "s09_effort_bands.md",

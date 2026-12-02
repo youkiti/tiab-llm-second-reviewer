@@ -1,4 +1,4 @@
-# Table S11: Jev rerun with the full eligibility criteria
+# Table S13: Jev rerun with the full eligibility criteria
 
 | T1 group | n | Reviews | Positive A | Positive C | Rescued | Lost | Share difference C − A [low, high] |
 | --- | --- | --- | --- | --- | --- | --- | --- |

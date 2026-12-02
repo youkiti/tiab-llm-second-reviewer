@@ -85,6 +85,8 @@ def load_p4d(path):
             raise ValueError(f"{path}: expected {N_REVIEWS} reviews for {cell}")
         if not 0 <= int(row["reviews_below_095"]) <= N_REVIEWS:
             raise ValueError(f"{path}: invalid reviews_below_095 for {cell}")
+        if int(row["evaluable"]) != N_REVIEWS or int(row["reviews_ge_095"]) + int(row["reviews_below_095"]) != N_REVIEWS:
+            raise ValueError(f"{path}: expected all {N_REVIEWS} reviews evaluable for {cell}")
         if not 0 <= float(row["fulltext_share_pooled"]) <= 1:
             raise ValueError(f"{path}: invalid fulltext_share_pooled for {cell}")
     return cells
@@ -155,7 +157,7 @@ def plot_p1a(cells):
         ax.set_xticks(SENSITIVITIES)
         ax.set_ylim(0, 1)
         style_axis(ax)
-    axes[0].set_ylabel("Proportion of 200 simulation runs\nmeeting the reliability criterion (≤2 reviews below 0.95)")
+    axes[0].set_ylabel("Proportion of 200 simulation runs\nmeeting the reliability criterion (≥59 reviews reaching 0.95)")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=2, frameon=False,
                title="Latent correlation, human–Jev / human–human")
@@ -168,14 +170,17 @@ def plot_p1a(cells):
 def plot_p4d(cells):
     fig, axes = plt.subplots(1, 2, figsize=(12, 6))
     panels = (
-        ("reviews_below_095", "Reviews below sensitivity 0.95 (of 61)"),
+        ("reviews_reaching_095", "Reviews reaching sensitivity 0.95 (of 61)"),
         ("fulltext_share_pooled", "Share of records sent to full text (pooled)"),
     )
     counts = {}
     for ax, (field, ylabel) in zip(axes, panels):
         counts[field] = {}
         for (method, label), color, marker in zip(METHODS, COLORS, MARKERS):
-            ys = [float(cells[method, threshold][field]) for threshold in THRESHOLDS]
+            if field == "reviews_reaching_095":
+                ys = [int(cells[method, threshold]["reviews_ge_095"]) for threshold in THRESHOLDS]
+            else:
+                ys = [float(cells[method, threshold][field]) for threshold in THRESHOLDS]
             ax.plot(THRESHOLDS, ys, color=color, marker=marker, label=label, markersize=3)
             counts[field][method] = len(ys)
         ax.axvline(0.30, color="#555555", linestyle=":", label="Threshold in the main analysis")
@@ -184,8 +189,8 @@ def plot_p4d(cells):
         ax.set_xlim(0.05, 0.95)
         ax.set_xticks((0.05, 0.15, 0.30, 0.45, 0.60, 0.75, 0.95))
         style_axis(ax)
-    axes[0].axhline(2, color="#555555", linestyle="--", label="Reliability criterion allows 2")
-    axes[0].set_ylim(0, 61)
+    axes[0].axhline(59, color="#555555", linestyle="--", label="Reliability criterion requires 59")
+    axes[0].set_ylim(0, 62)
     axes[1].set_ylim(0, 1)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.025), ncol=2, frameon=False)
