@@ -25,6 +25,8 @@
 
 英文の案：*Reviewers conducting de novo systematic reviews can screen titles and abstracts with an LLM as the second reviewer instead of a second human.*（2026-10-26 に用語の統一（10節）に合わせて改めた。その前の案は *... with one human and a large language model instead of two independent humans.*。さらに以前の案は、条件を並べた *Among the fixed configurations we tested ...* で、その内容は結果と限界に移す。）
 
+2026-12-02：結論の強さを「前向きの検証を支持する」にそろえた。要旨は野間先生の案（PR #157）で *These findings support prospective evaluation of an LLM as the second reviewer.* にし、考察の末尾も同じ強さに直した（*In summary, these findings support prospective evaluation of an LLM as the second reviewer, in place of a second human, ...*）。実データで Jev の見落としが2件しかなく誤りの依存を評価しきれないため。研究責任者のカードの選択（2026-12-02）。上の日本語の bottom line は、そのときの記録として残す。
+
 ## 2. 問いと位置づけ
 
 問いは「リファレンススタンダードの無い新規のレビューで、人の確認をどこにどれだけ残せば、レビューごとの見落としを抑えられるか」とする。「半減」はその答えの一つとして見せる。
