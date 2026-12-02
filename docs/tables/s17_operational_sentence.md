@@ -10,9 +10,9 @@ A = the original long criteria, rerun; B = the same criteria with one sentence a
 | A | 3 |
 | B | 6 |
 
-Paired A and B: 3 rescued (A negative, B positive), 0 lost. Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interval +0.02, +0.27]. Noise: rerunning the same criteria moved 7 of 66 records in this set and 1 of 335 in evaluation 2 across 0.3, all from negative to positive.
+Paired A and B: 3 rescued (A negative, B positive), 0 lost. Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interval +0.02, +0.27]. Noise: rerunning the same criteria moved 7 of 66 records in this set and 1 of 335 in the real-decision reviews across 0.3, all from negative to positive.
 
-**Evaluation 2, included reports (335 records)**
+**Real-decision reviews, included reports (335 records)**
 
 | Set | n | A positive | B positive | Lost under B |
 |---|---:|---:|---:|---:|
@@ -21,7 +21,7 @@ Paired A and B: 3 rescued (A negative, B positive), 0 lost. Difference in share 
 | Other included reports | 266 | 265 | 262 | 3 |
 | All | 335 | 334 | 327 | 7 |
 
-**Records that are not included reports (evaluation 2, 1,000 records, 500 per stratum)**
+**Records that are not included reports (real-decision reviews, 1,000 records, 500 per stratum)**
 
 | Title-and-abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
 |---|---:|---:|---:|---|

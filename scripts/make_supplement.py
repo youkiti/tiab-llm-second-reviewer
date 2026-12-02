@@ -15,7 +15,7 @@ NAMES = dict(PROCEDURES)
 EXTERNAL = "external61-20261008/"
 # Number of records of the 61 external-validation-1 reviews, as stated in docs/manuscript_draft.md (Results, threshold paragraph).
 EXTERNAL61_RECORDS = 383511
-# The p1c runs cover the 61 test reviews of evaluation 1 for both report and study counting.
+# The p1c runs cover the 61 test reviews for both report and study counting.
 TEST_REVIEWS = 61
 POSTHOC = "posthoc-astra-20261021/"
 EXISTING = {
@@ -74,8 +74,8 @@ WORDING = (
     ("keeps each included report with probability Probability of retaining an included report and each other record with probability Probability of retaining another record (assumed values)", "keeps each included report and each other record with the probabilities in the table, which are assumed values"),
     (" (2,000 resamples, master seed 20260719)", " (2,000 resamples)"),
     ("over the 16,384-token input limit. counted as sent to human checking", "over the 16,384-token input limit, counted as sent to human checking"),
-    ("Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in evaluation 1.", "Evaluation 1. Left: number of reviews reaching 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the 59 reviews that the reliability criterion requires."),
-    ("The figure compares the observed real human decisions with Jev outputs and summarizes robustness analyses in evaluation 2.", "The figure shows observed and expected counts for each combination of reviewers in evaluation 2."),
+    ("Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in the test reviews.", "Test reviews. Left: number of reviews reaching 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the 59 reviews that the reliability criterion requires."),
+    ("The figure compares the observed real human decisions with Jev outputs and summarizes robustness analyses in the real-decision reviews.", "The figure shows observed and expected counts for each combination of reviewers in the real-decision reviews."),
 )
 
 
@@ -209,7 +209,7 @@ def build(root, tables):
     sub2 = unique([row for row in read_csv(root, POSTHOC + "p4g-vembye/p4g_vembye.csv") if row["definition"] == "broad_confirmed_count" and row["group"] == "subgroup"])
     misses = [int(sub2["records"]) - int(sub2["human_pair_union"]), int(sub2["records"]) - int(sub2["jev_positive"]), int(sub2["human_votes"]) - int(sub2["human_single_or_jev"])]
     facts["subpopulation"] = (int(sub1["records"]), int(sub1["reviews"]), int(sub2["records"]), int(sub2["reviews"]), *misses)
-    add(10, "Unnamed-subpopulation reports (evaluations 1 and 2)", ["Dataset", "Unnamed-subpopulation reports", "Reviews"], [["Evaluation 1", sub1["records"], sub1["reviews"]], ["Evaluation 2", sub2["records"], sub2["reviews"]]], "The counts use the confirmed broad definition.\nEvaluation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.\nEvaluation 2 examined all 335 included reports.\nThese denominators differ.\n" + markdown(["Strategy in evaluation 2", "Missed unnamed-subpopulation reports", "Counting denominator"], [["Dual independent screening", misses[0], sub2["records"]], ["Jev alone", misses[1], sub2["records"]], ["Second-reviewer strategy", misses[2], sub2["human_votes"]]]) + "\n\nThe second-reviewer strategy counts both choices of the retained human.\nEach of the 69 records contributes two combinations.")
+    add(10, "Unnamed-subpopulation reports (test and real-decision reviews)", ["Dataset", "Unnamed-subpopulation reports", "Reviews"], [["Test reviews", sub1["records"], sub1["reviews"]], ["Real-decision reviews", sub2["records"], sub2["reviews"]]], "The counts use the confirmed broad definition.\nIn the test reviews, we examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.\nIn the real-decision reviews, we examined all 335 included reports.\nThese denominators differ.\n" + markdown(["Strategy in the real-decision reviews", "Missed unnamed-subpopulation reports", "Counting denominator"], [["Dual independent screening", misses[0], sub2["records"]], ["Jev alone", misses[1], sub2["records"]], ["Second-reviewer strategy", misses[2], sub2["human_votes"]]]) + "\n\nThe second-reviewer strategy counts both choices of the retained human.\nEach of the 69 records contributes two combinations.")
 
     confirmed = [json.loads(line) for line in (root / POSTHOC / "p4e/judgments_confirmed.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     kinds = Counter(kind for row in confirmed if row["applies"] for kind in set(row["kinds"]))
@@ -262,7 +262,7 @@ def build(root, tables):
             raise ValueError(f"Full-text share for {row['method']} does not give an integer record count: {records_sent}")
         threshold_lines.append(f"At threshold 0.15, {row['reviews_ge_095']} of the {TEST_REVIEWS} reviews reached sensitivity 0.95 with {'Jev alone' if row['method'] == 'jev' else 'LLM-only screening'}, which sent {round(records_sent):,} ({100 * round(records_sent) / EXTERNAL61_RECORDS:.1f}%) of the {EXTERNAL61_RECORDS:,} records of the 61 reviews combined to full-text assessment.")
     threshold_text = "\n".join(threshold_lines)
-    figures = [("Threshold curves for LLM-only screening", "posthoc_p4d.png", "Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in evaluation 1.\nLLM, large language model.\n" + threshold_text + "\nThresholds were explored after the results were available.")]
+    figures = [("Threshold curves for LLM-only screening", "posthoc_p4d.png", "Curves show sensitivity and the proportion sent to full-text assessment as the positivity threshold changes in the test reviews.\nLLM, large language model.\n" + threshold_text + "\nThresholds were explored after the results were available.")]
 
     patterns = defaultdict(lambda: [0, 0.0])
     for row in read_csv(root, POSTHOC + "p3/p3b_patterns.csv"):
@@ -281,7 +281,7 @@ def build(root, tables):
         values = [float(row["sensitivity"]) for row in selected]
         facts["leave_one_out"][key] = (min(values), max(values))
         loo_rows.append([name, len(selected), span(min(values), max(values), proportion)])
-    figures.append(("Robustness of evaluation 2 and the overlap of the misses", "vembye_overlap.png", "The figure compares the observed real human decisions with Jev outputs and summarizes robustness analyses in evaluation 2.\nThe eight patterns below are summed across reviews among included reports.\nExpected counts assume independent decisions within each review and are then summed.\nBoth humans missed 21 included reports caught by Jev, compared with 19.1 expected under independence.\n\n" + pattern_table + "\n\n" + markdown(["Strategy", "Leave-one-review-out analyses", "Pooled sensitivity, range"], loo_rows) + "\n\nEach analysis omits one review.\nFor one-human strategies, both choices of the retained human contribute to the pooled count."))
+    figures.append(("Robustness of the real-decision reviews and the overlap of the misses", "vembye_overlap.png", "The figure compares the observed real human decisions with Jev outputs and summarizes robustness analyses in the real-decision reviews.\nThe eight patterns below are summed across reviews among included reports.\nExpected counts assume independent decisions within each review and are then summed.\nBoth humans missed 21 included reports caught by Jev, compared with 19.1 expected under independence.\n\n" + pattern_table + "\n\n" + markdown(["Strategy", "Leave-one-review-out analyses", "Pooled sensitivity, range"], loo_rows) + "\n\nEach analysis omits one review.\nFor one-human strategies, both choices of the retained human contribute to the pooled count."))
     figures.append(("Between-review variation in disagreement between Jev and the reference labels", "literal_gap.png", "Each point represents one review.\nThe horizontal axis is the proportion of included reports that Jev called negative at the threshold of 0.3.\nThe vertical axis is the proportion of records with a Jev probability of at least 0.9 that were excluded at title-and-abstract screening.\nRecords without a title-and-abstract reference label are excluded from the vertical-axis denominator.\nReviews with no strongly positive records have no vertical-axis estimate.\nThe initial definition used all Jev positives at the threshold of 0.3 for the vertical-axis denominator.\nThe plotted definition was changed after the results were available.\nThe two definitions have different denominators.\nDisagreement includes Jev's own errors and cannot separate model error from differences in interpretation of eligibility criteria."))
     gap = read_csv(root, "humanvotes-ai-20261008/analysis/literal-gap-20261026/reviews.csv")
     repo = Path(__file__).resolve().parent.parent
@@ -293,7 +293,7 @@ def build(root, tables):
         if row["set"] == "vembye":
             row["final"] = humanvotes_facts[row["review"]]["final_inclusions"]
     gap_rows = []
-    for dataset, name in [("external61", "Evaluation 1"), ("vembye", "Evaluation 2")]:
+    for dataset, name in [("external61", "Test reviews"), ("vembye", "Real-decision reviews")]:
         for field, denominator, definition in [
             ("broader", "final", "Included reports called negative (threshold 0.3)"),
             ("narrower", "jev_pos_ta_known", "Title-and-abstract exclusions among positives (threshold 0.3)"),

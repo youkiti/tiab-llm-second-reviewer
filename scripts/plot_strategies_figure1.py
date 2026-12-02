@@ -78,9 +78,9 @@ def draw_panel_a(ax, top, left=0.10, right=6.14):
             ha="center", va="bottom", fontsize=6.5, color=MUTED)
     ax.text((centres[1] + centres[2]) / 2, y_note, "added later",
             ha="center", va="bottom", fontsize=6.5, color=MUTED)
-    stages = [("Development", "186 Cochrane reviews"),
-              ("Evaluation 1", "61 test reviews"),
-              ("Evaluation 2", "10 real-decision reviews")]
+    stages = [("Development reviews", "186 Cochrane reviews"),
+              ("Test reviews", "61 Cochrane reviews"),
+              ("Real-decision reviews", "10 reviews")]
     for cx, (name, count) in zip(centres, stages):
         ax.text(cx, y_name, name, ha="center", va="top", fontsize=7, fontweight="bold", color=INK)
         ax.text(cx, y_name - 0.13, count, ha="center", va="top", fontsize=6.5, color=INK)

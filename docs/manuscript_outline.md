@@ -134,6 +134,8 @@
 
 この表は、上の 2026-11-08 の「呼び方」と 10 節の用語の決定より新しい。プロトコル・計画書・決定ログの語は変えない（原稿の語だけ）。
 
+呼び方（2026-12-02、研究責任者のカード「test・real-decision に寄せる」）：本文で「evaluation 1」「evaluation 2」を名前として使わず、61件を the test reviews、10件を the real-decision reviews で通す（PR #162）。見出しは「Test reviews, primary analysis: which strategies met the reliability criterion」「Test reviews, robustness of the primary analysis」「Test reviews, explaining the results」「The 10 real-decision reviews」、Methods の「Analysis of the real-decision reviews」。表と図の題も同じ。下の 2026-12-01 の見出しの表と、2026-11-08 の「呼び方」は、この決定より古い。
+
 原稿の見出し（2026-12-01）：
 
 | 原稿の見出し | 事前か事後か | 中身 |

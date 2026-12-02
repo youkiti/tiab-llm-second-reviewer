@@ -1,4 +1,4 @@
-# Table 3: Evaluation 2 (10 real-decision reviews)
+# Table 3: The 10 real-decision reviews
 
 | Strategy | Included reports caught, n/N (proportion) | What N counts | Reviews with a missed included report, n of 10 | Share of records sent to full-text assessment, typical-review estimate [95% CI] | Human effort |
 | --- | --- | --- | --- | --- | --- |

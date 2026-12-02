@@ -20,7 +20,7 @@ Human effort is relative to two humans reading every record.
 The preset-depth result combines the three held-out folds, with a rule fitted outside each fold.
 These data were used for development.
 
-## Supplementary Table S2. Sensitivity and share of records sent to full-text assessment, typical-review estimates (evaluation 1, 61 test reviews)
+## Supplementary Table S2. Sensitivity and share of records sent to full-text assessment, typical-review estimates (61 test reviews)
 
 | Strategy | Human decisions | Sensitivity, typical-review estimate [95% CI] | Share of records sent to full-text assessment, typical-review estimate [95% CI] |
 | --- | --- | --- | --- |
@@ -295,19 +295,19 @@ Included reports that could not be judged from the title and abstract were asses
 Two steps departed from the written assessment procedure.
 An LLM read each record before the first author assessed it, and two categories of the first step (not applicable and insufficient information) were merged, so the number with insufficient information cannot be shown separately.
 
-## Supplementary Table S10. Unnamed-subpopulation reports (evaluations 1 and 2)
+## Supplementary Table S10. Unnamed-subpopulation reports (test and real-decision reviews)
 
 | Dataset | Unnamed-subpopulation reports | Reviews |
 | --- | --- | --- |
-| Evaluation 1 | 29 | 8 |
-| Evaluation 2 | 69 | 9 |
+| Test reviews | 29 | 8 |
+| Real-decision reviews | 69 | 9 |
 
 The counts use the confirmed broad definition.
-Evaluation 1 examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.
-Evaluation 2 examined all 335 included reports.
+In the test reviews, we examined 66 Jev misses judged not excludable from the abstract, within 79 stored misses.
+In the real-decision reviews, we examined all 335 included reports.
 These denominators differ.
 
-| Strategy in evaluation 2 | Missed unnamed-subpopulation reports | Counting denominator |
+| Strategy in the real-decision reviews | Missed unnamed-subpopulation reports | Counting denominator |
 | --- | --- | --- |
 | Dual independent screening | 7 | 69 |
 | Jev alone | 1 | 69 |
@@ -399,9 +399,9 @@ Changing human specificity leaves the number of reviews reaching 0.95 and missed
 | B | 6 |
 
 Paired A and B: 3 rescued (A negative, B positive), 0 lost.
-Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interval +0.02, +0.27]. Noise: rerunning the same criteria moved 7 of 66 records in this set and 1 of 335 in evaluation 2 across 0.3, all from negative to positive.
+Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interval +0.02, +0.27]. Noise: rerunning the same criteria moved 7 of 66 records in this set and 1 of 335 in the real-decision reviews across 0.3, all from negative to positive.
 
-**Evaluation 2, included reports (335 records)**
+**Real-decision reviews, included reports (335 records)**
 
 | Set | n | A positive | B positive | Lost under B |
 |---|---:|---:|---:|---:|
@@ -410,7 +410,7 @@ Difference in share positive, B − A: +0.10 [review-level bootstrap 95% interva
 | Other included reports | 266 | 265 | 262 | 3 |
 | All | 335 | 334 | 327 | 7 |
 
-**Records that are not included reports (evaluation 2, 1,000 records, 500 per stratum)**
+**Records that are not included reports (real-decision reviews, 1,000 records, 500 per stratum)**
 
 | Title-and-abstract label | n | Share positive, A | Share positive, B | B − A [95% interval] |
 |---|---:|---:|---:|---|
@@ -424,7 +424,7 @@ B = the same criteria with one sentence added: studies whose participants all be
 Jev (jev-1.13.0), threshold 0.3. 1,401 records × 2 conditions, all outputs valid.
 Plan fixed before any request.
 
-## Supplementary Table S16. Re-reading disagreements by the same human (assumed probabilities, evaluation 2)
+## Supplementary Table S16. Re-reading disagreements by the same human (assumed probabilities, real-decision reviews)
 
 | Strategy | Probability of retaining an included report | Probability of retaining another record | Expected missed included reports (of 335, per human) | Expected sensitivity | Expected reviews reaching the target (of 10) | Share sent to full text | Human effort |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -516,17 +516,17 @@ Small probabilities use scientific notation with one significant digit.
 
 ![](docs/figures/posthoc_p4d.png)
 
-Evaluation 1. Left: number of reviews reaching 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the 59 reviews that the reliability criterion requires.
+Test reviews. Left: number of reviews reaching 0.95 sensitivity at each threshold. Right: share of records sent to full-text assessment, with the records of the 61 reviews combined (pooled). The dotted line marks the threshold of the main analysis, and the dashed line marks the 59 reviews that the reliability criterion requires.
 LLM, large language model.
 At threshold 0.15, 60 of the 61 reviews reached sensitivity 0.95 with Jev alone, which sent 142,775 (37.2%) of the 383,511 records of the 61 reviews combined to full-text assessment.
 At threshold 0.15, 60 of the 61 reviews reached sensitivity 0.95 with LLM-only screening, which sent 144,151 (37.6%) of the 383,511 records of the 61 reviews combined to full-text assessment.
 Thresholds were explored after the results were available.
 
-## Supplementary Figure S2. Robustness of evaluation 2 and the overlap of the misses
+## Supplementary Figure S2. Robustness of the real-decision reviews and the overlap of the misses
 
 ![](docs/figures/vembye_overlap.png)
 
-The figure shows observed and expected counts for each combination of reviewers in evaluation 2.
+The figure shows observed and expected counts for each combination of reviewers in the real-decision reviews.
 The eight patterns below are summed across reviews among included reports.
 Expected counts assume independent decisions within each review and are then summed.
 Both humans missed 21 included reports caught by Jev, compared with 19.1 expected under independence.
@@ -567,12 +567,12 @@ Disagreement includes Jev's own errors and cannot separate model error from diff
 
 | Dataset | Definition | Reviews | Proportion, median | Proportion, range | Denominator per review, median | Denominator per review, range |
 | --- | --- | --- | --- | --- | --- | --- |
-| Evaluation 1 | Included reports called negative (threshold 0.3) | 61 | 0.00 | 0.00–0.50 | 20 | 2–296 |
-| Evaluation 1 | Title-and-abstract exclusions among positives (threshold 0.3) | 61 | 0.86 | 0.39–0.99 | 403 | 15–3,810 |
-| Evaluation 1 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 59 | 0.25 | 0.00–1.00 | 16 | 1–164 |
-| Evaluation 2 | Included reports called negative (threshold 0.3) | 10 | 0.00 | 0.00–0.17 | 39.5 | 6–148 |
-| Evaluation 2 | Title-and-abstract exclusions among positives (threshold 0.3) | 10 | 0.74 | 0.53–0.94 | 1174.5 | 312–3,130 |
-| Evaluation 2 | Title-and-abstract exclusions among strong positives (threshold 0.9) | 9 | 0.00 | 0.00–0.75 | 3 | 1–34 |
+| Test reviews | Included reports called negative (threshold 0.3) | 61 | 0.00 | 0.00–0.50 | 20 | 2–296 |
+| Test reviews | Title-and-abstract exclusions among positives (threshold 0.3) | 61 | 0.86 | 0.39–0.99 | 403 | 15–3,810 |
+| Test reviews | Title-and-abstract exclusions among strong positives (threshold 0.9) | 59 | 0.25 | 0.00–1.00 | 16 | 1–164 |
+| Real-decision reviews | Included reports called negative (threshold 0.3) | 10 | 0.00 | 0.00–0.17 | 39.5 | 6–148 |
+| Real-decision reviews | Title-and-abstract exclusions among positives (threshold 0.3) | 10 | 0.74 | 0.53–0.94 | 1174.5 | 312–3,130 |
+| Real-decision reviews | Title-and-abstract exclusions among strong positives (threshold 0.9) | 9 | 0.00 | 0.00–0.75 | 3 | 1–34 |
 
 Denominators are summarized across reviews with an estimate.
 The initial and revised definitions are both shown without review identifiers.
