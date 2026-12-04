@@ -134,7 +134,7 @@
 
 この表は、上の 2026-11-08 の「呼び方」と 10 節の用語の決定より新しい。プロトコル・計画書・決定ログの語は変えない（原稿の語だけ）。
 
-2026-12-04：戦略の呼び名を共著者の要旨案に合わせて改めた（総称は audits of LLM-excluded records と preset-depth reading、規則1〜3は shallow・intermediate・deep）。LLM-positive・LLM-negative は LLM-selected・LLM-excluded に改めた（研究責任者の回答の前に Claude が推奨案で仮に決めたもの）。
+2026-12-04：戦略の呼び名を共著者の要旨案に合わせて改めた（総称は audits of LLM-excluded records と preset-depth reading、規則1〜3は shallow・intermediate・deep）。LLM-positive・LLM-negative は LLM-selected・LLM-excluded に改めた（Claude が推奨案で仮に決め、同日に研究責任者がカードで確定した）。要旨の "sent 2.3 times as many to full-text assessment" は、割合の推定の比だが件数のようにも読めるという codex の指摘を受けたうえで、研究責任者の判断でこのままにした。
 
 呼び方（2026-12-02、研究責任者のカード「test・real-decision に寄せる」）：本文で「evaluation 1」「evaluation 2」を名前として使わず、61件を the test reviews、10件を the real-decision reviews で通す（PR #162）。見出しは「Test reviews, primary analysis: which strategies met the reliability criterion」「Test reviews, robustness of the primary analysis」「Test reviews, explaining the results」「The 10 real-decision reviews」、Methods の「Analysis of the real-decision reviews」。表と図の題も同じ。下の 2026-12-01 の見出しの表と、2026-11-08 の「呼び方」は、この決定より古い。
 
