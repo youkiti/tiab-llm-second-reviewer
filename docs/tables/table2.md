@@ -4,11 +4,11 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, independent errors | 60 | Yes | 0.50 [0.50, 0.50] | 2,618/2,629 | 11 (8) |
 | 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, correlated errors | 57 | No | 0.50 [0.50, 0.50] | 2,593/2,629 | 36 (16) |
-| 2a. Positives-first audit of LLM-negative records | Recorded labels, taken as error-free | 60 | Yes | 0.87 [0.69, 0.97] | 2,627/2,629 | 2 (2) |
-| 2b. Prevalence-guided audit of LLM-negative records | Recorded labels, taken as error-free | 61 | Yes | 0.94 [0.83, 1.00] | 2,624/2,629 | 5 (3) |
-| 3. Humans read the LLM's ranking to a preset depth (rule 1) | Recorded labels, taken as error-free | 55 | No | 0.19 [0.14, 0.40] | 2,584/2,629 | 45 (15) |
-| 3. Humans read the LLM's ranking to a preset depth (rule 2) | Recorded labels, taken as error-free | 55 | No | 0.29 [0.17, 0.69] | 2,613/2,629 | 16 (9) |
-| 3. Humans read the LLM's ranking to a preset depth (rule 3) | Recorded labels, taken as error-free | 57 | No | 0.39 [0.27, 0.60] | 2,615/2,629 | 14 (6) |
+| 2a. Audit of LLM-excluded records (positives first) | Recorded labels, taken as error-free | 60 | Yes | 0.87 [0.69, 0.97] | 2,627/2,629 | 2 (2) |
+| 2b. Audit of LLM-excluded records (prevalence-guided) | Recorded labels, taken as error-free | 61 | Yes | 0.94 [0.83, 1.00] | 2,624/2,629 | 5 (3) |
+| 3. Preset-depth reading (shallow) | Recorded labels, taken as error-free | 55 | No | 0.19 [0.14, 0.40] | 2,584/2,629 | 45 (15) |
+| 3. Preset-depth reading (intermediate) | Recorded labels, taken as error-free | 55 | No | 0.29 [0.17, 0.69] | 2,613/2,629 | 16 (9) |
+| 3. Preset-depth reading (deep) | Recorded labels, taken as error-free | 57 | No | 0.39 [0.27, 0.60] | 2,615/2,629 | 14 (6) |
 | 4. LLM-only screening (Jev or Qwen) | None | 53 | No | 0.00 [0.00, 0.00] | 2,574/2,629 | 55 (18) |
 | Comparator: two humans (dual independent screening) | Simulated, independent errors | 55 | not judged | 1.00 [1.00, 1.00] | 2,578/2,629 | 51 (23) |
 | Comparator: two humans (dual independent screening) | Simulated, correlated errors | 50 | not judged | 1.00 [1.00, 1.00] | 2,546/2,629 | 83 (32) |

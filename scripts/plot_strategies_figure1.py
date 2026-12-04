@@ -126,8 +126,8 @@ def build_figure():
     titles = [
         "Dual independent screening (reference)",
         "Strategy 1: second-reviewer strategy",
-        "Strategy 2: audit strategies (2a, 2b)",
-        "Strategy 3: preset-depth rules",
+        "Strategy 2: audits of LLM-excluded records (2a, 2b)",
+        "Strategy 3: preset-depth reading",
         "Strategy 4: LLM-only screening",
     ]
     for i, title in enumerate(titles):

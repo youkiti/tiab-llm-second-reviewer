@@ -22,11 +22,11 @@ from pathlib import Path
 PROCEDURES = (
     ("s1_union_independent", "Second-reviewer strategy (independent errors)"),
     ("s1_union_dependent", "Second-reviewer strategy (correlated errors)"),
-    ("s2a_hybrid", "Positives-first audit"),
-    ("s2b_adaptive", "Prevalence-guided audit"),
-    ("s3_readdepth_round1", "Preset-depth rule 1"),
-    ("s3_readdepth_round2", "Preset-depth rule 2"),
-    ("s3_readdepth_round3", "Preset-depth rule 3"),
+    ("s2a_hybrid", "Audit of LLM-excluded records (positives first)"),
+    ("s2b_adaptive", "Audit of LLM-excluded records (prevalence-guided)"),
+    ("s3_readdepth_round1", "Preset-depth reading (shallow)"),
+    ("s3_readdepth_round2", "Preset-depth reading (intermediate)"),
+    ("s3_readdepth_round3", "Preset-depth reading (deep)"),
     ("s4_either", "LLM-only screening"),
     ("ref_dual_independent", "Two humans (independent errors)"),
     ("ref_dual_dependent", "Two humans (correlated errors)"),
@@ -36,11 +36,11 @@ PROCEDURES = (
 TABLE2_LABELS = {
     "s1_union_independent": ("1. One human + LLM, each reading every record (second-reviewer strategy)", "Simulated, independent errors"),
     "s1_union_dependent": ("1. One human + LLM, each reading every record (second-reviewer strategy)", "Simulated, correlated errors"),
-    "s2a_hybrid": ("2a. Positives-first audit of LLM-negative records", "Recorded labels, taken as error-free"),
-    "s2b_adaptive": ("2b. Prevalence-guided audit of LLM-negative records", "Recorded labels, taken as error-free"),
-    "s3_readdepth_round1": ("3. Humans read the LLM's ranking to a preset depth (rule 1)", "Recorded labels, taken as error-free"),
-    "s3_readdepth_round2": ("3. Humans read the LLM's ranking to a preset depth (rule 2)", "Recorded labels, taken as error-free"),
-    "s3_readdepth_round3": ("3. Humans read the LLM's ranking to a preset depth (rule 3)", "Recorded labels, taken as error-free"),
+    "s2a_hybrid": ("2a. Audit of LLM-excluded records (positives first)", "Recorded labels, taken as error-free"),
+    "s2b_adaptive": ("2b. Audit of LLM-excluded records (prevalence-guided)", "Recorded labels, taken as error-free"),
+    "s3_readdepth_round1": ("3. Preset-depth reading (shallow)", "Recorded labels, taken as error-free"),
+    "s3_readdepth_round2": ("3. Preset-depth reading (intermediate)", "Recorded labels, taken as error-free"),
+    "s3_readdepth_round3": ("3. Preset-depth reading (deep)", "Recorded labels, taken as error-free"),
     "s4_either": ("4. LLM-only screening (Jev or Qwen)", "None"),
     "ref_dual_independent": ("Comparator: two humans (dual independent screening)", "Simulated, independent errors"),
     "ref_dual_dependent": ("Comparator: two humans (dual independent screening)", "Simulated, correlated errors"),
@@ -265,7 +265,7 @@ def make_tables(root):
          "The typical-review estimate of sensitivity rounds to 1.00 for most strategies because most reviews had no miss.",
          "Human title-and-abstract decisions in strategy 1 and in the two-human comparator were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.",
          "Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.",
-         "‡ Footnote to the sensitivity marked ‡ (preset-depth rule 3 in this table): the model estimate lies at the boundary of the parameter space and should not be read as a summary.",
+         "‡ Footnote to the sensitivity marked ‡ (deep preset-depth reading in this table): the model estimate lies at the boundary of the parameter space and should not be read as a summary.",
          f"† Footnote to the share of records sent to full-text assessment for strategies 2a and 2b: human checking found screening-positive records in {audit_share} of all records, a quantity not comparable with the other rows.",
          "LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.",
          "Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM."], ["judgement", "fit", "descriptive"])
@@ -298,12 +298,12 @@ def make_tables(root):
     rows = []
     for low, high, label in ((0, 18, "0–18"), (19, 37, "19–37"), (38, 56, "38–56"), (57, float("inf"), "57+")):
         ids = [key[0] for key, row in review_index.items() if low <= row["r_ta"] <= high]
-        for procedure, name in (("s2a_hybrid", "Positives-first audit (2a)"), ("s2b_adaptive", "Prevalence-guided audit (2b)")):
+        for procedure, name in (("s2a_hybrid", "2a. Audit of LLM-excluded records (positives first)"), ("s2b_adaptive", "2b. Audit of LLM-excluded records (prevalence-guided)")):
             values = [float(efforts[(procedure, review)]["effort"]) for review in ids]
             rows.append([label, name, count(len(values)), effort(statistics.median(values))])
     route_rows = [[HYBRID_ROUTES[row["path"]], count(row["reviews"]), effort(float(row["effort_median"]))]
                   for row in csv_rows("hybrid_paths", "path", "reviews", "effort_median") if int(row["reviews"]) > 0]
-    add("s09_effort_bands.md", "Table S8: Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a",
+    add("s09_effort_bands.md", "Table S8: Human effort of audits of LLM-excluded records by number of screening-positive records and by route of strategy 2a",
         [markdown(["Screening-positive records (r_ta)", "Strategy", "Reviews in band", "Human effort, median"], rows),
          markdown(["Route of strategy 2a", "Reviews", "Human effort, median"], route_rows)],
         ["Grouping by the total number of screening-positive records in each review. Effort is relative to two humans reading every record."], ["effort", "reviews", "hybrid_paths"])

@@ -32,7 +32,7 @@ Titles and abstracts were sent untruncated. Records without an abstract were sen
 
 In external validation 2, 84,259 records have a publication year and 6,334 do not. The earliest years in that source (from 1584) were not verified. Counts of records are pairs of review and record, so a paper in two reviews counts twice. In the 80,661 records with two votes, 2,293 have no abstract and nine of these are final inclusions. The nine records without a Jev output were long inputs that returned HTTP 400, and none was a title-and-abstract positive or final inclusion.
 
-Records without an output counted as LLM-positive in strategies 1 and 4 and in the single-LLM comparators, and went first in the human checking order in strategies 2 and 3. Class imbalance was not addressed by resampling or weighting, because the criterion is evaluated review by review. In external validation 2, 182 of 517 final inclusions were left out of the main analysis (123 with three or more votes, 44 with one and 15 with none).
+Records without an output counted as LLM-selected in strategies 1 and 4 and in the single-LLM comparators, and went first in the human checking order in strategies 2 and 3. Class imbalance was not addressed by resampling or weighting, because the criterion is evaluated review by review. In external validation 2, 182 of 517 final inclusions were left out of the main analysis (123 with three or more votes, 44 with one and 15 with none).
 
 ## LLM requests
 

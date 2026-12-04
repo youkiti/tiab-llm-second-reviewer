@@ -1,15 +1,15 @@
-# Table S8: Human effort of the audit strategies by number of screening-positive records and by route of strategy 2a
+# Table S8: Human effort of audits of LLM-excluded records by number of screening-positive records and by route of strategy 2a
 
 | Screening-positive records (r_ta) | Strategy | Reviews in band | Human effort, median |
 | --- | --- | --- | --- |
-| 0–18 | Positives-first audit (2a) | 11 | 0.26 |
-| 0–18 | Prevalence-guided audit (2b) | 11 | 1.00 |
-| 19–37 | Positives-first audit (2a) | 17 | 0.93 |
-| 19–37 | Prevalence-guided audit (2b) | 17 | 0.99 |
-| 38–56 | Positives-first audit (2a) | 7 | 0.82 |
-| 38–56 | Prevalence-guided audit (2b) | 7 | 0.82 |
-| 57+ | Positives-first audit (2a) | 26 | 0.80 |
-| 57+ | Prevalence-guided audit (2b) | 26 | 0.84 |
+| 0–18 | 2a. Audit of LLM-excluded records (positives first) | 11 | 0.26 |
+| 0–18 | 2b. Audit of LLM-excluded records (prevalence-guided) | 11 | 1.00 |
+| 19–37 | 2a. Audit of LLM-excluded records (positives first) | 17 | 0.93 |
+| 19–37 | 2b. Audit of LLM-excluded records (prevalence-guided) | 17 | 0.99 |
+| 38–56 | 2a. Audit of LLM-excluded records (positives first) | 7 | 0.82 |
+| 38–56 | 2b. Audit of LLM-excluded records (prevalence-guided) | 7 | 0.82 |
+| 57+ | 2a. Audit of LLM-excluded records (positives first) | 26 | 0.80 |
+| 57+ | 2b. Audit of LLM-excluded records (prevalence-guided) | 26 | 0.84 |
 
 | Route of strategy 2a | Reviews | Human effort, median |
 | --- | --- | --- |

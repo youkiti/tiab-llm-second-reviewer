@@ -144,8 +144,8 @@ def build(root, tables):
     for directory, config, arm, name in [
         ("q1-as_is-base", "protocol_v0", "human_llm_union", NAMES["s1_union_independent"]),
         ("q1-as_is-dep", "protocol_v0", "human_llm_union", NAMES["s1_union_dependent"]),
-        ("checked-q1", "protocol_v115", "hybrid_fixed", "Positives-first audit"),
-        ("checked-q1", "protocol_v115", "adaptive_stratified", "Prevalence-guided audit"),
+        ("checked-q1", "protocol_v115", "hybrid_fixed", "Audit of LLM-excluded records (positives first)"),
+        ("checked-q1", "protocol_v115", "adaptive_stratified", "Audit of LLM-excluded records (prevalence-guided)"),
     ]:
         rows = [row for row in read_csv(root, stage + directory + "/runs.csv") if row["config"] == config and row["arm"] == arm]
         assert len(rows) == 189
@@ -160,14 +160,14 @@ def build(root, tables):
     assert len({row["review"] for row in depth}) == 189
     depth = [row for row in depth if int(row["r_final"]) > 0]
     assert len(depth) == 186
-    development.append(["Preset-depth rule (cross-validated)", len(depth), len(depth) - sum(positive(row["fail"]) for row in depth), effort(statistics.median(float(row["workload"]) for row in depth))])
+    development.append(["Preset-depth reading (cross-validated)", len(depth), len(depth) - sum(positive(row["fail"]) for row in depth), effort(statistics.median(float(row["workload"]) for row in depth))])
     union = [row for row in read_csv(root, "union3-20261008/reviews.csv") if row["set"] == "dev189" and row["procedure"] == "ai_either" and row["mode"] == "independent"]
     assert len(union) == 189
     union = [row for row in union if int(row["r_final"]) > 0]
     assert len(union) == 186
     development.append(["LLM-only screening", len(union), len(union) - sum(positive(row["fail"]) for row in union), effort(statistics.median(float(row["effort"]) for row in union))])
     facts["development"] = development
-    add(1, "Results of the screening strategies in the 186 development reviews", ["Strategy", "Reviews evaluable for sensitivity", "Reviews reaching 0.95", "Human effort, median"], development, "LLM, large language model.\nSensitivity counts included reports by report.\nThe three development reviews without included reports are excluded.\nHuman effort is relative to two humans reading every record.\nThe preset-depth result combines the three held-out folds, with a rule fitted outside each fold.\nThese data were used for development.")
+    add(1, "Results of the screening strategies in the 186 development reviews", ["Strategy", "Reviews evaluable for sensitivity", "Reviews reaching 0.95", "Human effort, median"], development, "LLM, large language model.\nSensitivity counts included reports by report.\nThe three development reviews without included reports are excluded.\nHuman effort is relative to two humans reading every record.\nThe preset-depth reading result combines the three held-out folds, with a rule fitted outside each fold.\nThese data were used for development.")
 
     rows = []
     for row in read_csv(root, POSTHOC + "p1c/p1c_summary.csv"):
@@ -233,7 +233,7 @@ def build(root, tables):
             else:
                 cells.append(interval(row))
         rows.append([name, *cells])
-    add(14, "Human specificity of 0.98", ["Strategy", "Specificity 0.80, estimate [95% CI]", "Specificity 0.98, estimate [95% CI]"], rows, "CI, confidence interval.\nEstimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.\nFor the audit strategies, this proportion counts screening-positive records found during human checking and has a different definition.\nThe preset-depth rules have no full-text estimate in these analyses.\nChanging human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.")
+    add(14, "Human specificity of 0.98", ["Strategy", "Specificity 0.80, estimate [95% CI]", "Specificity 0.98, estimate [95% CI]"], rows, "CI, confidence interval.\nEstimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.\nFor audits of LLM-excluded records, this proportion counts screening-positive records found during human checking and has a different definition.\nPreset-depth reading has no full-text estimate in these analyses.\nChanging human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.")
 
     strata = read_csv(root, EXTERNAL + "analysis/strata.csv")
     labels = {"r_final<20": "Fewer than 20 included reports", "r_final>=20": "20 or more included reports", "intervention": "Intervention review", "diagnostic": "Diagnostic review", "qualitative": "Qualitative review", "before_2023": "Last search before 2023", "2023_or_later": "Last search in 2023 or later"}
