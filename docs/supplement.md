@@ -385,7 +385,7 @@ Differences are shown to three decimals because they are small.
 CI, confidence interval.
 Estimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.
 For the audit strategies, this proportion counts screening-positive records found during human checking and has a different definition.
-The preset-depth strategies have no full-text estimate in these analyses.
+The preset-depth rules have no full-text estimate in these analyses.
 Changing human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.
 
 ## Supplementary Table S15. Jev rerun with one general sentence on subpopulations added to the criteria

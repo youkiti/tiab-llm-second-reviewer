@@ -233,7 +233,7 @@ def build(root, tables):
             else:
                 cells.append(interval(row))
         rows.append([name, *cells])
-    add(14, "Human specificity of 0.98", ["Strategy", "Specificity 0.80, estimate [95% CI]", "Specificity 0.98, estimate [95% CI]"], rows, "CI, confidence interval.\nEstimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.\nFor the audit strategies, this proportion counts screening-positive records found during human checking and has a different definition.\nThe preset-depth strategies have no full-text estimate in these analyses.\nChanging human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.")
+    add(14, "Human specificity of 0.98", ["Strategy", "Specificity 0.80, estimate [95% CI]", "Specificity 0.98, estimate [95% CI]"], rows, "CI, confidence interval.\nEstimates are review medians from the saved random-effects models for the proportion sent to full-text assessment.\nFor the audit strategies, this proportion counts screening-positive records found during human checking and has a different definition.\nThe preset-depth rules have no full-text estimate in these analyses.\nChanging human specificity leaves the number of reviews reaching 0.95 and missed included reports unchanged.")
 
     strata = read_csv(root, EXTERNAL + "analysis/strata.csv")
     labels = {"r_final<20": "Fewer than 20 included reports", "r_final>=20": "20 or more included reports", "intervention": "Intervention review", "diagnostic": "Diagnostic review", "qualitative": "Qualitative review", "before_2023": "Last search before 2023", "2023_or_later": "Last search in 2023 or later"}
