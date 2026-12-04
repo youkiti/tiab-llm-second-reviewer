@@ -48,7 +48,7 @@ Completed for an evaluation study (E) of a classification task (C), following th
 | Open science | 14c | Indicate where the study protocol can be accessed or state that a protocol was not prepared. | Not required for evaluation studies. Methods, Development and fixing the protocol |  |  |
 | Open science | 14d | Provide registration information for the study, including register name and registration number, or state that the study was not registered. | Not required for evaluation studies |  |  |
 | Open science | 14e | Provide details of the availability of the study data. | Data availability | 28 | 21 |
-| Open science | 14f | Provide details of the availability of the code to reproduce the study results. | Code availability | 29 | 21 |
+| Open science | 14f | Provide details of the availability of the code to reproduce the study results. | Code availability | 29 | 22 |
 | Public involvement | 15 | Provide details of any patient and public involvement during the design, conduct, reporting, interpretation, or dissemination of the study or state no involvement. | Not required for evaluation studies |  |  |
 | Participants | 16a | When using patient/EHR data, describe the flow of text/EHR/patient data through the study, including the number of documents/questions/participants with and without the outcome/label and follow-up time. | No patient or EHR data. Records and final inclusions by set are in Table 1 | 6 | 6 |
 | Participants | 16b | When using patient/EHR data, report the characteristics overall and, for each data source or setting, and for development/evaluation splits, including the key dates, key predictors, and sample size. | No patient or EHR data. Table 1 | 6 | 6 |
