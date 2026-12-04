@@ -702,6 +702,15 @@ A の「合格」は独立の場合の1回の実現に限るが、「見落と�
 - 労力に、A と同じ「1件1分」の時間換算を感度分析として併記する（どちらも実測ではない）。
 - A の22-SR（142,504件、組み入れ768件）は、私たちが開発段階で Jev を流した Chan の22レビューと同じ集合。同じデータでの並べ方を検討できる（A の見落としは17/768）。
 
+### 9.A arXiv への投稿の準備（2026-12-04、研究責任者がカードで決定）
+
+- 時期：共著者の確認の期限（2026-12-07）の後に投稿する。共著者の返事を反映してから PDF を作り直す
+- 分類：cs.DL を主、cs.AI と cs.IR を副にする（2026年4月の TiAb Review Plugin の論文 arXiv:2604.08602 は cs.DL が主）
+- ライセンス：CC BY 4.0（公開用リポジトリの文書と同じ）
+- 補足資料：本文の後ろに付けて1本の PDF にする
+- PDF の作り方：`python scripts/build_final_docx.py --out-dir <dir> --date <日付> --spacing 1` で本文と補足の docx を作り、`python scripts/tripod_pages.py export-pdf --docx <docx>` で Word から PDF にし、2本を PyMuPDF の `insert_pdf` でつなぐ。2026-12-04 の版（master d4dedd0 と頁番号の引き直し）は本文23頁、補足25頁
+- 投稿の直前にやること：公開用リポジトリ https://github.com/youkiti/tiab-llm-second-reviewer を本体の最新から作り直し（2026-10-25 の版で止まっている）、原稿が引く公開側のコミット 71c48fd が変わらないことを確かめ、公開に切り替える。原稿の Data availability の「to be made public at preprint submission」の注記を外す。TRIPOD の頁番号を引き直す
+
 ## 10. タイトル、未決と残りの作業
 
 タイトル：*Large language models as the second reviewer in de novo systematic reviews*（12語。2026-10-26、研究責任者の選択）。npj Digital Medicine の Article の題は「15語まで、句読点・慣用句・語呂合わせなし」（Content types のページ、2026-10-26 に確認）で、前の案 *Is one human all you need? A large language model as the second reviewer in de novo systematic reviews*（19語、2026-10-21 の選択）は語数・「?」・慣用句の3点で合わなかった。それ以前の案は *Can a large language model replace the second human reviewer? Pre-specified external validation across 61 systematic reviews and a check against real dual-screening votes*（codex の案は *Human oversight and review-level reliability in AI-assisted evidence screening*）。
