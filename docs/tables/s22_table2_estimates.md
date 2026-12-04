@@ -4,11 +4,11 @@
 | --- | --- | --- | --- |
 | 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, independent errors | 1.00 [0.99, 1.00] | 0.36 [0.33, 0.39] |
 | 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, correlated errors | 0.99 [0.98, 0.99] | 0.33 [0.30, 0.35] |
-| 2a. Positives-first audit of LLM-negative records | Recorded labels, taken as error-free | pooled 1.00 | † |
-| 2b. Prevalence-guided audit of LLM-negative records | Recorded labels, taken as error-free | pooled 1.00 | † |
-| 3. Humans read the LLM's ranking to a preset depth (rule 1) | Recorded labels, taken as error-free | 0.99 [0.98, 1.00] | not computed |
-| 3. Humans read the LLM's ranking to a preset depth (rule 2) | Recorded labels, taken as error-free | 1.00 [0.99, 1.00] | not computed |
-| 3. Humans read the LLM's ranking to a preset depth (rule 3) | Recorded labels, taken as error-free | 1.00 [0.99, 1.00]‡ | not computed |
+| 2a. Audit of LLM-excluded records (positives first) | Recorded labels, taken as error-free | pooled 1.00 | † |
+| 2b. Audit of LLM-excluded records (prevalence-guided) | Recorded labels, taken as error-free | pooled 1.00 | † |
+| 3. Preset-depth reading (shallow) | Recorded labels, taken as error-free | 0.99 [0.98, 1.00] | not computed |
+| 3. Preset-depth reading (intermediate) | Recorded labels, taken as error-free | 1.00 [0.99, 1.00] | not computed |
+| 3. Preset-depth reading (deep) | Recorded labels, taken as error-free | 1.00 [0.99, 1.00]‡ | not computed |
 | 4. LLM-only screening (Jev or Qwen) | None | 0.99 [0.98, 1.00] | 0.19 [0.15, 0.23] |
 | Comparator: two humans (dual independent screening) | Simulated, independent errors | pooled 0.98 | 0.38 [0.37, 0.38] |
 | Comparator: two humans (dual independent screening) | Simulated, correlated errors | pooled 0.97 | 0.36 [0.35, 0.36] |
@@ -23,7 +23,7 @@ Human title-and-abstract decisions in strategy 1 and in the two-human comparator
 
 Pooled values are shown where the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero). Values rounded to 1.00 can still be below one.
 
-‡ Footnote to the sensitivity marked ‡ (preset-depth rule 3 in this table): the model estimate lies at the boundary of the parameter space and should not be read as a summary.
+‡ Footnote to the sensitivity marked ‡ (deep preset-depth reading in this table): the model estimate lies at the boundary of the parameter space and should not be read as a summary.
 
 † Footnote to the share of records sent to full-text assessment for strategies 2a and 2b: human checking found screening-positive records in 0.02 [0.01, 0.03] of all records, a quantity not comparable with the other rows.
 
