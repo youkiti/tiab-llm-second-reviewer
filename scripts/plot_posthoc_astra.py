@@ -25,21 +25,22 @@ SENSITIVITIES = (0.75, 0.80, 0.87, 0.90, 0.95, 0.98)
 THRESHOLDS = tuple(i / 100 for i in range(5, 100, 5))
 CHECK_K = (5, 10, 20, 40)
 SPECIFICITIES = (0.8, 0.98)
+# Pairs from simulation/tiab_sim/posthoc_astra.py:52 (human–Jev, human–human).
 CORRELATIONS = (
-    ("none", "Independent errors"),
-    ("weak", "Weak correlation (0.25)"),
-    ("primary", "Correlated errors, pre-specified (0.5)"),
-    ("strong", "Strong correlation (0.75)"),
+    ("none", "Independent errors (0 / 0)"),
+    ("weak", "Weakly correlated errors (0.25 / 0.25)"),
+    ("primary", "Correlated errors (0.5 / 0.25)"),
+    ("strong", "Strongly correlated errors (0.75 / 0.5)"),
 )
 PROCEDURES = (
-    ("human_llm_union", "One human + Jev"),
+    ("human_llm_union", "Second-reviewer strategy"),
     ("dual_human", "Two humans"),
 )
 METHODS = (
     ("jev", "Jev alone"),
     ("qwen", "Qwen alone"),
-    ("jev_or_qwen", "Jev or Qwen (strategy 4)"),
-    ("human1_jev", "One human + Jev (sensitivity 0.87, specificity 0.80)"),
+    ("jev_or_qwen", "LLM-only screening (strategy 4)"),
+    ("human1_jev", "Second-reviewer strategy (sensitivity 0.87, specificity 0.80)"),
 )
 COLORS = ("#2a5d9f", "#c8553d", "#28836c", "#8755a3")
 MARKERS = ("o", "s", "^", "D")
@@ -84,6 +85,8 @@ def load_p4d(path):
             raise ValueError(f"{path}: expected {N_REVIEWS} reviews for {cell}")
         if not 0 <= int(row["reviews_below_095"]) <= N_REVIEWS:
             raise ValueError(f"{path}: invalid reviews_below_095 for {cell}")
+        if int(row["evaluable"]) != N_REVIEWS or int(row["reviews_ge_095"]) + int(row["reviews_below_095"]) != N_REVIEWS:
+            raise ValueError(f"{path}: expected all {N_REVIEWS} reviews evaluable for {cell}")
         if not 0 <= float(row["fulltext_share_pooled"]) <= 1:
             raise ValueError(f"{path}: invalid fulltext_share_pooled for {cell}")
     return cells
@@ -148,17 +151,18 @@ def plot_p1a(cells):
             ys = [float(cells[corr, se, proc]["pass_prob"]) for se in SENSITIVITIES]
             ax.plot(SENSITIVITIES, ys, color=color, marker=marker, label=label, markersize=4)
             counts[proc][corr] = len(ys)
-        ax.axvline(0.87, color="#555555", linestyle=":", label="Assumed in the pre-specified analysis")
+        ax.axvline(0.87, color="#555555", linestyle=":", label="Assumed in the main analysis")
         ax.set_title(title)
         ax.set_xlabel("Human sensitivity")
         ax.set_xticks(SENSITIVITIES)
         ax.set_ylim(0, 1)
         style_axis(ax)
-    axes[0].set_ylabel("Probability of meeting the criterion\n(≤2 reviews below 0.95)")
+    axes[0].set_ylabel("Proportion of 200 simulation runs\nmeeting the reliability criterion (≥59 reviews reaching 0.95)")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=2, frameon=False)
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=2, frameon=False,
+               title="Latent correlation, human–Jev / human–human")
     fig.suptitle("Human error assumptions")
-    fig.text(0.5, 0.025, "200 replications per setting; human specificity 0.80; master seed 20260719.", ha="center")
+    fig.text(0.5, 0.025, "200 simulation runs per setting; human specificity 0.80; master seed 20260719.", ha="center")
     fig.subplots_adjust(left=0.085, right=0.98, top=0.87, bottom=0.30, wspace=0.15)
     return fig, counts
 
@@ -166,24 +170,27 @@ def plot_p1a(cells):
 def plot_p4d(cells):
     fig, axes = plt.subplots(1, 2, figsize=(12, 6))
     panels = (
-        ("reviews_below_095", "Reviews below sensitivity 0.95 (of 61)"),
+        ("reviews_reaching_095", "Reviews reaching sensitivity 0.95 (of 61)"),
         ("fulltext_share_pooled", "Share of records sent to full text (pooled)"),
     )
     counts = {}
     for ax, (field, ylabel) in zip(axes, panels):
         counts[field] = {}
         for (method, label), color, marker in zip(METHODS, COLORS, MARKERS):
-            ys = [float(cells[method, threshold][field]) for threshold in THRESHOLDS]
+            if field == "reviews_reaching_095":
+                ys = [int(cells[method, threshold]["reviews_ge_095"]) for threshold in THRESHOLDS]
+            else:
+                ys = [float(cells[method, threshold][field]) for threshold in THRESHOLDS]
             ax.plot(THRESHOLDS, ys, color=color, marker=marker, label=label, markersize=3)
             counts[field][method] = len(ys)
-        ax.axvline(0.30, color="#555555", linestyle=":", label="Pre-specified threshold")
+        ax.axvline(0.30, color="#555555", linestyle=":", label="Threshold in the main analysis")
         ax.set_xlabel("Threshold")
         ax.set_ylabel(ylabel)
         ax.set_xlim(0.05, 0.95)
         ax.set_xticks((0.05, 0.15, 0.30, 0.45, 0.60, 0.75, 0.95))
         style_axis(ax)
-    axes[0].axhline(2, color="#555555", linestyle="--", label="Criterion allows 2")
-    axes[0].set_ylim(0, 61)
+    axes[0].axhline(59, color="#555555", linestyle="--", label="Reliability criterion requires 59")
+    axes[0].set_ylim(0, 62)
     axes[1].set_ylim(0, 1)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.025), ncol=2, frameon=False)
@@ -196,8 +203,8 @@ def plot_p2b(groups):
     fig, ax = plt.subplots(figsize=(9, 6))
     ks = sorted({10 ** (i / 200) for i in range(401)} | set(CHECK_K))
     labels = (
-        "Human specificity 0.80 (pre-specified)",
-        "Human specificity 0.98 (measured in Vembye 2025)",
+        "Human specificity 0.80 (main analysis)",
+        "Human specificity 0.98 (close to Vembye 2025, 0.977–0.988)",
     )
     counts = {}
     for sp, label, color, marker in zip(SPECIFICITIES, labels, COLORS, MARKERS):
@@ -211,12 +218,12 @@ def plot_p2b(groups):
     ax.set_ylim(0, 1)
     ax.set_xticks((1, 5, 10, 20, 40, 100), labels=("1", "5", "10", "20", "40", "100"))
     ax.set_xlabel("k")
-    ax.set_ylabel("Share of 61 reviews where one human + Jev is cheaper")
+    ax.set_ylabel("Share of 61 reviews where the second-reviewer strategy is cheaper")
     ax.set_title("Total-cost break-even")
     style_axis(ax)
     ax.legend(loc="lower left", frameon=False, fontsize=8)
     fig.text(0.5, 0.035,
-             "k = time for one full-text record / time for one abstract judgment (assumed, not measured).",
+             "k = time for one full-text assessment / time for one title-and-abstract decision (assumed, not measured).",
              ha="center", fontsize=8)
     fig.subplots_adjust(left=0.10, right=0.97, top=0.90, bottom=0.17)
     return fig, {"share_s1_cheaper": counts}

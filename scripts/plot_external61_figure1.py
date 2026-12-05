@@ -1,9 +1,10 @@
-"""Figure 1 of the manuscript: review-level sensitivity by procedure (external validation, 61 reviews).
+"""Figure 1 of the manuscript: review-level sensitivity by strategy (61 test reviews).
 
-One row per procedure. Each review is a dot at its sensitivity for final inclusions.
+One row per strategy. Each review is a dot at its sensitivity for final inclusions.
 Filled dots (upper half of a row) count reports, the pre-specified unit of the primary judgement.
 Open dots (lower half) count studies, a post hoc re-count (results record 7.2).
 The dashed line marks the per-review target of 0.95.
+The right-hand count column shows reviews reaching 0.95 by report and by study.
 
 Usage:
     python scripts/plot_external61_figure1.py \
@@ -35,18 +36,18 @@ N_REVIEWS = 61
 # Display order and labels. The first eight rows are the judged rows (protocol 13);
 # the last four are reference rows without a judgement.
 PROCEDURES = [
-    ("s1_union_independent", "1. One human + Jev (independent errors)"),
-    ("s1_union_dependent", "2. One human + Jev (correlated errors)"),
-    ("s2a_hybrid", "3. Hybrid (2a)"),
-    ("s2b_adaptive", "4. Adaptive with safety stratum (2b)"),
-    ("s3_readdepth_round1", "5. Read to a set depth, rule 1"),
-    ("s3_readdepth_round2", "6. Read to a set depth, rule 2"),
-    ("s3_readdepth_round3", "7. Read to a set depth, rule 3"),
-    ("s4_either", "8. Jev or Qwen positive"),
-    ("ref_dual_independent", "Ref. Two humans (independent errors)"),
-    ("ref_dual_dependent", "Ref. Two humans (correlated errors)"),
-    ("ref_a_alone", "Ref. Jev alone"),
-    ("ref_b_alone", "Ref. Qwen alone"),
+    ("s1_union_independent", "Strategy 1: Second-reviewer strategy (independent errors)"),
+    ("s1_union_dependent", "Strategy 1: Second-reviewer strategy (correlated errors)"),
+    ("s2a_hybrid", "Strategy 2a: Audit of LLM-excluded records (positives first)"),
+    ("s2b_adaptive", "Strategy 2b: Audit of LLM-excluded records (prevalence-guided)"),
+    ("s3_readdepth_round1", "Strategy 3: Preset-depth reading (shallow)"),
+    ("s3_readdepth_round2", "Strategy 3: Preset-depth reading (intermediate)"),
+    ("s3_readdepth_round3", "Strategy 3: Preset-depth reading (deep)"),
+    ("s4_either", "Strategy 4: LLM-only screening"),
+    ("ref_dual_independent", "Comparator: Two humans (independent errors)"),
+    ("ref_dual_dependent", "Comparator: Two humans (correlated errors)"),
+    ("ref_a_alone", "Comparator: Jev alone"),
+    ("ref_b_alone", "Comparator: Qwen alone"),
 ]
 
 REPORT_COLOR = "#2a5d9f"
@@ -96,7 +97,7 @@ def main():
     rng = random.Random(args.seed)
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})
-    fig, ax = plt.subplots(figsize=(8.6, 6.4))
+    fig, ax = plt.subplots(figsize=(11.6, 6.4))
     n = len(PROCEDURES)
     for i, (proc, label) in enumerate(PROCEDURES):
         y = n - 1 - i
@@ -111,36 +112,38 @@ def main():
         fail_r = sum(f for _, _, f, _ in reports[proc])
         fail_s = sum(f for _, _, f, _ in studies[proc])
         effort = statistics.median(e for _, _, _, e in reports[proc])
-        ax.text(1.012, y, f"{fail_r:>2} ({fail_s})", va="center", ha="left", color=INK,
+        reaching_r = len(reports[proc]) - fail_r
+        reaching_s = len(studies[proc]) - fail_s
+        ax.text(1.012, y, f"{reaching_r:>2} ({reaching_s})", va="center", ha="left", color=INK,
                 transform=ax.get_yaxis_transform(), family="DejaVu Sans Mono")
-        ax.text(1.20, y, f"{effort:.2f}", va="center", ha="left", color=INK,
+        ax.text(1.38, y, f"{effort:.2f}", va="center", ha="left", color=INK,
                 transform=ax.get_yaxis_transform(), family="DejaVu Sans Mono")
     ax.axvline(TARGET, color=INK, linestyle=(0, (4, 3)), linewidth=1, zorder=2)
     ax.set_yticks(range(n))
     ax.set_yticklabels([label for _, label in reversed(PROCEDURES)], color=INK)
     ax.set_ylim(-0.6, n - 0.4)
     ax.set_xlim(XMIN, 1.01)
-    ax.set_xlabel("Sensitivity for final inclusions in each review", color=INK)
+    ax.set_xlabel("Sensitivity for included reports in each review", color=INK)
     ax.tick_params(axis="y", length=0)
     ax.tick_params(axis="x", colors=MUTED)
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_color("#999999")
     ax.grid(axis="x", color="#e6e6e6", linewidth=0.6, zorder=0)
-    ax.text(1.012, n - 0.35, "Below 0.95\n(by study)", va="bottom", ha="left", color=MUTED,
+    ax.text(1.012, n - 0.35, "Reviews reaching\nthe target, of 61,\nby report (by study)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
-    ax.text(1.20, n - 0.35, "Effort", va="bottom", ha="left", color=MUTED,
+    ax.text(1.38, n - 0.35, "Human effort\n(median)", va="bottom", ha="left", color=MUTED,
             transform=ax.get_yaxis_transform(), fontsize=8)
     ax.set_xticks([0.5, 0.6, 0.7, 0.8, TARGET, 1.0])
     ax.set_xticklabels(["0.5", "0.6", "0.7", "0.8", "0.95", "1.0"])
     handles = [
         Line2D([], [], linestyle="none", marker="o", markersize=4, markerfacecolor=REPORT_COLOR,
-               markeredgecolor=REPORT_COLOR, alpha=0.75, label="Counted by report (primary)"),
+               markeredgecolor=REPORT_COLOR, alpha=0.75, label="Counted by report (main analysis)"),
         Line2D([], [], linestyle="none", marker="o", markersize=4, markerfacecolor="white",
                markeredgecolor=STUDY_COLOR, alpha=0.9, label="Counted by study"),
     ]
     ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.09), ncol=2, frameon=False, fontsize=8)
-    fig.subplots_adjust(left=0.33, right=0.74, top=0.92, bottom=0.15)
+    fig.subplots_adjust(left=0.40, right=0.76, top=0.92, bottom=0.15)
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -157,6 +160,8 @@ def main():
         "outputs": [str(p) for p in paths],
         "rows": {proc: {"below_target_reports": sum(g[2] for g in reports[proc]),
                         "below_target_studies": sum(g[2] for g in studies[proc]),
+                        "reaching_target_reports": len(reports[proc]) - sum(g[2] for g in reports[proc]),
+                        "reaching_target_studies": len(studies[proc]) - sum(g[2] for g in studies[proc]),
                         "effort_median": statistics.median(g[3] for g in reports[proc])}
                  for proc, _ in PROCEDURES},
     }

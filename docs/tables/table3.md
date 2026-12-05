@@ -1,16 +1,16 @@
-# Table 3: Real human votes (Vembye, 10 reviews)
+# Table 3: The 10 real-decision reviews
 
-| Procedure | Final inclusions caught (events/total and proportion) | Reviews with a missed inclusion | Share sent to full text, review-level median estimate [95% CI] | Human effort |
-| --- | --- | --- | --- | --- |
-| Two humans (union) | 314/335 (0.937) | 4 | 0.082 [0.037, 0.170] | 1.00 |
-| One human | 543/670 (0.810) | 8 | 0.056 [0.025, 0.123] | 0.50 |
-| One human + Jev | 670/670 (1.000) | 0 | 0.184 [0.115, 0.283] | 0.50 |
-| One human + Qwen | 663/670 (0.990) | 2 | 0.121 [0.071, 0.198] | 0.50 |
-| Jev alone | 333/335 (0.994) | 2 | 0.159 [0.095, 0.254] | 0.00 |
-| Jev or Qwen | 335/335 (1.000) | 0 | 0.177 [0.107, 0.278] | 0.00 |
+| Strategy | Included reports caught, n/N (proportion) | What N counts | Reviews with a missed included report, n of 10 | Share of records sent to full-text assessment, typical-review estimate [95% CI] | Human effort |
+| --- | --- | --- | --- | --- | --- |
+| Comparator: two humans (a record selected by either proceeds) | 314/335 (0.94) | 335 included reports | 4 | 0.08 [0.04, 0.17] | 1.00 |
+| Comparator: one human | 543/670 (0.81) | 335 included reports, once for each of the 2 reviewers | 8 | 0.06 | 0.50 |
+| 1. One human + Jev (second-reviewer strategy) | 670/670 (1.00) | 335 included reports, once for each of the 2 reviewers | 0 | 0.18 | 0.50 |
+| Comparator: one human + Qwen | 663/670 (0.99) | 335 included reports, once for each of the 2 reviewers | 2 | 0.12 | 0.50 |
+| Comparator: Jev alone | 333/335 (0.99) | 335 included reports | 2 | 0.16 [0.10, 0.25] | 0.00 |
+| 4. LLM-only screening (Jev or Qwen) | 335/335 (1.00) | 335 included reports | 0 | 0.18 [0.11, 0.28] | 0.00 |
 
 Uses reviews_set=all and set=two_votes; sensitivity uses measure=sens_final and full-text share uses measure=selected.
 
-The one-human rows count each of the two humans once (denominator = votes), so their intervals are too narrow. Reviews with a missed inclusion count review rows where tp_final < r_final.
+The three rows with one human (one human, one human + Jev, one human + Qwen) count each included report once for each of the two reviewers (335 included reports and 2 reviewers give 670). For these rows the share of records is shown as a point estimate without a confidence interval, because the same records contribute once for each reviewer. Reviews with a missed included report count review rows where tp_final < r_final.
 
 Source: humanvotes-ai-20261008/combine/re_summary.csv (SHA-256 f3698297727b); humanvotes-ai-20261008/combine/rules.csv (SHA-256 9e08e70ced2a)

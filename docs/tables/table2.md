@@ -1,28 +1,30 @@
-# Table 2: Pre-specified judgements of the eight rows (external validation, 61 reviews)
+# Table 2: The four strategies against the reliability criterion (61 test reviews)
 
-| Procedure | Reviews below 0.95 (of 61) | One-sided 95% lower bound | Criterion met | Human effort, median | Sensitivity, review-level median estimate [95% CI] | Missed final inclusions (reports / reviews) | Share sent to full text, review-level median estimate [95% CI] |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. One human + Jev (independent errors) | 1 | 0.925 | Yes | 0.50 | 0.997 [0.991, 0.999] | 11 / 8 | 0.362 [0.331, 0.394] |
-| 2. One human + Jev (correlated errors) | 4 | 0.856 | No | 0.50 | 0.990 [0.983, 0.995] | 36 / 16 | 0.326 [0.299, 0.355] |
-| 3. Hybrid (2a) | 1 | 0.925 | Yes | 0.87 | — (pooled 0.999) | 2 / 2 | 0.020 [0.014, 0.028]† |
-| 4. Adaptive with safety stratum (2b) | 0 | 0.952 | Yes | 0.94 | — (pooled 0.998) | 5 / 3 | 0.020 [0.014, 0.028]† |
-| 5. Read to a set depth, rule 1 | 6 | 0.815 | No | 0.19 | 0.994 [0.985, 0.997] | 45 / 15 | not computed |
-| 6. Read to a set depth, rule 2 | 6 | 0.815 | No | 0.29 | 0.999 [0.992, 1.000] | 16 / 9 | not computed |
-| 7. Read to a set depth, rule 3 | 4 | 0.856 | No | 0.39 | 1.000 [0.992, 1.000]‡ | 14 / 6 | not computed |
-| 8. Jev or Qwen positive | 8 | 0.776 | No | 0.00 | 0.990 [0.980, 0.995] | 55 / 18 | 0.190 [0.152, 0.234] |
-| Ref. Two humans (independent errors) | 6 | 0.815 | — | 1.00 | — (pooled 0.981) | 51 / 23 | 0.378 [0.372, 0.384] |
-| Ref. Two humans (correlated errors) | 11 | 0.719 | — | 1.00 | — (pooled 0.968) | 83 / 32 | 0.358 [0.352, 0.365] |
-| Ref. Jev alone | 11 | 0.719 | — | 0.00 | 0.985 [0.972, 0.992] | 79 / 22 | 0.162 [0.129, 0.202] |
-| Ref. Qwen alone | 11 | 0.719 | — | 0.00 | 0.984 [0.971, 0.992] | 92 / 21 | 0.135 [0.107, 0.168] |
+| Strategy | Human decisions | Reviews reaching the sensitivity target, n of 61 | Reliability criterion met (59 or more) | Human effort, median [IQR] | Included reports caught, n/N | Included reports missed, n (reviews with a miss) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, independent errors | 60 | Yes | 0.50 [0.50, 0.50] | 2,618/2,629 | 11 (8) |
+| 1. One human + LLM, each reading every record (second-reviewer strategy) | Simulated, correlated errors | 57 | No | 0.50 [0.50, 0.50] | 2,593/2,629 | 36 (16) |
+| 2a. Audit of LLM-excluded records (positives first) | Recorded labels, taken as error-free | 60 | Yes | 0.87 [0.69, 0.97] | 2,627/2,629 | 2 (2) |
+| 2b. Audit of LLM-excluded records (prevalence-guided) | Recorded labels, taken as error-free | 61 | Yes | 0.94 [0.83, 1.00] | 2,624/2,629 | 5 (3) |
+| 3. Preset-depth reading (shallow) | Recorded labels, taken as error-free | 55 | No | 0.19 [0.14, 0.40] | 2,584/2,629 | 45 (15) |
+| 3. Preset-depth reading (intermediate) | Recorded labels, taken as error-free | 55 | No | 0.29 [0.17, 0.69] | 2,613/2,629 | 16 (9) |
+| 3. Preset-depth reading (deep) | Recorded labels, taken as error-free | 57 | No | 0.39 [0.27, 0.60] | 2,615/2,629 | 14 (6) |
+| 4. LLM-only screening (Jev or Qwen) | None | 53 | No | 0.00 [0.00, 0.00] | 2,574/2,629 | 55 (18) |
+| Comparator: two humans (dual independent screening) | Simulated, independent errors | 55 | not judged | 1.00 [1.00, 1.00] | 2,578/2,629 | 51 (23) |
+| Comparator: two humans (dual independent screening) | Simulated, correlated errors | 50 | not judged | 1.00 [1.00, 1.00] | 2,546/2,629 | 83 (32) |
+| Comparator: Jev alone | None | 50 | not judged | 0.00 [0.00, 0.00] | 2,550/2,629 | 79 (22) |
+| Comparator: Qwen alone | None | 50 | not judged | 0.00 [0.00, 0.00] | 2,537/2,629 | 92 (21) |
 
-The first eight judgements were pre-specified; reference rows have no judgement. Human effort is relative to two humans reading every record.
+The strategies and their settings were fixed before they were applied to the test reviews. Each of the eight rows of strategies 1 to 4 (a strategy under one setting) was judged separately. A row met the reliability criterion when at least 59 of the 61 reviews reached the sensitivity target of 0.95, which corresponds to a one-sided 95% lower confidence limit above 0.90 for the proportion of reviews reaching the target (limits in Supplementary Table S5). The comparator rows were not judged. Human effort is relative to two humans reading every record. Included reports were counted by report.
 
-Human judgements in strategy 1 and in the two-human reference were simulated with sensitivity 0.87 and specificity 0.80 for each human; strategies 2a, 2b and 3 assume error-free human checking.
+Included reports missed are counted by report over all 61 reviews, with the number of reviews that had at least one miss in parentheses, and human effort is shown as median [interquartile range] across reviews.
 
-— : the review-level model could not be estimated reliably (few reviews with a miss, or between-review variance estimated as zero); the pooled proportion is shown instead. Values rounded to 1.000 can still be below one.
+Included reports caught, n/N, is the pooled count over all 61 reviews.
 
-‡ The estimate lies at the boundary of the parameter space and should not be read as a summary.
+Human title-and-abstract decisions in strategy 1 and in the two-human comparator were simulated with sensitivity 0.87 and specificity 0.80 for each human. Strategies 2a, 2b and 3 assume error-free human checking.
 
-† For 2a and 2b, the share of title/abstract positives found by human checking; not comparable with the other rows.
+LLM-only screening: records flagged by Jev or Qwen proceed to full-text assessment. Second-reviewer strategy: one human + Jev.
+
+Jev: LLM-based judging model (jev-1.13.0); Qwen: Qwen3.8 27B, an open-weight LLM.
 
 Source: external61-20261008/table/judgement.csv (SHA-256 c41819ce7395); external61-20261008/analysis/re_fit.csv (SHA-256 313ee4fd97c8); external61-20261008/analysis/descriptive.csv (SHA-256 75c115c49132)
