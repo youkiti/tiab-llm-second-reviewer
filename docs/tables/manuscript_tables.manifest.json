@@ -1,7 +1,11 @@
 {
-  "commit": "ab02ca49f6dd08b24f2137585f929a421e0828ca",
-  "script": "C:\\tmp\\wt-tiab-notes\\scripts\\make_manuscript_tables.py",
+  "commit": "937725e6062c42f200d9b457c08011bff053e9a5",
+  "script": "C:\\tmp\\wt-tiab-terms\\scripts\\make_manuscript_tables.py",
   "inputs": {
+    "hybrid_paths": {
+      "path": "external61-20261008/analysis/hybrid_paths.csv",
+      "sha256": "ebb995046f55f71d9e4dc018e792c801a41f85b13d6ba4f8505d695018b496ec"
+    },
     "judgement": {
       "path": "external61-20261008/table/judgement.csv",
       "sha256": "c41819ce7395e79dc4ffe726f2141794c1cdf92706f96c85290e9ea547a58cbd"
@@ -73,6 +77,7 @@
   },
   "outputs": [
     "table2.md",
+    "s22_table2_estimates.md",
     "table3.md",
     "s08_p1f.md",
     "s09_effort_bands.md",

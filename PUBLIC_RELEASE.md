@@ -1,6 +1,6 @@
 # About this public release
 
-This repository is the public copy of the private working repository of the study "Is one human all you need? A large language model as the second screener in de novo systematic reviews". It keeps the full commit history, so the dates at which the protocol, the plans and the code were fixed can be read from the history. Files that would let others rebuild a screening benchmark were removed from every commit before release.
+This repository is the public copy of the private working repository of the study "Large language models as the second reviewer for de novo systematic reviews". It keeps the full commit history, so the dates at which the protocol, the plans and the code were fixed can be read from the history. Files that would let others rebuild a screening benchmark were removed from every commit before release.
 
 ## What was removed, and why
 
